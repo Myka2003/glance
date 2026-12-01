@@ -18,68 +18,57 @@ config/glance.yml     # Glance 全部配置
 Vercel → New Project → 选本仓库 → Deploy。
 
 - Framework Preset：Container（若显示 Other 也不用管，有 Dockerfile 即自动接管）
-- 环境变量：**必须**加两条
+- 环境变量：**只需一条**
 
 | Name | Value |
 | --- | --- |
 | `PORT` | `8080` |
-| `GLANCE_SECRET_KEY` | 自己生成，见下节 |
 
 `PORT` 的原因（Vercel 官方 [Port resolution](https://vercel.com/docs/functions/container-images)）：
 容器默认只往 **80** 端口转发，可用项目设置里的 `PORT` 环境变量覆盖。
 Glance 配置里监听的是 8080，不设这条就会 502。
 另：容器以非 root 运行，绑不了 80 这种低端口，所以不能把 Glance 改成 80 来绕开。
 
-## secret-key 必须放在仓库外
+## 访问控制：当前公开
 
-配置里写的是 `secret-key: ${GLANCE_SECRET_KEY}`，真值只存在于 Vercel 环境变量。
+配置里**没有** `auth` 段，所以任何人打开域名都能直接看，不跳登录。
 
-**为什么不能写进仓库：** Glance 用它的前 32 字节做 HMAC 密钥来签会话 token
+Glance 只在 `auth.users` 非空时才要求 `secret-key`
+（`internal/glance/config.go` 的 `isConfigStateValid`），所以整段删掉即可，
+不需要 `GLANCE_SECRET_KEY` 环境变量。
+
+已验证：匿名 `GET /` → 200（不再 303）；`/login` → 404；
+匿名 `GET /api/pages/home/content` → 200，各 widget 正常渲染。
+
+### 以后要加回登录
+
+把这段加回 `config/glance.yml` 顶层：
+
+```yaml
+auth:
+  secret-key: ${GLANCE_SECRET_KEY}
+  users:
+    riffer:
+      password-hash: $2a$10$...   # docker run --rm glanceapp/glance password:hash '新密码'
+```
+
+同时在 Vercel 加环境变量 `GLANCE_SECRET_KEY`，值用
+`docker run --rm glanceapp/glance secret:make` 生成。
+
+**为什么 secret-key 不能进仓库：** Glance 用它的前 32 字节做 HMAC 密钥来签会话 token
 （`internal/glance/auth.go`，token = `HMAC(username_hash ‖ expires)`）。
-拿到 secret-key 的人可以**离线伪造任意用户的有效登录态，完全绕过密码**。
-所以它等价于一把万能钥匙，不是普通盐值。
-
-生成一个新的：
-
-```bash
-docker run --rm glanceapp/glance secret:make
-```
-
-或本机有官方二进制时：
-
-```bash
-./glance secret:make
-```
-
-输出是 89 字符的 base64（64 字节）。粘进 Vercel 时**不要多加换行或空格**——
-Glance 会校验长度，多一个字节就启动失败。
-
-换掉 secret-key 会让所有已签发的 session 立即失效（表现为所有人被踢回登录页），
-这是预期行为。
-
-## 登录
-
-配置里启用了 Glance 内置认证（`auth` 段），未登录访问会 303 跳 `/login`。
-
-密码以 bcrypt hash 保存，明文不在仓库里。改密码：
-
-```bash
-docker run --rm glanceapp/glance password:hash '新密码'
-```
-
-把输出替换 `config/glance.yml` 里的 `password-hash`，提交即可（Vercel 自动重新部署）。
+拿到的人可以**离线伪造任意用户的有效登录态，完全绕过密码**。
+它等价于一把万能钥匙，不是普通盐值。
 
 用户名至少 3 个字符，否则 Glance 拒绝启动
 （实测报错：`usernames must be at least 3 characters`）。
 
 ## 改配置前先校验
 
-配置写错 Glance 会直接不启动。本地先验一遍（注意要把 secret-key 传给容器，
-否则会报 `environment variable GLANCE_SECRET_KEY not found`）：
+配置写错 Glance 会直接不启动。本地先验一遍：
 
 ```bash
-docker run --rm -e GLANCE_SECRET_KEY="$GLANCE_SECRET_KEY" \
-  -v "$PWD/config:/app/config:ro" glanceapp/glance \
+docker run --rm -v "$PWD/config:/app/config:ro" glanceapp/glance \
   --config /app/config/glance.yml config:validate
 ```
 
@@ -118,9 +107,9 @@ docker run --rm -e GLANCE_SECRET_KEY="$GLANCE_SECRET_KEY" \
 
 ## 备注
 
-- `proxied: true` 是给 Vercel 反代用的，让 Glance 从 `X-Forwarded-*` 拿真实 IP；
-  否则防爆破会把所有访客当成同一个 IP。
-- 本仓库配置里唯一剩下的凭据是 `password-hash`（bcrypt）。密码是 20 位随机字符，
-  62^20 的搜索空间下离线爆破不可行，所以放在仓库里可接受；
-  但仓库若公开，建议仍把可见性改成 private（Settings → General → Danger Zone）。
+- `proxied: true` 是给 Vercel 反代用的，让 Glance 从 `X-Forwarded-*` 拿真实 IP。
+  当前无 auth，这一项对访客无感；加回登录后它决定防爆破是否按真实 IP 计数。
+- 当前仓库里**没有任何凭据**。加回 auth 时才会出现 `password-hash`，
+  且 `secret-key` 必须走环境变量。
 - Neon 数据库与本仓库无关，是下一步「个人时间线」用的，届时由另一个 Next.js 项目连接。
+  到那时若时间线页面含隐私数据，应改用 Glance 的多页 + 单页鉴权，而不是只靠公开域名。

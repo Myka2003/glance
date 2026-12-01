@@ -1,0 +1,37 @@
+server:
+  host: 0.0.0.0
+  port: 8080
+  # Vercel 在前面做 TLS 终结与转发，需靠 X-Forwarded-* 识别真实 IP，
+  # 否则 Glance 的防爆破（5 次失败封 5 分钟）会把所有人当成同一个 IP。
+  proxied: true
+
+# Glance 内置登录。比依赖 Vercel Deployment Protection 更可靠：
+# Vercel Authentication 的 Production 保护需要付费计划，这一项免费且始终生效。
+auth:
+  secret-key: ${GLANCE_SECRET_KEY}
+  users:
+    riffer:
+      # 密码以 bcrypt hash 形式保存，明文不落在仓库里。
+      # 生成新密码：docker run --rm glanceapp/glance password:hash <新密码>
+      password-hash: $2a$10$xg7a3A0LP5Yx5BhliwFQA.0JN6pLZHZjW8JkcrStQzbg0TK0WbezC
+
+pages:
+  - name: Home
+    columns:
+      - size: small
+        widgets:
+          - type: clock
+            hour-format: 24h
+
+          - type: weather
+            location: Shenzhen, China
+
+      - size: full
+        widgets:
+          - type: hacker-news
+
+          - type: rss
+            limit: 10
+            feeds:
+              - url: https://news.ycombinator.com/rss
+                title: Hacker News

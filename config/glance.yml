@@ -22,6 +22,13 @@ branding:
 
 pages:
   - name: Home
+    head-widgets:
+      # Grid Hero 源码在 Myka2003/grid-hero，构建时由 Dockerfile 取进 assets/grid/。
+      - type: iframe
+        title: Grid Hero
+        hide-header: true
+        source: /assets/grid/
+        height: 388
     columns:
       - size: small
         widgets:

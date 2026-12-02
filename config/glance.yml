@@ -4,6 +4,16 @@ server:
   # Vercel 在前面做 TLS 终结与转发，需靠 X-Forwarded-* 识别真实 IP，
   # 否则 Glance 的防爆破（5 次失败封 5 分钟）会把所有人当成同一个 IP。
   proxied: true
+  # 仓库里的 config/assets/ 会被服务在 /assets/ 下，
+  # 所以 PWA 图标不用任何外部存储，跟着代码走。
+  # 容器内绝对路径：Dockerfile 把 config/ 拷到 /app/config。
+  assets-path: /app/config/assets
+
+branding:
+  # iPhone 添加到主屏后，图标下面显示的名字
+  app-name: "Home"
+  app-icon-url: "/assets/app-icon.png"
+  favicon-url: "/assets/favicon.svg"
 
 # 无 auth 段 = 公开访问，任何人打开域名即可用。
 # Glance 只在 auth.users 非空时才要求 secret-key（internal/glance/config.go），

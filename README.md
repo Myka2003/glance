@@ -105,6 +105,44 @@ docker run --rm -v "$PWD/config:/app/config:ro" glanceapp/glance \
 - 左列（small）：时钟（24h）、深圳天气
 - 右列（full）：Hacker News、Hacker News RSS
 
+## 加到 iPhone 主屏（PWA）
+
+Glance 原生支持 PWA，不用装任何东西。本站实测：
+
+| 项目 | 响应 |
+| --- | --- |
+| `/manifest.json` | 200，`display: standalone`、`start_url: /` |
+| `apple-mobile-web-app-capable` | `yes` |
+| `apple-touch-icon` | 512×512 PNG，200 |
+| `theme-color` | `#151519` |
+
+iPhone Safari → 分享 → 添加到主屏幕，打开就是无地址栏的独立窗口。
+
+图标和名字跟着仓库走，不依赖任何外部存储：
+
+```yaml
+server:
+  assets-path: /app/config/assets   # 容器内路径，Dockerfile 已把 config/ 拷到 /app/config
+
+branding:
+  app-name: "Home"                   # 主屏图标下面显示的名字
+  app-icon-url: "/assets/app-icon.png"
+  favicon-url: "/assets/favicon.svg"
+```
+
+`config/assets/` 里的文件会被服务在 `/assets/` 下。换图标就替换那两个文件，
+想改名字只改 `app-name` 一行。
+
+注意 `assets-path` 写的是**容器内**路径。本机直接跑官方二进制校验会报
+`assets directory does not exist: /app/config/assets`，这是预期的——
+那条路径只在镜像里成立。
+
+### 一个已知缺口：没有 service worker
+
+`/sw.js` 和 `/service-worker.js` 都是 404，Glance 没做离线缓存。
+所以能安装、能独立窗口运行，但断网时是浏览器报错页。
+iOS 加主屏本来就不强依赖 SW，日常用差别不大。
+
 ## 备注
 
 - `proxied: true` 是给 Vercel 反代用的，让 Glance 从 `X-Forwarded-*` 拿真实 IP。

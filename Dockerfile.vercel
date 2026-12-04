@@ -5,7 +5,7 @@
 # 首页 Grid Hero 的源码在独立仓库 Myka2003/grid-hero。
 # 构建时按固定提交取一次，这个仓库里不存副本，改画面只需要去那个仓库改 scene.json。
 FROM alpine:3.20 AS grid-hero
-ARG GRID_HERO_REF=acc1762048dc56db4b254365acaf661c26088dcf
+ARG GRID_HERO_REF=29d87f43a3000027f63c49508f761f6a67c0b7ef
 RUN apk add --no-cache curl ca-certificates \
  && mkdir -p /src \
  && curl -fsSL "https://codeload.github.com/Myka2003/grid-hero/tar.gz/${GRID_HERO_REF}" \

@@ -33,3 +33,28 @@ select,
 a[href] {
   -webkit-touch-callout: default;
 }
+
+/* ── 滚动条：隐藏，但滚动照旧 ──
+ *
+ * 只隐藏滚动条，不碰 overflow，所以能不能滚完全不变。
+ * 原生 App 普遍没有滚动条；网页上那条右侧的竖条是「你在浏览器里」的一个持续提示。
+ *
+ * WebKit / Safari / Chrome / iOS 走伪元素：display:none 整个去掉，
+ * 和上游 ::-webkit-scrollbar {width:10px} 同优先级，本文件后加载故覆盖。
+ *
+ * Firefox / Safari 18.2+ 走 scrollbar-width：上游在 .widget-group-header 和
+ * .cards-horizontal 上写了 thin，用 * 压不住（优先级更低），所以这里同名列出。
+ */
+*::-webkit-scrollbar {
+  display: none;
+}
+
+html,
+body,
+.widget-group-header,
+.cards-horizontal,
+.desktop-navigation,
+.mobile-navigation-page-links {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}

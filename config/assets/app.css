@@ -1,0 +1,35 @@
+/* Glance PWA —— 去掉「内容选择」这一项网页感。
+ *
+ * 网页和原生 App 最容易分辨的差别之一：网页上长按任何地方都会选中文字、
+ * 弹出 Copy / Look Up / Share 的菜单；原生 App 的界面不会这样。
+ * 这里在外壳上把两者都关掉，但按场景保留真正需要它们的地方——
+ * 全部关死会让搜索框和待办输入框没法用。
+ *
+ * 注入位置：document.html 里在 bundle.css 和 theme-style 之后，
+ * 所以覆盖得住上游样式。
+ */
+
+/* 外壳：不可选，长按不弹菜单 */
+html,
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 输入框必须能选、能改，否则搜索和待办就坏了 */
+input,
+textarea,
+select,
+[contenteditable],
+[contenteditable] * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* 链接保留长按菜单（在新标签打开 / 分享）。
+ * 看板里书签很多，这个动作是真有用的。
+ * 想彻底关掉就把下面这段删掉。 */
+a[href] {
+  -webkit-touch-callout: default;
+}

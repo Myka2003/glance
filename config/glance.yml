@@ -15,6 +15,12 @@ branding:
   app-icon-url: "/assets/app-icon.png"
   favicon-url: "/assets/favicon.svg"
 
+theme:
+  # 注入到 <head>、在 bundle.css 和 theme-style 之后，所以覆盖得住上游样式。
+  # 内容：关掉内容选择（长按选中文字 + 弹出 Copy/Look Up），输入框和链接按场景保留。
+  # 网址带 ?v=启动时间，容器重启即破缓存。
+  custom-css-file: /assets/app.css
+
 # 无 auth 段 = 公开访问，任何人打开域名即可用。
 # Glance 只在 auth.users 非空时才要求 secret-key（internal/glance/config.go），
 # 所以整段删掉即可，不再需要 GLANCE_SECRET_KEY 环境变量。

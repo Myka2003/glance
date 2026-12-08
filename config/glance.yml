@@ -57,8 +57,8 @@ pages:
       - size: full
         widgets:
           - type: custom-api
-            title: 观影记录
-            title-url: https://lifelog-grafana.vercel.app/d/douban-film-2026/douban-film-2026
+            title: 豆瓣记录
+            title-url: https://lifelog-grafana.vercel.app
             url: https://lifelog-grafana.vercel.app/api/ds/query
             method: POST
             cache: 15m
@@ -68,52 +68,59 @@ pages:
             body-type: json
             body:
               queries:
-                - refId: stats
+                - refId: filmStats
                   datasource:
                     uid: neon-lifelog
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT count(*) AS total, round(avg(r.rating),2) AS avg, count(*) FILTER (WHERE r.comment IS NOT NULL AND r.comment <> '') AS commented FROM media.consume c JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='film';"
+                  rawSql: "SELECT count(*) AS total, round(avg(r.rating),2) AS avg FROM media.consume c JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='film';"
+                - refId: bookStats
+                  datasource:
+                    uid: neon-lifelog
+                    type: postgres
+                  rawQuery: true
+                  format: table
+                  rawSql: "SELECT count(*) AS total, round(avg(r.rating),2) AS avg FROM media.consume c JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='book';"
                 - refId: recent
                   datasource:
                     uid: neon-lifelog
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT c.local_date::text AS d, e.title AS t, r.rating AS s, e.url AS u FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='film' ORDER BY c.local_date DESC, c.id DESC LIMIT 5;"
+                  rawSql: "SELECT c.medium, c.local_date::text AS d, e.title AS t, r.rating AS s, e.url AS u FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL ORDER BY c.local_date DESC, c.id DESC LIMIT 6;"
             template: |
-              {{ $total := .JSON.Int "results.stats.frames.0.data.values.0.0" }}
-              {{ $avg := .JSON.Float "results.stats.frames.0.data.values.1.0" }}
-              {{ $commented := .JSON.Int "results.stats.frames.0.data.values.2.0" }}
-              {{ $dates := .JSON.Array "results.recent.frames.0.data.values.0" }}
-              {{ $titles := .JSON.Array "results.recent.frames.0.data.values.1" }}
-              {{ $ratings := .JSON.Array "results.recent.frames.0.data.values.2" }}
-              {{ $urls := .JSON.Array "results.recent.frames.0.data.values.3" }}
+              {{ $filmTotal := .JSON.Int "results.filmStats.frames.0.data.values.0.0" }}
+              {{ $filmAvg := .JSON.Float "results.filmStats.frames.0.data.values.1.0" }}
+              {{ $bookTotal := .JSON.Int "results.bookStats.frames.0.data.values.0.0" }}
+              {{ $bookAvg := .JSON.Float "results.bookStats.frames.0.data.values.1.0" }}
+              {{ $mediums := .JSON.Array "results.recent.frames.0.data.values.0" }}
+              {{ $dates := .JSON.Array "results.recent.frames.0.data.values.1" }}
+              {{ $titles := .JSON.Array "results.recent.frames.0.data.values.2" }}
+              {{ $ratings := .JSON.Array "results.recent.frames.0.data.values.3" }}
+              {{ $urls := .JSON.Array "results.recent.frames.0.data.values.4" }}
 
               <div class="flex justify-between text-center margin-bottom-10">
-                <div>
-                  <div class="size-h2 color-highlight">{{ $total }}</div>
-                  <div class="size-h6 color-subdue">今年观影</div>
-                </div>
-                <div>
-                  <div class="size-h2 color-highlight">{{ printf "%.2f" $avg }}</div>
-                  <div class="size-h6 color-subdue">平均分</div>
-                </div>
-                <div>
-                  <div class="size-h2 color-highlight">{{ $commented }}</div>
-                  <div class="size-h6 color-subdue">短评</div>
-                </div>
+                <a href="https://lifelog-grafana.vercel.app/d/douban-film-2026/douban-film-2026" target="_blank" rel="noreferrer">
+                  <div class="size-h2 color-highlight">{{ $filmTotal }}</div>
+                  <div class="size-h6 color-subdue">观影 ({{ printf "%.2f" $filmAvg }}★)</div>
+                </a>
+                <a href="https://lifelog-grafana.vercel.app/d/douban-book/douban-book" target="_blank" rel="noreferrer">
+                  <div class="size-h2 color-highlight">{{ $bookTotal }}</div>
+                  <div class="size-h6 color-subdue">读书 ({{ printf "%.2f" $bookAvg }}★)</div>
+                </a>
               </div>
 
               <ul class="list list-gap-10">
                 {{ range $i, $title := $titles }}
+                  {{ $medium := index $mediums $i }}
                   {{ $date := index $dates $i }}
                   {{ $rating := index $ratings $i }}
                   {{ $url := index $urls $i }}
                   <li>
                     <a class="size-h4 color-highlight block text-truncate" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
                     <ul class="list-horizontal-text">
+                      <li>{{ if eq ($medium.String "") "book" }}读书{{ else }}观影{{ end }}</li>
                       <li>{{ $date.String "" }}</li>
                       <li class="color-positive">{{ $rating.Int "" }}★</li>
                     </ul>

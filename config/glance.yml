@@ -54,6 +54,8 @@ pages:
                 icon: si:grafana
                 timeout: 10s
 
+      - size: full
+        widgets:
           - type: custom-api
             title: 观影记录
             title-url: https://lifelog-grafana.vercel.app/d/douban-film-2026/douban-film-2026
@@ -118,13 +120,3 @@ pages:
                   </li>
                 {{ end }}
               </ul>
-
-      - size: full
-        widgets:
-          - type: hacker-news
-
-          - type: rss
-            limit: 10
-            feeds:
-              - url: https://news.ycombinator.com/rss
-                title: Hacker News

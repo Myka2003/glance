@@ -131,7 +131,8 @@ pages:
               {{ if lt $maxCount 1 }}{{ $maxCount = 1 }}{{ end }}
               {{ $curStreak := 0 }}{{ $bestStreak := 0 }}
               {{ range $i, $d := $dates }}
-                {{ $tot := add (add (add (index $filmArr $i).Int "" (index $musicArr $i).Int "") (index $gameArr $i).Int "") (index $bookArr $i).Int "" }}
+                {{ $sFn := (index $filmArr $i).Int "" }}{{ $sMn := (index $musicArr $i).Int "" }}{{ $sGn := (index $gameArr $i).Int "" }}{{ $sBn := (index $bookArr $i).Int "" }}
+                {{ $tot := add (add $sFn $sMn) (add $sGn $sBn) }}
                 {{ if gt $tot 0 }}{{ $curStreak = add $curStreak 1 }}{{ if gt $curStreak $bestStreak }}{{ $bestStreak = $curStreak }}{{ end }}{{ else }}{{ $curStreak = 0 }}{{ end }}
               {{ end }}
               {{ $displayWeeks := add (sub $lastWeek $firstWeek) 1 }}

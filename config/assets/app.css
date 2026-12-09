@@ -216,3 +216,36 @@ body,
   width: 100%;
   height: auto;
 }
+
+/* 热力浮层文本: 等宽数字对齐、收窄、紧行距(只作用于热力图浮层) */
+.popover-container:has(.lifelog-heat-cell:hover) .popover-content,
+.popover-container:has(.popover-active.lifelog-heat-cell) .popover-content {
+  font-variant-numeric: tabular-nums;
+  max-width: min(92vw, 340px);
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+}
+
+/* ── 热力图卡片浮层（HTML popover 模式）──
+ * Glance popover html 模式会把 [data-popover-html] 节点搬进 .popover-content。
+ * 这里的 .lifelog-pop-* 只在该浮层内生效(SVG 原位置 display:none)。
+ * 结构: 标题行(日期·总量) + 正文(pre 多行, SQL 三行结构) / 空态一行。
+ */
+.lifelog-pop-head {
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin-bottom: 6px;
+  color: var(--color-highlight);
+}
+.lifelog-pop-body {
+  margin: 0;
+  font-family: inherit;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lifelog-pop-empty {
+  font-size: 0.85rem;
+  color: var(--color-text-subdue);
+}

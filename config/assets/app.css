@@ -190,15 +190,20 @@ body,
  * 浮层是 Glance 的 .popover-content（textContent 纯文本）。
  * 默认它会按容器宽度自动折行，长明细就挤成一团；这里只对热力图浮层放行：
  * white-space: pre-line 保留 SQL 里的换行，宽度按最长行撑开不截断。
- * 用 :has() 精确命中「悬停源是热力图格子」的那一个浮层，不误伤其他 popover。
+ * 选择器必须用 body:has()：浮层是 JS 挂到 body 的独立节点，格子不在其中。
  */
-.popover-container:has(.lifelog-heat-cell:hover) .popover-content,
-.popover-container:has(.popover-active.lifelog-heat-cell) .popover-content {
+/* 热力浮层文本: 等宽数字对齐、收窄、紧行距(只作用于热力图浮层)
+ * 注意: 浮层容器是 JS 挂到 body 的独立节点, 格子不在它里面,
+ * 故必须用 body:has(...) 命中(祖先关系), 不能用 .popover-container:has(...)。 */
+body:has(.lifelog-heat-cell:hover) .popover-content,
+body:has(.lifelog-heat-cell.popover-active) .popover-content {
   white-space: pre-line;
   width: max-content;
-  max-width: 92vw;
+  max-width: min(92vw, 360px);
   line-height: 1.5;
   font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
 }
 
 /* ── 热力图整屏拉伸（健康体育页专用）──
@@ -217,11 +222,4 @@ body,
   height: auto;
 }
 
-/* 热力浮层文本: 等宽数字对齐、收窄、紧行距(只作用于热力图浮层) */
-.popover-container:has(.lifelog-heat-cell:hover) .popover-content,
-.popover-container:has(.popover-active.lifelog-heat-cell) .popover-content {
-  font-variant-numeric: tabular-nums;
-  max-width: min(92vw, 340px);
-  line-height: 1.45;
-  letter-spacing: 0.01em;
-}
+

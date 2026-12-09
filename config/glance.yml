@@ -519,7 +519,6 @@ pages:
           - type: custom-api
             title: 运动热力
             title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-            frameless: true
             url: https://lifelog-grafana.vercel.app/api/ds/query
             method: POST
             cache: 15m

@@ -141,7 +141,7 @@ pages:
                         </ul>
                         <div class="lifelog-work-review">
                           {{ if ne ($cm.String "") "" }}<span class="lifelog-work-comment size-h5">{{ $cm.String "" }}</span>{{ else }}<span class="lifelog-work-comment lifelog-work-empty size-h5">&nbsp;</span>{{ end }}
-                          <span class="lifelog-work-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ $n := $rt.Int "" }}{{ range $i := slice 1 2 3 4 5 }}{{ if le $i $n }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ end }}</span>
+                          <span class="lifelog-work-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ if ge ($rt.Int "") 1 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 2 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 3 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 4 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 5 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}</span>
                         </div>
                       </div>
                     </li>
@@ -216,7 +216,7 @@ pages:
                         </ul>
                         <div class="lifelog-work-review">
                           {{ if ne ($cm.String "") "" }}<span class="lifelog-work-comment size-h5">{{ $cm.String "" }}</span>{{ else }}<span class="lifelog-work-comment lifelog-work-empty size-h5">&nbsp;</span>{{ end }}
-                          <span class="lifelog-work-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ $n := $rt.Int "" }}{{ range $i := slice 1 2 3 4 5 }}{{ if le $i $n }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ end }}</span>
+                          <span class="lifelog-work-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ if ge ($rt.Int "") 1 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 2 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 3 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 4 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 5 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}</span>
                         </div>
                       </div>
                     </li>
@@ -291,7 +291,7 @@ pages:
                         </ul>
                         <div class="lifelog-work-review">
                           {{ if ne ($cm.String "") "" }}<span class="lifelog-work-comment size-h5">{{ $cm.String "" }}</span>{{ else }}<span class="lifelog-work-comment lifelog-work-empty size-h5">&nbsp;</span>{{ end }}
-                          <span class="lifelog-work-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ $n := $rt.Int "" }}{{ range $i := slice 1 2 3 4 5 }}{{ if le $i $n }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ end }}</span>
+                          <span class="lifelog-work-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ if ge ($rt.Int "") 1 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 2 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 3 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 4 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 5 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}</span>
                         </div>
                       </div>
                     </li>
@@ -366,7 +366,7 @@ pages:
                         </ul>
                         <div class="lifelog-work-review">
                           {{ if ne ($cm.String "") "" }}<span class="lifelog-work-comment size-h5">{{ $cm.String "" }}</span>{{ else }}<span class="lifelog-work-comment lifelog-work-empty size-h5">&nbsp;</span>{{ end }}
-                          <span class="lifelog-work-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ $n := $rt.Int "" }}{{ range $i := slice 1 2 3 4 5 }}{{ if le $i $n }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ end }}</span>
+                          <span class="lifelog-work-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ if ge ($rt.Int "") 1 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 2 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 3 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 4 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 5 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}</span>
                         </div>
                       </div>
                     </li>

@@ -71,6 +71,7 @@ pages:
               </ul>
 
   - name: 文娱
+    width: wide
     columns:
       - size: full
         widgets:
@@ -134,6 +135,7 @@ pages:
                   {{ $displayWeeksY := 53 }}
                   {{ $viewBoxRightY := add (mul $displayWeeksY (add $cellSize $cellGap)) (add $labelOffset 3) }}
                   <div class="lifelog-year-panel panel-{{ $yStr }}">
+                    <div class="lifelog-heat-scroll">
                     <div class="lifelog-heat-wrap">
                       <svg class="lifelog-heat-svg" viewBox="0 0 {{ $viewBoxRightY }} 120" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
                         {{ range $i, $d := $dates }}
@@ -203,6 +205,7 @@ pages:
                         {{ end }}
                       </svg>
                     </div>
+                    </div><!-- /lifelog-heat-scroll -->
                   </div>
                 {{ end }}
               </div>
@@ -573,6 +576,7 @@ pages:
               {{ $viewBoxBottom := 120 }}
               {{ $visibleStartDate := "" }}
               {{ range $i, $d := $dates }}{{ if eq $visibleStartDate "" }}{{ $visibleStartDate = $d.String "" }}{{ end }}{{ end }}
+              <div class="lifelog-heat-scroll">
               <div class="lifelog-heat-wrap">
                 <svg class="lifelog-heat-svg" viewBox="0 0 {{ $viewBoxRight }} {{ $viewBoxBottom }}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
                   {{/* defs: 每系列一档圆角裁剪在格子层统一 clip） */}}
@@ -640,3 +644,4 @@ pages:
                   {{ end }}
                 </svg>
               </div>
+              </div><!-- /lifelog-heat-scroll -->

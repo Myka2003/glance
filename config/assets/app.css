@@ -232,3 +232,26 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
 .lifelog-years:has(> input#mh-2021:checked) .panel-2021,
 .lifelog-years:has(> input#mh-2020:checked) .panel-2020,
 .lifelog-years:has(> input#mh-2019:checked) .panel-2019 { display: block; }
+
+/* ── 热力图手机端横滑（PWA）──
+ * 问题：53 周 × 12px 格子在手机~360px 宽下被 viewBox 等比压到 ~5px，
+ * 点不动也看不清。解法(size-h6 规范内)：SVG 给 min-width 横滑容器，
+ * 格子保持可点尺寸(≥22px 步距)，横向滑动看完整一年；桌面零影响。
+ * 仅作用于热力 wrap，横滑容器带 -webkit-overflow-scrolling 动量滚动。
+ */
+.lifelog-heat-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.lifelog-heat-scroll::-webkit-scrollbar { display: none; }
+.lifelog-heat-scroll .lifelog-heat-svg {
+  display: block;
+  min-width: 760px;
+  width: 100%;
+  height: auto;
+}
+@media (hover: none) and (pointer: coarse) {
+  .lifelog-heat-cell { stroke: transparent; }
+}

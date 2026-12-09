@@ -392,153 +392,96 @@ pages:
             body-type: json
             body:
               queries:
+                - refId: heatDays
+                  datasource:
+                    uid: neon-lifelog
+                    type: postgres
+                  rawQuery: true
+                  format: table
+                  rawSql: "SELECT gs::date::text AS d, floor(((gs::date - DATE '2025-12-29')::int) / 7) AS w, (extract(isodow from gs::date)::int - 1) AS wd, coalesce(cnt.n, 0) AS n FROM generate_series(DATE '2025-12-29', CURRENT_DATE, INTERVAL '1 day') gs LEFT JOIN (SELECT local_date, session_count AS n FROM geo.day_points) cnt ON cnt.local_date = gs::date ORDER BY gs;"
                 - refId: heatStats
                   datasource:
                     uid: neon-lifelog
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT jsonb_build_object('year', 2026, 'calendar', (SELECT jsonb_agg(obj ORDER BY obj->>'date') FROM (  SELECT jsonb_build_object('date', d::text, 'week', w, 'weekday', wd, 'count', n, 'inRange', true, 'url', '') AS obj FROM (    SELECT gs::date AS d,       floor(((gs::date - DATE '2025-12-29')::int) / 7) AS w,       (extract(isodow from gs::date)::int - 1) AS wd,       coalesce(cnt.n, 0) AS n     FROM generate_series(DATE '2025-12-29', CURRENT_DATE, INTERVAL '1 day') gs     LEFT JOIN (SELECT local_date, session_count AS n FROM geo.day_points) cnt ON cnt.local_date = gs::date  ) s) t), 'stats', (SELECT jsonb_build_object('films', (SELECT count(*) FROM activity.session), 'daysActive', (SELECT count(*) FROM geo.day_points), 'streak', 0)), 'recent', (SELECT jsonb_agg(obj) FROM (SELECT jsonb_build_object('title', activity_name, 'date', local_date::text, 'year', extract(year from started_at)::text, 'rating', (distance_m/1000.0), 'url', '') AS obj FROM activity.session ORDER BY local_date DESC LIMIT 5) r))::text AS payload;"
+                  rawSql: "SELECT (SELECT count(*) FROM activity.session) AS total, (SELECT count(*) FROM geo.day_points) AS days_active;"
             options:
               year: 2026
-              show-months: true
-              show-weekdays: true
-              svg-height: 150
-              fit-width: true
-              font-size: 9
-              background-color: "#161b22"
-              primary-color: "#39d353"
-              transition-hue: false
-              scale-by-max: true
             template: |
+              {{ $dates := .JSON.Array "results.heatDays.frames.0.data.values.0" }}
+              {{ $weeksArr := .JSON.Array "results.heatDays.frames.0.data.values.1" }}
+              {{ $weekdays := .JSON.Array "results.heatDays.frames.0.data.values.2" }}
+              {{ $counts := .JSON.Array "results.heatDays.frames.0.data.values.3" }}
+              {{ $total := .JSON.Int "results.heatStats.frames.0.data.values.0.0" }}
+              {{ $daysActive := .JSON.Int "results.heatStats.frames.0.data.values.1.0" }}
               {{ $cellSize := 12 }}
               {{ $cellGap := 2 }}
-              {{ $showMonths := .Options.BoolOr "show-months" true }}
-              {{ $showWeekdays := .Options.BoolOr "show-weekdays" true }}
-              {{ $labelOffset := 5 }}
-              {{ if $showWeekdays }}{{ $labelOffset = 30 }}{{ end }}
-              {{ $topOffset := 5 }}
-              {{ if $showMonths }}{{ $topOffset = 20 }}{{ end }}
-              {{ $fontSize := .Options.IntOr "font-size" 9 }}
-              {{ $svgHeight := .Options.IntOr "svg-height" 150 }}
-              {{ $fitWidth := .Options.BoolOr "fit-width" true }}
-              {{ $backgroundColor := .Options.StringOr "background-color" "#161b22" }}
-              {{ $primaryColor := .Options.StringOr "primary-color" "#39d353" }}
-              {{ $transitionHue := .Options.BoolOr "transition-hue" false }}
-              {{ $scaleByMax := .Options.BoolOr "scale-by-max" true }}
-              {{ $selectedYear := .Options.IntOr "year" 0 }}
-              {{ $shade0 := $backgroundColor }}
-              {{ $shade1 := $primaryColor }}
-              {{ $shade2 := $primaryColor }}
-              {{ $shade3 := $primaryColor }}
-              {{ $shade4 := $primaryColor }}
-              {{ $githubGreenPalette := and (eq $backgroundColor "#161b22") (eq $primaryColor "#39d353") }}
-              {{ if $transitionHue }}
-                {{ $shade1 = concat "color-mix(in hsl, " $backgroundColor " 75%, " $primaryColor " 25%)" }}
-                {{ $shade2 = concat "color-mix(in hsl, " $backgroundColor " 50%, " $primaryColor " 50%)" }}
-                {{ $shade3 = concat "color-mix(in hsl, " $backgroundColor " 25%, " $primaryColor " 75%)" }}
-              {{ else if $githubGreenPalette }}
-                {{ $shade1 = "#24472a" }}
-                {{ $shade2 = "#2f753a" }}
-                {{ $shade3 = "#32a446" }}
-              {{ else }}
-                {{ $shade1 = concat "color-mix(in hsl, " $backgroundColor " 75%, " $primaryColor " 25%)" }}
-                {{ $shade2 = concat "color-mix(in hsl, " $backgroundColor " 50%, " $primaryColor " 50%)" }}
-                {{ $shade3 = concat "color-mix(in hsl, " $backgroundColor " 25%, " $primaryColor " 75%)" }}
-              {{ end }}
-              {{ if eq $selectedYear 0 }}{{ $selectedYear = .JSON.Int "year" }}{{ end }}
-              {{ $selectedYearStr := printf "%d" $selectedYear }}
-              {{ $calendar := .JSON.Array "calendar" }}
+              {{ $labelOffset := 30 }}
+              {{ $topOffset := 20 }}
+              {{ $fontSize := 9 }}
               {{ $firstWeek := -1 }}{{ $lastWeek := -1 }}
-              {{ range $cell := $calendar }}
-                {{ $date := $cell.String "date" }}
-                {{ $cellYear := findSubmatch "^([0-9]{4})-" $date }}
-                {{ if or (eq $selectedYear 0) (eq $cellYear $selectedYearStr) }}
-                  {{ if lt $firstWeek 0 }}{{ $firstWeek = $cell.Int "week" }}{{ end }}
-                  {{ $lastWeek = $cell.Int "week" }}
-                {{ end }}
+              {{ range $i, $d := $dates }}
+                {{ $wk := (index $weeksArr $i).Int "" }}
+                {{ if lt $firstWeek 0 }}{{ $firstWeek = $wk }}{{ end }}
+                {{ $lastWeek = $wk }}
               {{ end }}
-              {{ if lt $firstWeek 0 }}
-                <div class="size-h5 color-paragraph">No data for year {{ $selectedYear }}.</div>
-              {{ else }}
-                {{ $yearWeeks := add (sub $lastWeek $firstWeek) 1 }}
-                {{ $displayWeeks := $yearWeeks }}
-                {{ $weekCutoff := $firstWeek }}
-                {{ $visibleMaxCount := 0 }}
-                {{ range $cell := $calendar }}
-                  {{ $date := $cell.String "date" }}
-                  {{ $cellYear := findSubmatch "^([0-9]{4})-" $date }}
-                  {{ if and ($cell.Bool "inRange") (ge ($cell.Int "week") $weekCutoff) (lt ($cell.Int "week") (add $weekCutoff $displayWeeks)) (or (eq $selectedYear 0) (eq $cellYear $selectedYearStr)) }}
-                    {{ if gt ($cell.Int "count") $visibleMaxCount }}{{ $visibleMaxCount = $cell.Int "count" }}{{ end }}
-                  {{ end }}
-                {{ end }}
-                {{ $viewBoxRight := add (mul $displayWeeks (add $cellSize $cellGap)) (add $labelOffset 3) }}
-                {{ $viewBoxBottom := 105 }}
-                {{ if $showMonths }}{{ $viewBoxBottom = 120 }}{{ end }}
-                {{ $fitMaxWidth := div (mul $svgHeight $viewBoxRight) $viewBoxBottom }}
-                {{ $visibleStartDate := "" }}
-                {{ range $cell := $calendar }}
-                  {{ $date := $cell.String "date" }}
-                  {{ $cellYear := findSubmatch "^([0-9]{4})-" $date }}
-                  {{ if and (eq $visibleStartDate "") ($cell.Bool "inRange") (ge ($cell.Int "week") $weekCutoff) (lt ($cell.Int "week") (add $weekCutoff $displayWeeks)) (or (eq $selectedYear 0) (eq $cellYear $selectedYearStr)) }}
-                    {{ $visibleStartDate = $date }}
-                  {{ end }}
-                {{ end }}
-                <div style="{{ if $fitWidth }}padding-bottom:1rem;max-width:{{ $fitMaxWidth }}px;margin:0 auto;{{ else }}overflow-x:auto;scrollbar-width: thin;padding-bottom:1rem;{{ end }}">
-                  <svg style="{{ if $fitWidth }}display:block;width:100%;height:auto;{{ else }}margin:auto;max-width:initial;{{ end }}" {{ if not $fitWidth }}height="{{ $svgHeight }}"{{ end }} viewBox="0 0 {{ $viewBoxRight }} {{ $viewBoxBottom }}" xmlns="http://www.w3.org/2000/svg">
-                    {{ if $showMonths }}
-                      {{ if ne $visibleStartDate "" }}
-                        {{ $visibleStartDay := ($visibleStartDate | parseTime "DateOnly" | formatTime "02") }}
-                        {{ if ne $visibleStartDay "01" }}
-                          <text x="{{ $labelOffset }}" y="{{ sub $topOffset 5 }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">{{ $visibleStartDate | parseTime "DateOnly" | formatTime "Jan" }}</text>
-                        {{ end }}
-                      {{ end }}
-                      {{ range $cell := $calendar }}
-                        {{ $date := $cell.String "date" }}
-                        {{ $cellYear := findSubmatch "^([0-9]{4})-" $date }}
-                        {{ $day := $date | parseTime "DateOnly" | formatTime "02" }}
-                        {{ if and (eq $day "01") (ge ($cell.Int "week") $weekCutoff) (lt ($cell.Int "week") (add $weekCutoff $displayWeeks)) (or (eq $selectedYear 0) (eq $cellYear $selectedYearStr)) }}
-                          <text x="{{ add $labelOffset (mul (sub ($cell.Int "week") $weekCutoff) (add $cellSize $cellGap)) }}" y="{{ sub $topOffset 5 }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">{{ $date | parseTime "DateOnly" | formatTime "Jan" }}</text>
-                        {{ end }}
-                      {{ end }}
-                    {{ end }}
-                    {{ if $showWeekdays }}
-                      <text x="0" y="{{ add $topOffset (add (mul 1 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">Mon</text>
-                      <text x="0" y="{{ add $topOffset (add (mul 3 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">Wed</text>
-                      <text x="0" y="{{ add $topOffset (add (mul 5 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">Fri</text>
-                    {{ end }}
-                    {{ range $cell := $calendar }}
-                      {{ $date := $cell.String "date" }}
-                      {{ $cellYear := findSubmatch "^([0-9]{4})-" $date }}
-                      {{ if and ($cell.Bool "inRange") (ge ($cell.Int "week") $weekCutoff) (lt ($cell.Int "week") (add $weekCutoff $displayWeeks)) (or (eq $selectedYear 0) (eq $cellYear $selectedYearStr)) }}
-                        {{ $count := $cell.Int "count" }}
-                        {{ $fill := $shade0 }}
-                        {{ if gt $count 0 }}
-                          {{ if and $scaleByMax (gt $visibleMaxCount 0) }}
-                            {{ $level := div (sub (add (mul $count 4) $visibleMaxCount) 1) $visibleMaxCount }}
-                            {{ if le $level 1 }}{{ $fill = $shade1 }}{{ end }}
-                            {{ if eq $level 2 }}{{ $fill = $shade2 }}{{ end }}
-                            {{ if eq $level 3 }}{{ $fill = $shade3 }}{{ end }}
-                            {{ if ge $level 4 }}{{ $fill = $shade4 }}{{ end }}
-                          {{ else }}
-                            {{ if and (gt $count 0) (le $count 4) }}{{ $fill = $shade1 }}{{ end }}
-                            {{ if and (gt $count 4) (le $count 8) }}{{ $fill = $shade2 }}{{ end }}
-                            {{ if and (gt $count 8) (le $count 15) }}{{ $fill = $shade3 }}{{ end }}
-                            {{ if gt $count 15 }}{{ $fill = $shade4 }}{{ end }}
-                          {{ end }}
-                        {{ end }}
-                        {{ $x := add $labelOffset (mul (sub ($cell.Int "week") $weekCutoff) (add $cellSize $cellGap)) }}
-                        {{ $y := add $topOffset (mul ($cell.Int "weekday") (add $cellSize $cellGap)) }}
-                        <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="{{ $fill }}" rx="2" ry="2">
-                          <title>{{ printf "%s: %d sessions" $date $count }}</title>
-                        </rect>
-                      {{ end }}
-                    {{ end }}
-                  </svg>
-                </div>
+              {{ $maxCount := 0 }}
+              {{ range $counts }}{{ if gt (.Int "") $maxCount }}{{ $maxCount = .Int "" }}{{ end }}{{ end }}
+              {{ $displayWeeks := add (sub $lastWeek $firstWeek) 1 }}
+              {{ $viewBoxRight := add (mul $displayWeeks (add $cellSize $cellGap)) (add $labelOffset 3) }}
+              {{ $viewBoxBottom := 120 }}
+              {{ $fitMaxWidth := div (mul 150 $viewBoxRight) $viewBoxBottom }}
+              {{ $visibleStartDate := "" }}
+              {{ range $i, $d := $dates }}
+                {{ if eq $visibleStartDate "" }}{{ $visibleStartDate = $d.String "" }}{{ end }}
               {{ end }}
+              <div style="padding-bottom:1rem;max-width:{{ $fitMaxWidth }}px;margin:0 auto;">
+                <svg style="display:block;width:100%;height:auto;" viewBox="0 0 {{ $viewBoxRight }} {{ $viewBoxBottom }}" xmlns="http://www.w3.org/2000/svg">
+                  {{ if ne $visibleStartDate "" }}
+                    {{ $visibleStartDay := ($visibleStartDate | parseTime "DateOnly" | formatTime "02") }}
+                    {{ if ne $visibleStartDay "01" }}
+                      <text x="{{ $labelOffset }}" y="{{ sub $topOffset 5 }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">{{ $visibleStartDate | parseTime "DateOnly" | formatTime "Jan" }}</text>
+                    {{ end }}
+                  {{ end }}
+                  {{ range $i, $d := $dates }}
+                    {{ $date := $d.String "" }}
+                    {{ $day := $date | parseTime "DateOnly" | formatTime "02" }}
+                    {{ $wk := (index $weeksArr $i).Int "" }}
+                    {{ if eq $day "01" }}
+                      <text x="{{ add $labelOffset (mul (sub $wk $firstWeek) (add $cellSize $cellGap)) }}" y="{{ sub $topOffset 5 }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">{{ $date | parseTime "DateOnly" | formatTime "Jan" }}</text>
+                    {{ end }}
+                  {{ end }}
+                  <text x="0" y="{{ add $topOffset (add (mul 1 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">Mon</text>
+                  <text x="0" y="{{ add $topOffset (add (mul 3 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">Wed</text>
+                  <text x="0" y="{{ add $topOffset (add (mul 5 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">Fri</text>
+                  {{ range $i, $d := $dates }}
+                    {{ $date := $d.String "" }}
+                    {{ $wk := (index $weeksArr $i).Int "" }}
+                    {{ $wd := (index $weekdays $i).Int "" }}
+                    {{ $count := (index $counts $i).Int "" }}
+                    {{ $fill := "#161b22" }}
+                    {{ if gt $count 0 }}
+                      {{ if and (gt $maxCount 0) true }}
+                        {{ $level := div (sub (add (mul $count 4) $maxCount) 1) $maxCount }}
+                        {{ $fill = "#24472a" }}
+                        {{ if eq $level 2 }}{{ $fill = "#2f753a" }}{{ end }}
+                        {{ if eq $level 3 }}{{ $fill = "#32a446" }}{{ end }}
+                        {{ if ge $level 4 }}{{ $fill = "#39d353" }}{{ end }}
+                      {{ else }}
+                        {{ $fill = "#39d353" }}
+                      {{ end }}
+                    {{ end }}
+                    {{ $x := add $labelOffset (mul (sub $wk $firstWeek) (add $cellSize $cellGap)) }}
+                    {{ $y := add $topOffset (mul $wd (add $cellSize $cellGap)) }}
+                    <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="{{ $fill }}" rx="2" ry="2">
+                      <title>{{ printf "%s: %d sessions" $date $count }}</title>
+                    </rect>
+                  {{ end }}
+                </svg>
+              </div>
               <div class="flex justify-between text-center" style="margin-top:4px;">
-                <div><div class="color-highlight size-h4">{{ .JSON.Int "stats.films" | formatNumber }}</div><div class="size-h6">Sessions</div></div>
-                <div><div class="color-highlight size-h4">{{ .JSON.Int "stats.daysActive" | formatNumber }}</div><div class="size-h6">Active Days</div></div>
-                <div><div class="color-highlight size-h4">{{ .JSON.Int "stats.streak" | formatNumber }}</div><div class="size-h6">Streak</div></div>
+                <div><div class="color-highlight size-h4">{{ $total | formatNumber }}</div><div class="size-h6">Sessions</div></div>
+                <div><div class="color-highlight size-h4">{{ $daysActive | formatNumber }}</div><div class="size-h6">Active Days</div></div>
+                <div><div class="color-highlight size-h4">0</div><div class="size-h6">Streak</div></div>
               </div>

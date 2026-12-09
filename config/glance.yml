@@ -99,7 +99,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(e.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='film' ORDER BY c.local_date DESC, c.id DESC LIMIT 5;"
+                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(w.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id LEFT JOIN serving.work_cover w ON w.entity_id=e.id WHERE c.deleted_at IS NULL AND c.medium='film' ORDER BY c.local_date DESC, c.id DESC LIMIT 5;"
             template: |
               {{ $total := .JSON.Int "results.filmStats.frames.0.data.values.0.0" }}
               {{ $avg := .JSON.Float "results.filmStats.frames.0.data.values.1.0" }}
@@ -174,7 +174,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(e.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='music' ORDER BY c.local_date DESC, c.id DESC LIMIT 5;"
+                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(w.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id LEFT JOIN serving.work_cover w ON w.entity_id=e.id WHERE c.deleted_at IS NULL AND c.medium='music' ORDER BY c.local_date DESC, c.id DESC LIMIT 5;"
             template: |
               {{ $total := .JSON.Int "results.musicStats.frames.0.data.values.0.0" }}
               {{ $avg := .JSON.Float "results.musicStats.frames.0.data.values.1.0" }}
@@ -249,7 +249,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(e.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='game' ORDER BY c.local_date DESC, c.id DESC LIMIT 5;"
+                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(w.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id LEFT JOIN serving.work_cover w ON w.entity_id=e.id WHERE c.deleted_at IS NULL AND c.medium='game' ORDER BY c.local_date DESC, c.id DESC LIMIT 5;"
             template: |
               {{ $total := .JSON.Int "results.gameStats.frames.0.data.values.0.0" }}
               {{ $avg := .JSON.Float "results.gameStats.frames.0.data.values.1.0" }}
@@ -324,7 +324,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(e.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='book' ORDER BY c.local_date DESC, c.id DESC LIMIT 5;"
+                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(w.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id LEFT JOIN serving.work_cover w ON w.entity_id=e.id WHERE c.deleted_at IS NULL AND c.medium='book' ORDER BY c.local_date DESC, c.id DESC LIMIT 5;"
             template: |
               {{ $total := .JSON.Int "results.bookStats.frames.0.data.values.0.0" }}
               {{ $avg := .JSON.Float "results.bookStats.frames.0.data.values.1.0" }}

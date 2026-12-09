@@ -199,9 +199,9 @@ body:has(.lifelog-heat-cell:hover) .popover-content,
 body:has(.lifelog-heat-cell.popover-active) .popover-content {
   white-space: pre-line;
   width: max-content;
-  max-width: min(92vw, 360px);
+  max-width: min(92vw, 380px);
   line-height: 1.5;
-  font-size: 0.85rem;
+  font-size: var(--font-size-h6);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
 }

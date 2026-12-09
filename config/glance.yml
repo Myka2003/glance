@@ -173,7 +173,7 @@ pages:
                     {{ if gt $tot 0 }}{{ $pop = printf "%s · %d 条\n" $date $tot }}{{ if ne $lb "" }}{{ $pop = concat $pop $lb }}{{ end }}{{ $card = printf "<div class=\"lifelog-pop-head\">%s · %d 条</div><pre class=\"lifelog-pop-body\">%s</pre>" $date $tot $lb }}{{ else }}{{ $pop = printf "%s · 0 条" $date }}{{ $card = printf "<div class=\"lifelog-pop-head\">%s</div><div class=\"lifelog-pop-empty\">无记录</div>" $date }}{{ end }}
                     {{ $x := add $labelOffset (mul (sub $wk $firstWeek) (add $cellSize $cellGap)) }}
                     {{ $y := add $topOffset (mul $wd (add $cellSize $cellGap)) }}
-                  <g class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"
+                  <g class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
                     <title>{{ $pop }}</title>
                     {{ $present := 0 }}{{ if gt $fn 0 }}{{ $present = add $present 1 }}{{ end }}{{ if gt $mn 0 }}{{ $present = add $present 1 }}{{ end }}{{ if gt $gn 0 }}{{ $present = add $present 1 }}{{ end }}{{ if gt $bn 0 }}{{ $present = add $present 1 }}{{ end }}
                     {{ $slot := 0 }}
@@ -642,18 +642,18 @@ pages:
                         {{ if eq $level 3 }}{{ $fill = "#32a446" }}{{ end }}
                         {{ if ge $level 4 }}{{ $fill = "#39d353" }}{{ end }}
                       {{ end }}
-                      <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="{{ $fill }}" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"
+                      <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="{{ $fill }}" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
                         <title>{{ $pop }}</title>
                       </rect>
                     {{ else }}
                       {{ $sumW := 0.0 }}
                       {{ range $s := $nSeries }}{{ $col := add 4 $s }}{{ $v := (index ($root.JSON.Array (printf "%s.data.values.%d" $framePath $col)) $i).Float "" }}{{ $sumW = add $sumW $v }}{{ end }}
                       {{ if le $sumW 0.0 }}
-                        <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="#161b22" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"
+                        <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="#161b22" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
                           <title>{{ $pop }}</title>
                         </rect>
                       {{ else }}
-                        <g class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"
+                        <g class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
                           <title>{{ $pop }}</title>
                           {{ $clipId := printf "heatclip-%s" $date }}
                           <clipPath id="{{ $clipId }}"><rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" rx="2" ry="2"/></clipPath>

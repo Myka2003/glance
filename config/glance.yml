@@ -82,18 +82,27 @@ pages:
                   rawQuery: true
                   format: table
                   rawSql: "SELECT count(*) AS total, round(avg(r.rating),2) AS avg FROM media.consume c JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='book';"
+                - refId: musicStats
+                  datasource:
+                    uid: neon-lifelog
+                    type: postgres
+                  rawQuery: true
+                  format: table
+                  rawSql: "SELECT count(*) AS total, round(avg(r.rating),2) AS avg FROM media.consume c JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='music';"
                 - refId: recent
                   datasource:
                     uid: neon-lifelog
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT c.medium, c.local_date::text AS d, e.title AS t, r.rating AS s, e.url AS u FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL ORDER BY c.local_date DESC, c.id DESC LIMIT 6;"
+                  rawSql: "SELECT c.medium, c.local_date::text AS d, e.title AS t, r.rating AS s, e.url AS u FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL ORDER BY c.local_date DESC, c.id DESC LIMIT 9;"
             template: |
               {{ $filmTotal := .JSON.Int "results.filmStats.frames.0.data.values.0.0" }}
               {{ $filmAvg := .JSON.Float "results.filmStats.frames.0.data.values.1.0" }}
               {{ $bookTotal := .JSON.Int "results.bookStats.frames.0.data.values.0.0" }}
               {{ $bookAvg := .JSON.Float "results.bookStats.frames.0.data.values.1.0" }}
+              {{ $musicTotal := .JSON.Int "results.musicStats.frames.0.data.values.0.0" }}
+              {{ $musicAvg := .JSON.Float "results.musicStats.frames.0.data.values.1.0" }}
               {{ $mediums := .JSON.Array "results.recent.frames.0.data.values.0" }}
               {{ $dates := .JSON.Array "results.recent.frames.0.data.values.1" }}
               {{ $titles := .JSON.Array "results.recent.frames.0.data.values.2" }}
@@ -109,6 +118,10 @@ pages:
                   <div class="size-h2 color-highlight">{{ $bookTotal }}</div>
                   <div class="size-h6 color-subdue">读书 ({{ printf "%.2f" $bookAvg }}★)</div>
                 </a>
+                <a href="https://lifelog-grafana.vercel.app/d/douban-music/douban-music" target="_blank" rel="noreferrer">
+                  <div class="size-h2 color-highlight">{{ $musicTotal }}</div>
+                  <div class="size-h6 color-subdue">音乐 ({{ printf "%.2f" $musicAvg }}★)</div>
+                </a>
               </div>
 
               <ul class="list list-gap-10">
@@ -120,7 +133,7 @@ pages:
                   <li>
                     <a class="size-h4 color-highlight block text-truncate" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
                     <ul class="list-horizontal-text">
-                      <li>{{ if eq ($medium.String "") "book" }}读书{{ else }}观影{{ end }}</li>
+                      <li>{{ if eq ($medium.String "") "book" }}读书{{ else if eq ($medium.String "") "music" }}音乐{{ else }}观影{{ end }}</li>
                       <li>{{ $date.String "" }}</li>
                       <li class="color-positive">{{ $rating.Int "" }}★</li>
                     </ul>

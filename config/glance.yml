@@ -169,16 +169,15 @@ pages:
                     {{ $tot := add (add $fn $mn) (add $gn $bn) }}
                     {{ $lb := (index $labels $i).String "" }}
                     {{ $pop := "" }}
-                    {{ if gt $tot 0 }}{{ $pop = printf "%s · %d 条
-              " $date $tot }}{{ if ne $lb "" }}{{ $pop = concat $pop $lb }}{{ end }}{{ else }}{{ $pop = printf "%s · 0 条" $date }}{{ end }}
+                    {{ if gt $tot 0 }}{{ $pop = printf "%s · %d 条\n" $date $tot }}{{ if ne $lb "" }}{{ $pop = concat $pop $lb }}{{ end }}{{ else }}{{ $pop = printf "%s · 0 条" $date }}{{ end }}
                     {{ $x := add $labelOffset (mul (sub $wk $firstWeek) (add $cellSize $cellGap)) }}
                     {{ $y := add $topOffset (mul $wd (add $cellSize $cellGap)) }}
                   <g class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
                     <title>{{ $pop }}</title>
                     {{ $present := 0 }}{{ if gt $fn 0 }}{{ $present = add $present 1 }}{{ end }}{{ if gt $mn 0 }}{{ $present = add $present 1 }}{{ end }}{{ if gt $gn 0 }}{{ $present = add $present 1 }}{{ end }}{{ if gt $bn 0 }}{{ $present = add $present 1 }}{{ end }}
+                    {{ $slot := 0 }}
                     {{ if eq $present 0 }}<rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="#161b22" rx="2" ry="2"/>{{ end }}
                     {{ if gt $fn 0 }}
-                      {{ $slot := 0 }}
                       {{ $segW := div $cellSize $present }}
                       {{ $segX := add $x (mul $slot $segW) }}
                       {{ $c := $fn }}

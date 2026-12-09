@@ -136,7 +136,6 @@ pages:
                   <div class="lifelog-year-panel panel-{{ $yStr }}">
                     <div class="lifelog-heat-wrap">
                       <svg class="lifelog-heat-svg" viewBox="0 0 {{ $viewBoxRightY }} 120" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
-                        {{ $seenFirst := false }}
                         {{ range $i, $d := $dates }}
                           {{ $date := $d.String "" }}
                           {{ $wkAll := (index $weeksArr $i).Int "" }}
@@ -145,10 +144,7 @@ pages:
                             {{ $mNum := $date | parseTime "DateOnly" | formatTime "01" }}
                             {{ $wk := (index $weeksArr $i).Int "" }}
                             {{ $mx := add $labelOffset (mul (sub $wk $firstWeekY) (add $cellSize $cellGap)) }}
-                            {{ if eq $seenFirst false }}
-                              {{ $seenFirst = true }}
-                              {{ if eq $day "01" }}<text x="{{ $mx }}" y="{{ sub $topOffset 5 }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">{{ if eq $mNum "01" }}1月{{ else if eq $mNum "02" }}2月{{ else if eq $mNum "03" }}3月{{ else if eq $mNum "04" }}4月{{ else if eq $mNum "05" }}5月{{ else if eq $mNum "06" }}6月{{ else if eq $mNum "07" }}7月{{ else if eq $mNum "08" }}8月{{ else if eq $mNum "09" }}9月{{ else if eq $mNum "10" }}10月{{ else if eq $mNum "11" }}11月{{ else }}12月{{ end }}</text>{{ end }}
-                            {{ end }}
+                            {{ if eq $day "01" }}<text x="{{ $mx }}" y="{{ sub $topOffset 5 }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">{{ if eq $mNum "01" }}1月{{ else if eq $mNum "02" }}2月{{ else if eq $mNum "03" }}3月{{ else if eq $mNum "04" }}4月{{ else if eq $mNum "05" }}5月{{ else if eq $mNum "06" }}6月{{ else if eq $mNum "07" }}7月{{ else if eq $mNum "08" }}8月{{ else if eq $mNum "09" }}9月{{ else if eq $mNum "10" }}10月{{ else if eq $mNum "11" }}11月{{ else }}12月{{ end }}</text>{{ end }}
                           {{ end }}
                         {{ end }}
                         <text x="{{ sub $labelOffset 4 }}" text-anchor="end" y="{{ add $topOffset (add (mul 1 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">一</text>

@@ -129,7 +129,7 @@ pages:
                     {{ $cov := index $covers $i }}
                     <li class="lifelog-work-row">
                       <a class="lifelog-work-cover" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">
-                        {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy" referrerpolicy="no-referrer">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
+                        {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
                       </a>
                       <div class="lifelog-work-meta">
                         <a class="lifelog-work-title size-h4 color-highlight" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
@@ -204,7 +204,7 @@ pages:
                     {{ $cov := index $covers $i }}
                     <li class="lifelog-work-row">
                       <a class="lifelog-work-cover" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">
-                        {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy" referrerpolicy="no-referrer">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
+                        {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
                       </a>
                       <div class="lifelog-work-meta">
                         <a class="lifelog-work-title size-h4 color-highlight" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
@@ -279,7 +279,7 @@ pages:
                     {{ $cov := index $covers $i }}
                     <li class="lifelog-work-row">
                       <a class="lifelog-work-cover" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">
-                        {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy" referrerpolicy="no-referrer">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
+                        {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
                       </a>
                       <div class="lifelog-work-meta">
                         <a class="lifelog-work-title size-h4 color-highlight" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
@@ -354,7 +354,7 @@ pages:
                     {{ $cov := index $covers $i }}
                     <li class="lifelog-work-row">
                       <a class="lifelog-work-cover" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">
-                        {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy" referrerpolicy="no-referrer">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
+                        {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
                       </a>
                       <div class="lifelog-work-meta">
                         <a class="lifelog-work-title size-h4 color-highlight" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>

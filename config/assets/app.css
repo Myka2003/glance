@@ -166,3 +166,22 @@ body,
   flex: 0 0 auto;
   font-weight: 600;
 }
+
+/* ── 排版对齐补丁（覆盖上面 lifelog-work-* 的旧小字号）──
+ * 根字号 10px：1rem=10px。旧值 0.8rem=8px，比原生 h6(1.1rem/11px) 还小，
+ * 与 Grid Hero/monitor 的画风脱节。全部改回原生变量：
+ * 标题 size-h3(15px)、元信息 size-h6(11px)、短评 size-h5(12px)、头部平均分 size-h2(16px)。
+ * 星：5 颗按评分点亮（on=实心高亮，off=暗色空心感），几分亮几颗。
+ */
+.lifelog-work-head { margin-bottom: 12px; }
+.lifelog-work-starunit { font-size: 0.62em; vertical-align: 0.18em; opacity: 0.85; }
+.lifelog-work-list { gap: 14px; }
+.lifelog-work-row { min-height: 72px; }
+.lifelog-work-cover { flex-basis: 54px; width: 54px; height: 72px; }
+.lifelog-work-meta { gap: 3px; }
+.lifelog-work-title { line-height: 1.25; min-height: 1.25em; }
+.lifelog-work-sub { line-height: 1.3; min-height: 1.3em; }
+.lifelog-work-review { line-height: 1.35; min-height: 1.35em; align-items: center; }
+.lifelog-work-stars { flex: 0 0 auto; font-size: 1.5rem; line-height: 1; letter-spacing: 1px; white-space: nowrap; }
+.lifelog-star.on { color: var(--color-positive); }
+.lifelog-star.off { color: var(--color-text-subdue); opacity: 0.45; }

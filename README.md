@@ -164,7 +164,7 @@ iOS 加主屏本来就不强依赖 SW，日常用差别不大。
 
 ### 作品条目卡组件
 
-文娱页影视/音乐/游戏/读书四卡共用 `Myka2003/glance-review-rating-card`
+文娱页影视/音乐/游戏/读书四卡共用 `Myka2003/glance-rating-card`
 （通用作品条目卡：同一套模板复制四份，只改 `medium`）。
 改版式先改该仓库的模板/CSS，再同步回 `config/glance.yml` / `config/assets/app.css`，
 不要四张卡各改各的。

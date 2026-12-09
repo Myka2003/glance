@@ -120,6 +120,7 @@ pages:
               {{ $maxCount := 0 }}
               {{ range $counts }}{{ if gt (.Int "") $maxCount }}{{ $maxCount = .Int "" }}{{ end }}{{ end }}
               {{ $maxCountF := toFloat $maxCount }}
+              {{ $sMax := slice }}{{ range $s := $nSeries }}{{ $col := add 4 $s }}{{ $valsS := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}{{ $mS := 0.0 }}{{ range $valsS }}{{ if gt (.Float "") $mS }}{{ $mS = .Float "" }}{{ end }}{{ end }}{{ $sMax = append $sMax $mS }}{{ end }}
               <div class="lifelog-years">
                 {{ range $yi, $yObj := $years }}{{ $yStr := $yObj.String "" }}<input type="radio" name="lifelog-media-year" id="mh-{{ $yStr }}"{{ if eq $yi 0 }} checked{{ end }}><label class="lifelog-year-btn" for="mh-{{ $yStr }}">{{ $yStr }}年</label>{{ end }}
                 {{ range $yi, $yObj := $years }}
@@ -194,7 +195,7 @@ pages:
                                       {{ if gt $w 0.0 }}
                                         {{ $segW := div (mul $w (toFloat $cellSize)) $sumW }}
                                         {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
-                                        {{ $op := div (add (mul $w 3.0) 1.0) (add $maxCountF 3.0) }}{{ if lt $op 0.3 }}{{ $op = 0.3 }}{{ end }}{{ if gt $op 1.0 }}{{ $op = 1.0 }}{{ end }}<rect x="{{ printf "%.2f" $cursor }}" y="{{ $y }}" width="{{ printf "%.2f" $segW }}" height="{{ $cellSize }}" fill="{{ $color }}" fill-opacity="{{ printf "%.2f" $op }}"/>
+                                        {{ $den := $maxCountF }}{{ if gt (len $sMax) $s }}{{ $sm := index $sMax $s }}{{ if gt $sm 0.0 }}{{ $den = $sm }}{{ end }}{{ end }}{{ $op := div (add (mul $w 3.0) 1.0) (add $den 3.0) }}{{ if lt $op 0.3 }}{{ $op = 0.3 }}{{ end }}{{ if gt $op 1.0 }}{{ $op = 1.0 }}{{ end }}<rect x="{{ printf "%.2f" $cursor }}" y="{{ $y }}" width="{{ printf "%.2f" $segW }}" height="{{ $cellSize }}" fill="{{ $color }}" fill-opacity="{{ printf "%.2f" $op }}"/>
                                         {{ $cursor = add $cursor $segW }}
                                       {{ end }}
                                     {{ end }}
@@ -536,7 +537,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT gs::date::text AS d, floor(((gs::date - DATE '2025-12-29')::int) / 7) AS w, (extract(isodow from gs::date)::int - 1) AS wd, coalesce(cnt.n, 0) AS n, coalesce(cnt.running, 0) AS s0, coalesce(cnt.treadmill, 0) AS s1, coalesce(cnt.strength, 0) AS s2, coalesce(meta.label, '') AS lb FROM generate_series(DATE '2025-12-29', CURRENT_DATE, INTERVAL '1 day') gs LEFT JOIN (SELECT local_date, count(*) AS n, count(*) FILTER (WHERE activity_type = 'running') AS running, count(*) FILTER (WHERE activity_type = 'treadmill_running') AS treadmill, count(*) FILTER (WHERE activity_type = 'strength_training') AS strength FROM activity.session GROUP BY local_date) cnt ON cnt.local_date = gs::date LEFT JOIN (SELECT s.local_date, string_agg(concat_ws(chr(10), to_char(s.started_at AT TIME ZONE 'Asia/Hong_Kong','HH24:MI') || ' ' || coalesce(nullif(split_part(s.activity_name,' - ',2),''), s.activity_name, s.activity_type), concat_ws(' · ', CASE WHEN s.distance_m > 0 THEN round(s.distance_m/1000.0,1)::text || 'km' END, CASE WHEN s.duration_s > 0 THEN round(s.duration_s/60)::text || '分钟' END, CASE WHEN s.avg_hr IS NOT NULL THEN '♥' || round(s.avg_hr)::text || '/' || round(s.max_hr)::text END, CASE WHEN s.calories > 0 THEN s.calories::int::text || '千卡' END, CASE WHEN pts.n > 0 THEN pts.n::text || '点' END, s.location_name)), chr(10) || chr(10) ORDER BY s.started_at) AS label FROM activity.session s LEFT JOIN (SELECT session_id, count(*) AS n FROM geo.track_points GROUP BY session_id) pts ON pts.session_id = s.id GROUP BY s.local_date) meta ON meta.local_date = gs::date ORDER BY gs;"
+                  rawSql: "SELECT gs::date::text AS d, floor(((gs::date - DATE '2025-12-29')::int) / 7) AS w, (extract(isodow from gs::date)::int - 1) AS wd, coalesce(cnt.n, 0) AS n, coalesce(cnt.running, 0) AS s0, coalesce(cnt.treadmill, 0) AS s1, coalesce(cnt.strength, 0) AS s2, coalesce(meta.label, '') AS lb FROM generate_series(DATE '2025-12-29', CURRENT_DATE, INTERVAL '1 day') gs LEFT JOIN (SELECT local_date, count(*) AS n, coalesce(sum(duration_s) FILTER (WHERE activity_type = 'running') / 60.0, 0) AS running, coalesce(sum(duration_s) FILTER (WHERE activity_type = 'treadmill_running') / 60.0, 0) AS treadmill, coalesce(sum(duration_s) FILTER (WHERE activity_type = 'strength_training') / 60.0, 0) AS strength FROM activity.session GROUP BY local_date) cnt ON cnt.local_date = gs::date LEFT JOIN (SELECT s.local_date, string_agg(concat_ws(chr(10), to_char(s.started_at AT TIME ZONE 'Asia/Hong_Kong','HH24:MI') || ' ' || coalesce(nullif(split_part(s.activity_name,' - ',2),''), s.activity_name, s.activity_type), concat_ws(' · ', CASE WHEN s.distance_m > 0 THEN round(s.distance_m/1000.0,1)::text || 'km' END, CASE WHEN s.duration_s > 0 THEN round(s.duration_s/60)::text || '分钟' END, CASE WHEN s.avg_hr IS NOT NULL THEN '♥' || round(s.avg_hr)::text || '/' || round(s.max_hr)::text END, CASE WHEN s.calories > 0 THEN s.calories::int::text || '千卡' END, CASE WHEN pts.n > 0 THEN pts.n::text || '点' END, s.location_name)), chr(10) || chr(10) ORDER BY s.started_at) AS label FROM activity.session s LEFT JOIN (SELECT session_id, count(*) AS n FROM geo.track_points GROUP BY session_id) pts ON pts.session_id = s.id GROUP BY s.local_date) meta ON meta.local_date = gs::date ORDER BY gs;"
                 - refId: heatStats
                   datasource:
                     uid: neon-lifelog
@@ -573,6 +574,7 @@ pages:
               {{ $maxCount := 0 }}
               {{ range $counts }}{{ if gt (.Int "") $maxCount }}{{ $maxCount = .Int "" }}{{ end }}{{ end }}
               {{ $maxCountF := toFloat $maxCount }}
+              {{ $sMax := slice }}{{ range $s := $nSeries }}{{ $col := add 4 $s }}{{ $valsS := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}{{ $mS := 0.0 }}{{ range $valsS }}{{ if gt (.Float "") $mS }}{{ $mS = .Float "" }}{{ end }}{{ end }}{{ $sMax = append $sMax $mS }}{{ end }}
               {{ $displayWeeks := add (sub $lastWeek $firstWeek) 1 }}
               {{ $viewBoxRight := add (mul $displayWeeks (add $cellSize $cellGap)) (add $labelOffset 3) }}
               {{ $viewBoxBottom := 120 }}
@@ -635,7 +637,7 @@ pages:
                               {{ if gt $w 0.0 }}
                                 {{ $segW := div (mul $w (toFloat $cellSize)) $sumW }}
                                 {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
-                                {{ $op := div (add (mul $w 3.0) 1.0) (add $maxCountF 3.0) }}{{ if lt $op 0.3 }}{{ $op = 0.3 }}{{ end }}{{ if gt $op 1.0 }}{{ $op = 1.0 }}{{ end }}<rect x="{{ printf "%.2f" $cursor }}" y="{{ $y }}" width="{{ printf "%.2f" $segW }}" height="{{ $cellSize }}" fill="{{ $color }}" fill-opacity="{{ printf "%.2f" $op }}"/>
+                                {{ $den := $maxCountF }}{{ if gt (len $sMax) $s }}{{ $sm := index $sMax $s }}{{ if gt $sm 0.0 }}{{ $den = $sm }}{{ end }}{{ end }}{{ $op := div (add (mul $w 3.0) 1.0) (add $den 3.0) }}{{ if lt $op 0.3 }}{{ $op = 0.3 }}{{ end }}{{ if gt $op 1.0 }}{{ $op = 1.0 }}{{ end }}<rect x="{{ printf "%.2f" $cursor }}" y="{{ $y }}" width="{{ printf "%.2f" $segW }}" height="{{ $cellSize }}" fill="{{ $color }}" fill-opacity="{{ printf "%.2f" $op }}"/>
                                 {{ $cursor = add $cursor $segW }}
                               {{ end }}
                             {{ end }}

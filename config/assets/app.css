@@ -197,3 +197,38 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
   width: 100%;
   height: auto;
 }
+
+/* ── 文娱热力年份切换（原生 radio + CSS，无 JS）──
+ * 每年一个 panel，默认只显示第一年（最新年，模板 checked）；点年份按钮切到该年。
+ * 仅作用于 .lifelog-years 容器，不影响其他卡片。
+ */
+.lifelog-years > input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.lifelog-year-btn {
+  display: inline-block;
+  padding: 2px 10px;
+  margin: 0 4px 8px 0;
+  border-radius: var(--border-radius);
+  border: 1px solid var(--color-widget-content-border);
+  color: var(--color-text-subdue);
+  cursor: pointer;
+  font-size: var(--font-size-h6);
+  line-height: 1.8;
+}
+.lifelog-years > input[type="radio"]:checked + .lifelog-year-btn {
+  color: var(--color-text-highlight);
+  border-color: var(--color-primary);
+  background: var(--color-widget-background-highlight);
+}
+.lifelog-year-panel { display: none; }
+.lifelog-years:has(> input#mh-2026:checked) .panel-2026,
+.lifelog-years:has(> input#mh-2025:checked) .panel-2025,
+.lifelog-years:has(> input#mh-2024:checked) .panel-2024,
+.lifelog-years:has(> input#mh-2023:checked) .panel-2023,
+.lifelog-years:has(> input#mh-2022:checked) .panel-2022,
+.lifelog-years:has(> input#mh-2021:checked) .panel-2021,
+.lifelog-years:has(> input#mh-2020:checked) .panel-2020,
+.lifelog-years:has(> input#mh-2019:checked) .panel-2019 { display: block; }

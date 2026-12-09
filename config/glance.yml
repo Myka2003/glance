@@ -410,6 +410,7 @@ pages:
                   rawSql: "SELECT (SELECT count(*) FROM activity.session) AS total, (SELECT count(*) FROM geo.day_points) AS days_active, (SELECT round(sum(distance_m)/1000.0, 1) FROM activity.session) AS total_km;"
             template: |
               {{ $refId := .Options.StringOr "refId" "heatDays" }}
+              {{ $root := . }}
               {{ $framePath := printf "results.%s.frames.0" $refId }}
               {{ $values := .JSON.Array (printf "%s.data.values" $framePath) }}
               {{ $dates := .JSON.Array (printf "%s.data.values.0" $framePath) }}
@@ -487,7 +488,7 @@ pages:
                       </rect>
                     {{ else }}
                       {{ $sumW := 0.0 }}
-                      {{ range $s := $nSeries }}{{ $col := add 4 $s }}{{ $v := (index (.JSON.Array (printf "%s.data.values.%d" $framePath $col)) $i).Float "" }}{{ $sumW = add $sumW $v }}{{ end }}
+                      {{ range $s := $nSeries }}{{ $col := add 4 $s }}{{ $v := (index ($root.JSON.Array (printf "%s.data.values.%d" $framePath $col)) $i).Float "" }}{{ $sumW = add $sumW $v }}{{ end }}
                       {{ if le $sumW 0.0 }}
                         <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="#161b22" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
                           <title>{{ $pop }}</title>
@@ -501,7 +502,7 @@ pages:
                             {{ $cursor := toFloat $x }}
                                           {{ range $s := $nSeries }}
                               {{ $col := add 4 $s }}
-                              {{ $vals := .JSON.Array (printf "%s.data.values.%d" $framePath $col) }}
+                              {{ $vals := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}
                               {{ $w := (index $vals $i).Float "" }}
                               {{ if gt $w 0.0 }}
                                 {{ $segW := div (mul $w (toFloat $cellSize)) $sumW }}

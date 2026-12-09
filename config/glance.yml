@@ -92,154 +92,126 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "WITH win AS (SELECT (date_trunc('week', CURRENT_DATE)::date - 364) AS start_d), days AS (SELECT (w.start_d + g) AS d FROM win w, generate_series(0, 370) g WHERE (w.start_d + g) <= CURRENT_DATE), agg AS (SELECT c.local_date AS d, c.medium, count(*) AS n, string_agg(e.title, '、' ORDER BY c.consumed_at) AS titles FROM media.consume c JOIN core.entity e ON e.id = c.subject_id WHERE c.deleted_at IS NULL AND c.local_date >= (SELECT start_d FROM win) GROUP BY c.local_date, c.medium) SELECT days.d::text AS d, floor(((days.d - (SELECT start_d FROM win))::int) / 7) AS w, (extract(isodow from days.d)::int - 1) AS wd, coalesce(sum(a.n) FILTER (WHERE a.medium='film'),0) AS film, coalesce(sum(a.n) FILTER (WHERE a.medium='music'),0) AS music, coalesce(sum(a.n) FILTER (WHERE a.medium='game'),0) AS game, coalesce(sum(a.n) FILTER (WHERE a.medium='book'),0) AS book, coalesce(string_agg(CASE a.medium WHEN 'film' THEN '🎬 ' || a.titles WHEN 'music' THEN '🎵 ' || a.titles WHEN 'game' THEN '🎮 ' || a.titles WHEN 'book' THEN '📚 ' || a.titles END, chr(10)), '') AS lb FROM days LEFT JOIN agg a ON a.d = days.d GROUP BY days.d ORDER BY days.d;"
+                  rawSql: "WITH win AS (SELECT (date_trunc('week', CURRENT_DATE)::date - 364) AS start_d), days AS (SELECT (w.start_d + g) AS d FROM win w, generate_series(0, 370) g WHERE (w.start_d + g) <= CURRENT_DATE), agg AS (SELECT c.local_date AS d, c.medium, count(*) AS n, string_agg(e.title, '、' ORDER BY c.consumed_at) AS titles FROM media.consume c JOIN core.entity e ON e.id = c.subject_id WHERE c.deleted_at IS NULL AND c.local_date >= (SELECT start_d FROM win) GROUP BY c.local_date, c.medium) SELECT days.d::text AS d, floor(((days.d - (SELECT start_d FROM win))::int) / 7) AS w, (extract(isodow from days.d)::int - 1) AS wd, coalesce(sum(a.n), 0) AS n, coalesce(sum(a.n) FILTER (WHERE a.medium='film'),0) AS s0, coalesce(sum(a.n) FILTER (WHERE a.medium='music'),0) AS s1, coalesce(sum(a.n) FILTER (WHERE a.medium='game'),0) AS s2, coalesce(sum(a.n) FILTER (WHERE a.medium='book'),0) AS s3, coalesce(string_agg(CASE a.medium WHEN 'film' THEN '🎬 ' || a.titles WHEN 'music' THEN '🎵 ' || a.titles WHEN 'game' THEN '🎮 ' || a.titles WHEN 'book' THEN '📚 ' || a.titles END, chr(10)), '') AS lb FROM days LEFT JOIN agg a ON a.d = days.d GROUP BY days.d ORDER BY days.d;"
                 - refId: mediaStats
                   datasource:
                     uid: neon-lifelog
                     type: postgres
                   rawQuery: true
-                  format: table
                   rawSql: "SELECT (SELECT count(*) FROM media.consume WHERE deleted_at IS NULL AND local_date >= (date_trunc('week',CURRENT_DATE)::date - 364)) AS total, (SELECT count(DISTINCT local_date) FROM media.consume WHERE deleted_at IS NULL AND local_date >= (date_trunc('week',CURRENT_DATE)::date - 364)) AS active_days, (SELECT (SELECT count(*) FROM media.consume WHERE deleted_at IS NULL AND medium='film') + (SELECT count(*) FROM media.consume WHERE deleted_at IS NULL AND medium='music') + (SELECT count(*) FROM media.consume WHERE deleted_at IS NULL AND medium='game') + (SELECT count(*) FROM media.consume WHERE deleted_at IS NULL AND medium='book')) AS grand_total;"
+            options:
+              refId: mediaDays
             template: |
-              {{ $dates := .JSON.Array "results.mediaDays.frames.0.data.values.0" }}
-              {{ $weeksArr := .JSON.Array "results.mediaDays.frames.0.data.values.1" }}
-              {{ $weekdays := .JSON.Array "results.mediaDays.frames.0.data.values.2" }}
-              {{ $filmArr := .JSON.Array "results.mediaDays.frames.0.data.values.3" }}
-              {{ $musicArr := .JSON.Array "results.mediaDays.frames.0.data.values.4" }}
-              {{ $gameArr := .JSON.Array "results.mediaDays.frames.0.data.values.5" }}
-              {{ $bookArr := .JSON.Array "results.mediaDays.frames.0.data.values.6" }}
-              {{ $labels := .JSON.Array "results.mediaDays.frames.0.data.values.7" }}
-              {{ $totalWin := .JSON.Int "results.mediaStats.frames.0.data.values.0.0" }}
-              {{ $daysActive := .JSON.Int "results.mediaStats.frames.0.data.values.1.0" }}
-              {{ $grandTotal := .JSON.Int "results.mediaStats.frames.0.data.values.2.0" }}
-              {{ $cellSize := 12 }}
-              {{ $cellGap := 2 }}
-              {{ $labelOffset := 30 }}
-              {{ $topOffset := 20 }}
-              {{ $fontSize := 9 }}
+              {{ $refId := .Options.StringOr "refId" "heatDays" }}
+              {{ $root := . }}
+              {{ $framePath := printf "results.%s.frames.0" $refId }}
+              {{ $values := .JSON.Array (printf "%s.data.values" $framePath) }}
+              {{ $dates := .JSON.Array (printf "%s.data.values.0" $framePath) }}
+              {{ $weeksArr := .JSON.Array (printf "%s.data.values.1" $framePath) }}
+              {{ $weekdays := .JSON.Array (printf "%s.data.values.2" $framePath) }}
+              {{ $counts := .JSON.Array (printf "%s.data.values.3" $framePath) }}
+              {{ $nCols := len $values }}
+              {{ $labels := .JSON.Array (printf "%s.data.values.%d" $framePath (sub $nCols 1)) }}
+              {{ $nSeries := 0 }}{{ if gt $nCols 5 }}{{ $nSeries = sub $nCols 5 }}{{ end }}
+              {{ $total := .JSON.Int "results.heatStats.frames.0.data.values.0.0" }}
+              {{ $daysActive := .JSON.Int "results.heatStats.frames.0.data.values.1.0" }}
+              {{ $palette := .Options.StringOr "palette" "" }}
+              {{ $cellSize := 12 }}{{ $cellGap := 2 }}{{ $labelOffset := 30 }}{{ $topOffset := 20 }}{{ $fontSize := 9 }}
+              {{ $svgHeight := .Options.IntOr "height" 150 }}
+              {{ $selectedYear := .Options.IntOr "year" 0 }}
               {{ $firstWeek := -1 }}{{ $lastWeek := -1 }}
               {{ range $i, $d := $dates }}
                 {{ $wk := (index $weeksArr $i).Int "" }}
                 {{ if lt $firstWeek 0 }}{{ $firstWeek = $wk }}{{ end }}
                 {{ $lastWeek = $wk }}
               {{ end }}
-              {{ $maxCount := 0 }}
-              {{ range $filmArr }}{{ if gt (.Int "") $maxCount }}{{ $maxCount = .Int "" }}{{ end }}{{ end }}
-              {{ range $musicArr }}{{ if gt (.Int "") $maxCount }}{{ $maxCount = .Int "" }}{{ end }}{{ end }}
-              {{ range $gameArr }}{{ if gt (.Int "") $maxCount }}{{ $maxCount = .Int "" }}{{ end }}{{ end }}
-              {{ range $bookArr }}{{ if gt (.Int "") $maxCount }}{{ $maxCount = .Int "" }}{{ end }}{{ end }}
-              {{ if lt $maxCount 1 }}{{ $maxCount = 1 }}{{ end }}
               {{ $curStreak := 0 }}{{ $bestStreak := 0 }}
-              {{ range $i, $d := $dates }}
-                {{ $sFn := (index $filmArr $i).Int "" }}{{ $sMn := (index $musicArr $i).Int "" }}{{ $sGn := (index $gameArr $i).Int "" }}{{ $sBn := (index $bookArr $i).Int "" }}
-                {{ $tot := add (add $sFn $sMn) (add $sGn $sBn) }}
-                {{ if gt $tot 0 }}{{ $curStreak = add $curStreak 1 }}{{ if gt $curStreak $bestStreak }}{{ $bestStreak = $curStreak }}{{ end }}{{ else }}{{ $curStreak = 0 }}{{ end }}
-              {{ end }}
+              {{ range $counts }}{{ if gt (.Int "") 0 }}{{ $curStreak = add $curStreak 1 }}{{ if gt $curStreak $bestStreak }}{{ $bestStreak = $curStreak }}{{ end }}{{ else }}{{ $curStreak = 0 }}{{ end }}{{ end }}
+              {{ $maxCount := 0 }}
+              {{ range $counts }}{{ if gt (.Int "") $maxCount }}{{ $maxCount = .Int "" }}{{ end }}{{ end }}
               {{ $displayWeeks := add (sub $lastWeek $firstWeek) 1 }}
               {{ $viewBoxRight := add (mul $displayWeeks (add $cellSize $cellGap)) (add $labelOffset 3) }}
               {{ $viewBoxBottom := 120 }}
-              {{ $fitMaxWidth := div (mul 150 $viewBoxRight) $viewBoxBottom }}
               {{ $visibleStartDate := "" }}
-              {{ range $i, $d := $dates }}
-                {{ if eq $visibleStartDate "" }}{{ $visibleStartDate = $d.String "" }}{{ end }}
-              {{ end }}
-              <div style="padding-bottom:1rem;max-width:{{ $fitMaxWidth }}px;margin:0 auto;">
-                <svg style="display:block;width:100%;height:auto;" viewBox="0 0 {{ $viewBoxRight }} {{ $viewBoxBottom }}" xmlns="http://www.w3.org/2000/svg">
-                  {{ if ne $visibleStartDate "" }}
-                    {{ $visibleStartDay := ($visibleStartDate | parseTime "DateOnly" | formatTime "02") }}
-                    {{ if ne $visibleStartDay "01" }}
-                      <text x="{{ $labelOffset }}" y="{{ sub $topOffset 5 }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">{{ $visibleStartDate | parseTime "DateOnly" | formatTime "Jan" }}</text>
-                    {{ end }}
-                  {{ end }}
+              {{ range $i, $d := $dates }}{{ if eq $visibleStartDate "" }}{{ $visibleStartDate = $d.String "" }}{{ end }}{{ end }}
+              <div class="lifelog-heat-wrap">
+                <svg class="lifelog-heat-svg" viewBox="0 0 {{ $viewBoxRight }} {{ $viewBoxBottom }}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
+                  {{/* defs: 每系列一档圆角裁剪在格子层统一 clip） */}}
+                  {{/* 首月标签由下方月份循环统一输出(1日锚点), 不在此叠加年份前缀避免与次月重叠 */}}
                   {{ range $i, $d := $dates }}
                     {{ $date := $d.String "" }}
                     {{ $day := $date | parseTime "DateOnly" | formatTime "02" }}
+                    {{ $mNum := $date | parseTime "DateOnly" | formatTime "01" }}
                     {{ $wk := (index $weeksArr $i).Int "" }}
                     {{ if eq $day "01" }}
-                      <text x="{{ add $labelOffset (mul (sub $wk $firstWeek) (add $cellSize $cellGap)) }}" y="{{ sub $topOffset 5 }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">{{ $date | parseTime "DateOnly" | formatTime "Jan" }}</text>
+                      <text x="{{ add $labelOffset (mul (sub $wk $firstWeek) (add $cellSize $cellGap)) }}" y="{{ sub $topOffset 5 }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">{{ if eq $mNum "01" }}1月{{ else if eq $mNum "02" }}2月{{ else if eq $mNum "03" }}3月{{ else if eq $mNum "04" }}4月{{ else if eq $mNum "05" }}5月{{ else if eq $mNum "06" }}6月{{ else if eq $mNum "07" }}7月{{ else if eq $mNum "08" }}8月{{ else if eq $mNum "09" }}9月{{ else if eq $mNum "10" }}10月{{ else if eq $mNum "11" }}11月{{ else }}12月{{ end }}</text>
                     {{ end }}
                   {{ end }}
-                  <text x="0" y="{{ add $topOffset (add (mul 1 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">Mon</text>
-                  <text x="0" y="{{ add $topOffset (add (mul 3 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">Wed</text>
-                  <text x="0" y="{{ add $topOffset (add (mul 5 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">Fri</text>
+                  <text x="0" y="{{ add $topOffset (add (mul 1 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">一</text>
+                  <text x="0" y="{{ add $topOffset (add (mul 3 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">三</text>
+                  <text x="0" y="{{ add $topOffset (add (mul 5 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">五</text>
                   {{ range $i, $d := $dates }}
                     {{ $date := $d.String "" }}
                     {{ $wk := (index $weeksArr $i).Int "" }}
                     {{ $wd := (index $weekdays $i).Int "" }}
-                    {{ $fn := (index $filmArr $i).Int "" }}{{ $mn := (index $musicArr $i).Int "" }}{{ $gn := (index $gameArr $i).Int "" }}{{ $bn := (index $bookArr $i).Int "" }}
-                    {{ $tot := add (add $fn $mn) (add $gn $bn) }}
+                    {{ $count := (index $counts $i).Int "" }}
                     {{ $lb := (index $labels $i).String "" }}
                     {{ $pop := "" }}{{ $card := "" }}
-                    {{ if gt $tot 0 }}{{ $pop = printf "%s · %d 条\n" $date $tot }}{{ if ne $lb "" }}{{ $pop = concat $pop $lb }}{{ end }}{{ $card = printf "<div class=\"lifelog-pop-head\">%s · %d 条</div><pre class=\"lifelog-pop-body\">%s</pre>" $date $tot $lb }}{{ else }}{{ $pop = printf "%s · 0 条" $date }}{{ $card = printf "<div class=\"lifelog-pop-head\">%s</div><div class=\"lifelog-pop-empty\">无记录</div>" $date }}{{ end }}
+                    {{ if gt $count 0 }}{{ $pop = printf "%s · %d\n" $date $count }}{{ if ne $lb "" }}{{ $pop = concat $pop $lb }}{{ end }}{{ $card = printf "<div class=\"lifelog-pop-head\">%s · %d 条</div><pre class=\"lifelog-pop-body\">%s</pre>" $date $count $lb }}{{ else }}{{ $pop = printf "%s · 0" $date }}{{ $card = printf "<div class=\"lifelog-pop-head\">%s</div><div class=\"lifelog-pop-empty\">无记录</div>" $date }}{{ end }}
                     {{ $x := add $labelOffset (mul (sub $wk $firstWeek) (add $cellSize $cellGap)) }}
                     {{ $y := add $topOffset (mul $wd (add $cellSize $cellGap)) }}
-                  <g class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
-                    <title>{{ $pop }}</title>
-                    {{ $present := 0 }}{{ if gt $fn 0 }}{{ $present = add $present 1 }}{{ end }}{{ if gt $mn 0 }}{{ $present = add $present 1 }}{{ end }}{{ if gt $gn 0 }}{{ $present = add $present 1 }}{{ end }}{{ if gt $bn 0 }}{{ $present = add $present 1 }}{{ end }}
-                    {{ $slot := 0 }}
-                    {{ if eq $present 0 }}<rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="#161b22" rx="2" ry="2"/>{{ end }}
-                    {{ if gt $fn 0 }}
-                      {{ $segW := div $cellSize $present }}
-                      {{ $segX := add $x (mul $slot $segW) }}
-                      {{ $c := $fn }}
-                      {{ $lvl := div (sub (add (mul $c 4) $maxCount) 1) $maxCount }}
-                      {{ $f := "#1f6f6b" }}
-                      {{ if eq $lvl 2 }}{{ $f = "#25a79c" }}{{ end }}
-                      {{ if eq $lvl 3 }}{{ $f = "#2dd4bf" }}{{ end }}
-                      {{ if ge $lvl 4 }}{{ $f = "#5eead4" }}{{ end }}
-                      {{ $w := $segW }}{{ if eq (add $slot 1) $present }}{{ $w = sub $cellSize (mul $slot $segW) }}{{ end }}
-                      <rect x="{{ $segX }}" y="{{ $y }}" width="{{ $w }}" height="{{ $cellSize }}" fill="{{ $f }}"/>
+                    {{ if or (eq $nSeries 0) (eq $count 0) }}
+                      {{ $fill := "#161b22" }}
+                      {{ if gt $count 0 }}
+                        {{ $level := div (sub (add (mul $count 4) $maxCount) 1) $maxCount }}
+                        {{ $fill = "#24472a" }}
+                        {{ if eq $level 2 }}{{ $fill = "#2f753a" }}{{ end }}
+                        {{ if eq $level 3 }}{{ $fill = "#32a446" }}{{ end }}
+                        {{ if ge $level 4 }}{{ $fill = "#39d353" }}{{ end }}
+                      {{ end }}
+                      <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="{{ $fill }}" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
+                        <title>{{ $pop }}</title>
+                      </rect>
+                    {{ else }}
+                      {{ $sumW := 0.0 }}
+                      {{ range $s := $nSeries }}{{ $col := add 4 $s }}{{ $v := (index ($root.JSON.Array (printf "%s.data.values.%d" $framePath $col)) $i).Float "" }}{{ $sumW = add $sumW $v }}{{ end }}
+                      {{ if le $sumW 0.0 }}
+                        <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="#161b22" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
+                          <title>{{ $pop }}</title>
+                        </rect>
+                      {{ else }}
+                        <g class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
+                          <title>{{ $pop }}</title>
+                          {{ $clipId := printf "heatclip-%s" $date }}
+                          <clipPath id="{{ $clipId }}"><rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" rx="2" ry="2"/></clipPath>
+                          <g clip-path="url(#{{ $clipId }})">
+                            {{ $cursor := toFloat $x }}
+                                          {{ range $s := $nSeries }}
+                              {{ $col := add 4 $s }}
+                              {{ $vals := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}
+                              {{ $w := (index $vals $i).Float "" }}
+                              {{ if gt $w 0.0 }}
+                                {{ $segW := div (mul $w (toFloat $cellSize)) $sumW }}
+                                {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
+                                <rect x="{{ printf "%.2f" $cursor }}" y="{{ $y }}" width="{{ printf "%.2f" $segW }}" height="{{ $cellSize }}" fill="{{ $color }}"/>
+                                {{ $cursor = add $cursor $segW }}
+                              {{ end }}
+                            {{ end }}
+                          </g>
+                        </g>
+                      {{ end }}
                     {{ end }}
-                    {{ if gt $mn 0 }}
-                      {{ if gt $fn 0 }}{{ $slot = add $slot 1 }}{{ end }}
-                      {{ $segW := div $cellSize $present }}
-                      {{ $segX := add $x (mul $slot $segW) }}
-                      {{ $c := $mn }}
-                      {{ $lvl := div (sub (add (mul $c 4) $maxCount) 1) $maxCount }}
-                      {{ $f := "#5b3a99" }}
-                      {{ if eq $lvl 2 }}{{ $f = "#7c4dff" }}{{ end }}
-                      {{ if eq $lvl 3 }}{{ $f = "#a78bfa" }}{{ end }}
-                      {{ if ge $lvl 4 }}{{ $f = "#c4b5fd" }}{{ end }}
-                      {{ $w := $segW }}{{ if eq (add $slot 1) $present }}{{ $w = sub $cellSize (mul $slot $segW) }}{{ end }}
-                      <rect x="{{ $segX }}" y="{{ $y }}" width="{{ $w }}" height="{{ $cellSize }}" fill="{{ $f }}"/>
-                    {{ end }}
-                    {{ if gt $gn 0 }}
-                      {{ if gt $fn 0 }}{{ $slot = add $slot 1 }}{{ end }}{{ if gt $mn 0 }}{{ $slot = add $slot 1 }}{{ end }}
-                      {{ $segW := div $cellSize $present }}
-                      {{ $segX := add $x (mul $slot $segW) }}
-                      {{ $c := $gn }}
-                      {{ $lvl := div (sub (add (mul $c 4) $maxCount) 1) $maxCount }}
-                      {{ $f := "#8a5a12" }}
-                      {{ if eq $lvl 2 }}{{ $f = "#d97706" }}{{ end }}
-                      {{ if eq $lvl 3 }}{{ $f = "#f59e0b" }}{{ end }}
-                      {{ if ge $lvl 4 }}{{ $f = "#fbbf24" }}{{ end }}
-                      {{ $w := $segW }}{{ if eq (add $slot 1) $present }}{{ $w = sub $cellSize (mul $slot $segW) }}{{ end }}
-                      <rect x="{{ $segX }}" y="{{ $y }}" width="{{ $w }}" height="{{ $cellSize }}" fill="{{ $f }}"/>
-                    {{ end }}
-                    {{ if gt $bn 0 }}
-                      {{ if gt $fn 0 }}{{ $slot = add $slot 1 }}{{ end }}{{ if gt $mn 0 }}{{ $slot = add $slot 1 }}{{ end }}{{ if gt $gn 0 }}{{ $slot = add $slot 1 }}{{ end }}
-                      {{ $segW := div $cellSize $present }}
-                      {{ $segX := add $x (mul $slot $segW) }}
-                      {{ $c := $bn }}
-                      {{ $lvl := div (sub (add (mul $c 4) $maxCount) 1) $maxCount }}
-                      {{ $f := "#8a2a3f" }}
-                      {{ if eq $lvl 2 }}{{ $f = "#e11d63" }}{{ end }}
-                      {{ if eq $lvl 3 }}{{ $f = "#fb7185" }}{{ end }}
-                      {{ if ge $lvl 4 }}{{ $f = "#fda4af" }}{{ end }}
-                      {{ $w := $segW }}{{ if eq (add $slot 1) $present }}{{ $w = sub $cellSize (mul $slot $segW) }}{{ end }}
-                      <rect x="{{ $segX }}" y="{{ $y }}" width="{{ $w }}" height="{{ $cellSize }}" fill="{{ $f }}"/>
-                    {{ end }}
-                  </g>
                   {{ end }}
                 </svg>
               </div>
-              <div class="flex justify-between text-center" style="margin-top:4px;">
-                <div><div class="color-highlight size-h4">{{ $totalWin | formatNumber }}</div><div class="size-h6">近一年条数</div></div>
-                <div><div class="color-highlight size-h4">{{ $daysActive | formatNumber }}</div><div class="size-h6">活跃天数</div></div>
-                <div><div class="color-highlight size-h4">{{ $grandTotal | formatNumber }}</div><div class="size-h6">全部条数</div></div>
-                <div><div class="color-highlight size-h4">{{ $bestStreak }}</div><div class="size-h6">最长连续(天)</div></div>
-              </div>
-              <div class="size-h6 color-subdue" style="text-align:center;margin-top:2px;">🎬 影视 · 🎵 音乐 · 🎮 游戏 · 📚 读书（同日多媒介横向等分）</div>
+                            <div class="flex justify-between text-center" style="margin-top:4px;">
+                              <div><div class="color-highlight size-h4">{{ .JSON.Int "results.mediaStats.frames.0.data.values.0.0" | formatNumber }}</div><div class="size-h6">近一年条数</div></div>
+                              <div><div class="color-highlight size-h4">{{ .JSON.Int "results.mediaStats.frames.0.data.values.1.0" | formatNumber }}</div><div class="size-h6">活跃天数</div></div>
+                              <div><div class="color-highlight size-h4">{{ .JSON.Int "results.mediaStats.frames.0.data.values.2.0" | formatNumber }}</div><div class="size-h6">全部条数</div></div>
+                              <div><div class="color-highlight size-h4">{{ $bestStreak }}</div><div class="size-h6">最长连续(天)</div></div>
+                            </div>
+                            <div class="size-h6 color-subdue" style="text-align:center;margin-top:2px;">🎬 影视 · 🎵 音乐 · 🎮 游戏 · 📚 读书（同日多媒介横向等分）</div>
+
           - type: custom-api
             title: 影视
             title-url: https://lifelog-grafana.vercel.app/d/douban-film-2026/douban-film-2026
@@ -629,8 +601,8 @@ pages:
                     {{ $wd := (index $weekdays $i).Int "" }}
                     {{ $count := (index $counts $i).Int "" }}
                     {{ $lb := (index $labels $i).String "" }}
-                    {{ $pop := "" }}{{ $card := "" }}
-                    {{ if gt $count 0 }}{{ $pop = printf "%s · %d\n" $date $count }}{{ if ne $lb "" }}{{ $pop = concat $pop $lb }}{{ end }}{{ $card = printf "<div class=\"lifelog-pop-head\">%s · %d 场</div><pre class=\"lifelog-pop-body\">%s</pre>" $date $count $lb }}{{ else }}{{ $pop = printf "%s · 0" $date }}{{ $card = printf "<div class=\"lifelog-pop-head\">%s</div><div class=\"lifelog-pop-empty\">无记录</div>" $date }}{{ end }}
+                    {{ $pop := "" }}
+                    {{ if gt $count 0 }}{{ $pop = printf "%s · %d\n" $date $count }}{{ if ne $lb "" }}{{ $pop = concat $pop $lb }}{{ end }}{{ else }}{{ $pop = printf "%s · 0" $date }}{{ end }}
                     {{ $x := add $labelOffset (mul (sub $wk $firstWeek) (add $cellSize $cellGap)) }}
                     {{ $y := add $topOffset (mul $wd (add $cellSize $cellGap)) }}
                     {{ if or (eq $nSeries 0) (eq $count 0) }}
@@ -643,18 +615,15 @@ pages:
                         {{ if ge $level 4 }}{{ $fill = "#39d353" }}{{ end }}
                       {{ end }}
                       <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="{{ $fill }}" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
-                        <title>{{ $pop }}</title>
                       </rect>
                     {{ else }}
                       {{ $sumW := 0.0 }}
                       {{ range $s := $nSeries }}{{ $col := add 4 $s }}{{ $v := (index ($root.JSON.Array (printf "%s.data.values.%d" $framePath $col)) $i).Float "" }}{{ $sumW = add $sumW $v }}{{ end }}
                       {{ if le $sumW 0.0 }}
                         <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="#161b22" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
-                          <title>{{ $pop }}</title>
                         </rect>
                       {{ else }}
                         <g class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
-                          <title>{{ $pop }}</title>
                           {{ $clipId := printf "heatclip-%s" $date }}
                           <clipPath id="{{ $clipId }}"><rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" rx="2" ry="2"/></clipPath>
                           <g clip-path="url(#{{ $clipId }})">

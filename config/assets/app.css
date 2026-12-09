@@ -214,7 +214,8 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
  */
 .lifelog-heat-wrap {
   width: 100%;
-  /* 等比方格: 高度跟随宽度(50周×7行自然比例), 不设 vh 强拉, 格子恒正方 */
+  /* 与 .widget-content 同宽(父容器已限 max-width/padding), 不再单独居中限宽;
+     高度随 SVG viewBox 等比, 格子恒正方 */
 }
 .lifelog-heat-svg {
   display: block;

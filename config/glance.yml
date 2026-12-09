@@ -92,7 +92,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "WITH win AS (SELECT (date_trunc('week', (SELECT min(local_date) FROM media.consume WHERE deleted_at IS NULL))::date) AS start_d), days AS (SELECT (w.start_d + g) AS d FROM win w, generate_series(0, 3000) g WHERE (w.start_d + g) <= CURRENT_DATE), agg AS (SELECT c.local_date AS d, c.medium, count(*) AS n, string_agg(e.title, chr(10) ORDER BY c.consumed_at) AS titles FROM media.consume c JOIN core.entity e ON e.id = c.subject_id WHERE c.deleted_at IS NULL AND c.local_date >= (SELECT start_d FROM win) GROUP BY c.local_date, c.medium) SELECT days.d::text AS d, floor(((days.d - (SELECT start_d FROM win))::int) / 7) AS w, (extract(isodow from days.d)::int - 1) AS wd, coalesce(sum(a.n), 0) AS n, coalesce(sum(a.n) FILTER (WHERE a.medium='film'),0) AS s0, coalesce(sum(a.n) FILTER (WHERE a.medium='music'),0) AS s1, coalesce(sum(a.n) FILTER (WHERE a.medium='game'),0) AS s2, coalesce(sum(a.n) FILTER (WHERE a.medium='book'),0) AS s3, coalesce(string_agg(CASE a.medium WHEN 'film' THEN '🎬 ' || a.titles WHEN 'music' THEN '🎵 ' || a.titles WHEN 'game' THEN '🎮 ' || a.titles WHEN 'book' THEN '📚 ' || a.titles END, chr(10)), '') AS lb FROM days LEFT JOIN agg a ON a.d = days.d GROUP BY days.d ORDER BY days.d;"
+                  rawSql: "WITH win AS (SELECT (date_trunc('week', date_trunc('year', (SELECT min(local_date) FROM media.consume WHERE deleted_at IS NULL)))::date) AS start_d, ((date_trunc('week', date_trunc('year', CURRENT_DATE) + INTERVAL '1 year' - INTERVAL '1 day') + INTERVAL '6 days')::date) AS end_d), days AS (SELECT (w.start_d + g) AS d FROM win w, generate_series(0, 3000) g WHERE (w.start_d + g) <= w.end_d), agg AS (SELECT c.local_date AS d, c.medium, count(*) AS n, string_agg(e.title, chr(10) ORDER BY c.consumed_at) AS titles FROM media.consume c JOIN core.entity e ON e.id = c.subject_id WHERE c.deleted_at IS NULL AND c.local_date >= (SELECT start_d FROM win) GROUP BY c.local_date, c.medium) SELECT days.d::text AS d, floor(((days.d - (SELECT start_d FROM win))::int) / 7) AS w, (extract(isodow from days.d)::int - 1) AS wd, coalesce(sum(a.n), 0) AS n, coalesce(sum(a.n) FILTER (WHERE a.medium='film'),0) AS s0, coalesce(sum(a.n) FILTER (WHERE a.medium='music'),0) AS s1, coalesce(sum(a.n) FILTER (WHERE a.medium='game'),0) AS s2, coalesce(sum(a.n) FILTER (WHERE a.medium='book'),0) AS s3, coalesce(string_agg(CASE a.medium WHEN 'film' THEN '🎬 ' || a.titles WHEN 'music' THEN '🎵 ' || a.titles WHEN 'game' THEN '🎮 ' || a.titles WHEN 'book' THEN '📚 ' || a.titles END, chr(10)), '') AS lb FROM days LEFT JOIN agg a ON a.d = days.d GROUP BY days.d ORDER BY days.d;"
                 - refId: mediaYears
                   datasource:
                     uid: neon-lifelog
@@ -122,17 +122,16 @@ pages:
                 {{ range $yi, $yObj := $years }}{{ $yStr := $yObj.String "" }}<input type="radio" name="lifelog-media-year" id="mh-{{ $yStr }}"{{ if eq $yi 0 }} checked{{ end }}><label class="lifelog-year-btn" for="mh-{{ $yStr }}">{{ $yStr }}年</label>{{ end }}
                 {{ range $yi, $yObj := $years }}
                   {{ $yStr := $yObj.String "" }}
-                  {{ $firstWeekY := -1 }}{{ $lastWeekY := -1 }}
+                  {{ $firstWeekY := -1 }}
                   {{ range $i, $d := $dates }}
                     {{ $date := $d.String "" }}
-                    {{ $dy := $date | parseTime "DateOnly" | formatTime "2006" }}
-                    {{ if eq $dy $yStr }}
-                      {{ $wk := (index $weeksArr $i).Int "" }}
-                      {{ if lt $firstWeekY 0 }}{{ $firstWeekY = $wk }}{{ end }}
-                      {{ $lastWeekY = $wk }}
+                    {{ $wkAll := (index $weeksArr $i).Int "" }}
+                    {{ if and (ge $wkAll $firstWeekY) (le $wkAll $lastWeekY) }}
+                      {{ if lt $firstWeekY 0 }}{{ $firstWeekY = (index $weeksArr $i).Int "" }}{{ end }}
                     {{ end }}
                   {{ end }}
-                  {{ $displayWeeksY := add (sub $lastWeekY $firstWeekY) 1 }}
+                  {{ $lastWeekY := add $firstWeekY 52 }}
+                  {{ $displayWeeksY := 53 }}
                   {{ $viewBoxRightY := add (mul $displayWeeksY (add $cellSize $cellGap)) (add $labelOffset 3) }}
                   <div class="lifelog-year-panel panel-{{ $yStr }}">
                     <div class="lifelog-heat-wrap">
@@ -140,8 +139,8 @@ pages:
                         {{ $seenFirst := false }}
                         {{ range $i, $d := $dates }}
                           {{ $date := $d.String "" }}
-                          {{ $dy := $date | parseTime "DateOnly" | formatTime "2006" }}
-                          {{ if eq $dy $yStr }}
+                          {{ $wkAll := (index $weeksArr $i).Int "" }}
+                          {{ if and (ge $wkAll $firstWeekY) (le $wkAll $lastWeekY) }}
                             {{ $day := $date | parseTime "DateOnly" | formatTime "02" }}
                             {{ $mNum := $date | parseTime "DateOnly" | formatTime "01" }}
                             {{ $wk := (index $weeksArr $i).Int "" }}
@@ -158,8 +157,8 @@ pages:
                         <text x="{{ sub $labelOffset 4 }}" text-anchor="end" y="{{ add $topOffset (add (mul 5 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">五</text>
                         {{ range $i, $d := $dates }}
                           {{ $date := $d.String "" }}
-                          {{ $dy := $date | parseTime "DateOnly" | formatTime "2006" }}
-                          {{ if eq $dy $yStr }}
+                          {{ $wkAll := (index $weeksArr $i).Int "" }}
+                          {{ if and (ge $wkAll $firstWeekY) (le $wkAll $lastWeekY) }}
                             {{ $wk := (index $weeksArr $i).Int "" }}
                             {{ $wd := (index $weekdays $i).Int "" }}
                             {{ $count := (index $counts $i).Int "" }}
@@ -211,7 +210,6 @@ pages:
                     </div>
                   </div>
                 {{ end }}
-                <div class="size-h6 color-subdue" style="text-align:center;margin-top:2px;">🎬 影视 · 🎵 音乐 · 🎮 游戏 · 📚 读书（同日多媒介横向等分）</div>
               </div>
 
           - type: custom-api

@@ -58,3 +58,111 @@ body,
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
+
+/* ── 作品组件（文娱页四张卡共用同一套结构）──
+ *
+ * 问题根源：旧模板里短评是条件渲染的 <p>，有短评多一行、没短评少一行，
+ * 同一列里条目高度参差；且卡片纵排在全宽列里、每卡只 3 条，显得又空又宽。
+ *
+ * 统一契约（四张卡四个媒介共用，改一处四卡全变）：
+ *   封面 48×64 固定框（无图占位灰块）｜右列三行固定结构：
+ *   ① 标题行（中文名，单行截断）
+ *   ② 副行（原名 / 年份 / 创作者 / 平台，空项不渲染，整行 min-height 占位）
+ *   ③ 评价行（短评 + 星级同行；无短评用 &nbsp; 占位、高度不变）
+ * 每行行高锁定，与是否有值无关——视觉齐整比省空间重要。
+ */
+.lifelog-work-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.lifelog-work-star {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--color-highlight);
+}
+.lifelog-work-count {
+  font-size: 0.85rem;
+  color: var(--color-subdue);
+}
+.lifelog-work-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lifelog-work-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 64px;
+}
+.lifelog-work-cover {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 64px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--color-widget-background);
+}
+.lifelog-work-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.lifelog-work-ph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--color-widget-background);
+}
+.lifelog-work-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lifelog-work-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.35;
+  min-height: 1.35em;
+}
+.lifelog-work-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 0.8rem;
+  color: var(--color-subdue);
+  line-height: 1.35;
+  min-height: 1.35em;
+}
+.lifelog-work-review {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  line-height: 1.35;
+  min-height: 1.35em;
+  font-size: 0.85rem;
+}
+.lifelog-work-comment {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-paragraph);
+}
+.lifelog-work-empty {
+  visibility: hidden;
+}
+.lifelog-work-rating {
+  flex: 0 0 auto;
+  font-weight: 600;
+}

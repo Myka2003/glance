@@ -99,7 +99,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='film' ORDER BY c.local_date DESC, c.id DESC LIMIT 3;"
+                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(e.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='film' ORDER BY c.local_date DESC, c.id DESC LIMIT 5;"
             template: |
               {{ $total := .JSON.Int "results.filmStats.frames.0.data.values.0.0" }}
               {{ $avg := .JSON.Float "results.filmStats.frames.0.data.values.1.0" }}
@@ -111,32 +111,43 @@ pages:
               {{ $ratings := .JSON.Array "results.filmRecent.frames.0.data.values.5" }}
               {{ $comments := .JSON.Array "results.filmRecent.frames.0.data.values.6" }}
               {{ $urls := .JSON.Array "results.filmRecent.frames.0.data.values.7" }}
-              <div class="margin-bottom-10">
-                <span class="size-h2 color-highlight">{{ $total }}</span>
-                <span class="size-h6 color-subdue">({{ printf "%.2f" $avg }}★)</span>
+              {{ $covers := .JSON.Array "results.filmRecent.frames.0.data.values.8" }}
+              <div class="lifelog-work">
+                <div class="lifelog-work-head">
+                  <span class="lifelog-work-star">{{ printf "%.2f" $avg }}★</span>
+                  <span class="lifelog-work-count">{{ $total }} 部</span>
+                </div>
+                <ul class="lifelog-work-list">
+                  {{ range $i, $title := $titles }}
+                    {{ $orig := index $originals $i }}
+                    {{ $yr := index $years $i }}
+                    {{ $cr := index $creators $i }}
+                    {{ $pf := index $platforms $i }}
+                    {{ $rt := index $ratings $i }}
+                    {{ $cm := index $comments $i }}
+                    {{ $url := index $urls $i }}
+                    {{ $cov := index $covers $i }}
+                    <li class="lifelog-work-row">
+                      <a class="lifelog-work-cover" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">
+                        {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy" referrerpolicy="no-referrer">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
+                      </a>
+                      <div class="lifelog-work-meta">
+                        <a class="lifelog-work-title size-h4 color-highlight" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
+                        <div class="lifelog-work-sub">
+                          {{ if ne ($orig.String "") ($title.String "") }}<span>{{ $orig.String "" }}</span>{{ end }}
+                          {{ if ne ($yr.String "") "" }}<span>{{ $yr.String "" }}</span>{{ end }}
+                          {{ if ne ($cr.String "") "" }}<span>{{ $cr.String "" }}</span>{{ end }}
+                          {{ if ne ($pf.String "") "" }}<span>{{ $pf.String "" }}</span>{{ end }}
+                        </div>
+                        <div class="lifelog-work-review">
+                          {{ if ne ($cm.String "") "" }}<span class="lifelog-work-comment">{{ $cm.String "" }}</span>{{ else }}<span class="lifelog-work-comment lifelog-work-empty">&nbsp;</span>{{ end }}
+                          <span class="lifelog-work-rating color-positive">{{ $rt.Int "" }}★</span>
+                        </div>
+                      </div>
+                    </li>
+                  {{ end }}
+                </ul>
               </div>
-              <ul class="list list-gap-10">
-                {{ range $i, $title := $titles }}
-                  {{ $orig := index $originals $i }}
-                  {{ $yr := index $years $i }}
-                  {{ $cr := index $creators $i }}
-                  {{ $pf := index $platforms $i }}
-                  {{ $rt := index $ratings $i }}
-                  {{ $cm := index $comments $i }}
-                  {{ $url := index $urls $i }}
-                  <li>
-                    <a class="size-h4 color-highlight block text-truncate" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
-                    <ul class="list-horizontal-text">
-                      {{ if ne ($orig.String "") ($title.String "") }}<li>{{ $orig.String "" }}</li>{{ end }}
-                      {{ if ne ($yr.String "") "" }}<li>{{ $yr.String "" }}</li>{{ end }}
-                      {{ if ne ($cr.String "") "" }}<li>{{ $cr.String "" }}</li>{{ end }}
-                      {{ if ne ($pf.String "") "" }}<li>{{ $pf.String "" }}</li>{{ end }}
-                      <li class="color-positive">{{ $rt.Int "" }}★</li>
-                    </ul>
-                    {{ if ne ($cm.String "") "" }}<p class="size-h6 color-subdue text-truncate">{{ $cm.String "" }}</p>{{ end }}
-                  </li>
-                {{ end }}
-              </ul>
 
           - type: custom-api
             title: 音乐
@@ -163,7 +174,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='music' ORDER BY c.local_date DESC, c.id DESC LIMIT 3;"
+                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(e.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='music' ORDER BY c.local_date DESC, c.id DESC LIMIT 5;"
             template: |
               {{ $total := .JSON.Int "results.musicStats.frames.0.data.values.0.0" }}
               {{ $avg := .JSON.Float "results.musicStats.frames.0.data.values.1.0" }}
@@ -175,32 +186,43 @@ pages:
               {{ $ratings := .JSON.Array "results.musicRecent.frames.0.data.values.5" }}
               {{ $comments := .JSON.Array "results.musicRecent.frames.0.data.values.6" }}
               {{ $urls := .JSON.Array "results.musicRecent.frames.0.data.values.7" }}
-              <div class="margin-bottom-10">
-                <span class="size-h2 color-highlight">{{ $total }}</span>
-                <span class="size-h6 color-subdue">({{ printf "%.2f" $avg }}★)</span>
+              {{ $covers := .JSON.Array "results.musicRecent.frames.0.data.values.8" }}
+              <div class="lifelog-work">
+                <div class="lifelog-work-head">
+                  <span class="lifelog-work-star">{{ printf "%.2f" $avg }}★</span>
+                  <span class="lifelog-work-count">{{ $total }} 部</span>
+                </div>
+                <ul class="lifelog-work-list">
+                  {{ range $i, $title := $titles }}
+                    {{ $orig := index $originals $i }}
+                    {{ $yr := index $years $i }}
+                    {{ $cr := index $creators $i }}
+                    {{ $pf := index $platforms $i }}
+                    {{ $rt := index $ratings $i }}
+                    {{ $cm := index $comments $i }}
+                    {{ $url := index $urls $i }}
+                    {{ $cov := index $covers $i }}
+                    <li class="lifelog-work-row">
+                      <a class="lifelog-work-cover" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">
+                        {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy" referrerpolicy="no-referrer">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
+                      </a>
+                      <div class="lifelog-work-meta">
+                        <a class="lifelog-work-title size-h4 color-highlight" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
+                        <div class="lifelog-work-sub">
+                          {{ if ne ($orig.String "") ($title.String "") }}<span>{{ $orig.String "" }}</span>{{ end }}
+                          {{ if ne ($yr.String "") "" }}<span>{{ $yr.String "" }}</span>{{ end }}
+                          {{ if ne ($cr.String "") "" }}<span>{{ $cr.String "" }}</span>{{ end }}
+                          {{ if ne ($pf.String "") "" }}<span>{{ $pf.String "" }}</span>{{ end }}
+                        </div>
+                        <div class="lifelog-work-review">
+                          {{ if ne ($cm.String "") "" }}<span class="lifelog-work-comment">{{ $cm.String "" }}</span>{{ else }}<span class="lifelog-work-comment lifelog-work-empty">&nbsp;</span>{{ end }}
+                          <span class="lifelog-work-rating color-positive">{{ $rt.Int "" }}★</span>
+                        </div>
+                      </div>
+                    </li>
+                  {{ end }}
+                </ul>
               </div>
-              <ul class="list list-gap-10">
-                {{ range $i, $title := $titles }}
-                  {{ $orig := index $originals $i }}
-                  {{ $yr := index $years $i }}
-                  {{ $cr := index $creators $i }}
-                  {{ $pf := index $platforms $i }}
-                  {{ $rt := index $ratings $i }}
-                  {{ $cm := index $comments $i }}
-                  {{ $url := index $urls $i }}
-                  <li>
-                    <a class="size-h4 color-highlight block text-truncate" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
-                    <ul class="list-horizontal-text">
-                      {{ if ne ($orig.String "") ($title.String "") }}<li>{{ $orig.String "" }}</li>{{ end }}
-                      {{ if ne ($yr.String "") "" }}<li>{{ $yr.String "" }}</li>{{ end }}
-                      {{ if ne ($cr.String "") "" }}<li>{{ $cr.String "" }}</li>{{ end }}
-                      {{ if ne ($pf.String "") "" }}<li>{{ $pf.String "" }}</li>{{ end }}
-                      <li class="color-positive">{{ $rt.Int "" }}★</li>
-                    </ul>
-                    {{ if ne ($cm.String "") "" }}<p class="size-h6 color-subdue text-truncate">{{ $cm.String "" }}</p>{{ end }}
-                  </li>
-                {{ end }}
-              </ul>
 
           - type: custom-api
             title: 游戏
@@ -227,7 +249,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='game' ORDER BY c.local_date DESC, c.id DESC LIMIT 3;"
+                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(e.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='game' ORDER BY c.local_date DESC, c.id DESC LIMIT 5;"
             template: |
               {{ $total := .JSON.Int "results.gameStats.frames.0.data.values.0.0" }}
               {{ $avg := .JSON.Float "results.gameStats.frames.0.data.values.1.0" }}
@@ -239,32 +261,43 @@ pages:
               {{ $ratings := .JSON.Array "results.gameRecent.frames.0.data.values.5" }}
               {{ $comments := .JSON.Array "results.gameRecent.frames.0.data.values.6" }}
               {{ $urls := .JSON.Array "results.gameRecent.frames.0.data.values.7" }}
-              <div class="margin-bottom-10">
-                <span class="size-h2 color-highlight">{{ $total }}</span>
-                <span class="size-h6 color-subdue">({{ printf "%.2f" $avg }}★)</span>
+              {{ $covers := .JSON.Array "results.gameRecent.frames.0.data.values.8" }}
+              <div class="lifelog-work">
+                <div class="lifelog-work-head">
+                  <span class="lifelog-work-star">{{ printf "%.2f" $avg }}★</span>
+                  <span class="lifelog-work-count">{{ $total }} 部</span>
+                </div>
+                <ul class="lifelog-work-list">
+                  {{ range $i, $title := $titles }}
+                    {{ $orig := index $originals $i }}
+                    {{ $yr := index $years $i }}
+                    {{ $cr := index $creators $i }}
+                    {{ $pf := index $platforms $i }}
+                    {{ $rt := index $ratings $i }}
+                    {{ $cm := index $comments $i }}
+                    {{ $url := index $urls $i }}
+                    {{ $cov := index $covers $i }}
+                    <li class="lifelog-work-row">
+                      <a class="lifelog-work-cover" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">
+                        {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy" referrerpolicy="no-referrer">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
+                      </a>
+                      <div class="lifelog-work-meta">
+                        <a class="lifelog-work-title size-h4 color-highlight" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
+                        <div class="lifelog-work-sub">
+                          {{ if ne ($orig.String "") ($title.String "") }}<span>{{ $orig.String "" }}</span>{{ end }}
+                          {{ if ne ($yr.String "") "" }}<span>{{ $yr.String "" }}</span>{{ end }}
+                          {{ if ne ($cr.String "") "" }}<span>{{ $cr.String "" }}</span>{{ end }}
+                          {{ if ne ($pf.String "") "" }}<span>{{ $pf.String "" }}</span>{{ end }}
+                        </div>
+                        <div class="lifelog-work-review">
+                          {{ if ne ($cm.String "") "" }}<span class="lifelog-work-comment">{{ $cm.String "" }}</span>{{ else }}<span class="lifelog-work-comment lifelog-work-empty">&nbsp;</span>{{ end }}
+                          <span class="lifelog-work-rating color-positive">{{ $rt.Int "" }}★</span>
+                        </div>
+                      </div>
+                    </li>
+                  {{ end }}
+                </ul>
               </div>
-              <ul class="list list-gap-10">
-                {{ range $i, $title := $titles }}
-                  {{ $orig := index $originals $i }}
-                  {{ $yr := index $years $i }}
-                  {{ $cr := index $creators $i }}
-                  {{ $pf := index $platforms $i }}
-                  {{ $rt := index $ratings $i }}
-                  {{ $cm := index $comments $i }}
-                  {{ $url := index $urls $i }}
-                  <li>
-                    <a class="size-h4 color-highlight block text-truncate" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
-                    <ul class="list-horizontal-text">
-                      {{ if ne ($orig.String "") ($title.String "") }}<li>{{ $orig.String "" }}</li>{{ end }}
-                      {{ if ne ($yr.String "") "" }}<li>{{ $yr.String "" }}</li>{{ end }}
-                      {{ if ne ($cr.String "") "" }}<li>{{ $cr.String "" }}</li>{{ end }}
-                      {{ if ne ($pf.String "") "" }}<li>{{ $pf.String "" }}</li>{{ end }}
-                      <li class="color-positive">{{ $rt.Int "" }}★</li>
-                    </ul>
-                    {{ if ne ($cm.String "") "" }}<p class="size-h6 color-subdue text-truncate">{{ $cm.String "" }}</p>{{ end }}
-                  </li>
-                {{ end }}
-              </ul>
 
           - type: custom-api
             title: 读书
@@ -291,7 +324,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='book' ORDER BY c.local_date DESC, c.id DESC LIMIT 3;"
+                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(e.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='book' ORDER BY c.local_date DESC, c.id DESC LIMIT 5;"
             template: |
               {{ $total := .JSON.Int "results.bookStats.frames.0.data.values.0.0" }}
               {{ $avg := .JSON.Float "results.bookStats.frames.0.data.values.1.0" }}
@@ -303,29 +336,40 @@ pages:
               {{ $ratings := .JSON.Array "results.bookRecent.frames.0.data.values.5" }}
               {{ $comments := .JSON.Array "results.bookRecent.frames.0.data.values.6" }}
               {{ $urls := .JSON.Array "results.bookRecent.frames.0.data.values.7" }}
-              <div class="margin-bottom-10">
-                <span class="size-h2 color-highlight">{{ $total }}</span>
-                <span class="size-h6 color-subdue">({{ printf "%.2f" $avg }}★)</span>
+              {{ $covers := .JSON.Array "results.bookRecent.frames.0.data.values.8" }}
+              <div class="lifelog-work">
+                <div class="lifelog-work-head">
+                  <span class="lifelog-work-star">{{ printf "%.2f" $avg }}★</span>
+                  <span class="lifelog-work-count">{{ $total }} 部</span>
+                </div>
+                <ul class="lifelog-work-list">
+                  {{ range $i, $title := $titles }}
+                    {{ $orig := index $originals $i }}
+                    {{ $yr := index $years $i }}
+                    {{ $cr := index $creators $i }}
+                    {{ $pf := index $platforms $i }}
+                    {{ $rt := index $ratings $i }}
+                    {{ $cm := index $comments $i }}
+                    {{ $url := index $urls $i }}
+                    {{ $cov := index $covers $i }}
+                    <li class="lifelog-work-row">
+                      <a class="lifelog-work-cover" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">
+                        {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy" referrerpolicy="no-referrer">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
+                      </a>
+                      <div class="lifelog-work-meta">
+                        <a class="lifelog-work-title size-h4 color-highlight" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
+                        <div class="lifelog-work-sub">
+                          {{ if ne ($orig.String "") ($title.String "") }}<span>{{ $orig.String "" }}</span>{{ end }}
+                          {{ if ne ($yr.String "") "" }}<span>{{ $yr.String "" }}</span>{{ end }}
+                          {{ if ne ($cr.String "") "" }}<span>{{ $cr.String "" }}</span>{{ end }}
+                          {{ if ne ($pf.String "") "" }}<span>{{ $pf.String "" }}</span>{{ end }}
+                        </div>
+                        <div class="lifelog-work-review">
+                          {{ if ne ($cm.String "") "" }}<span class="lifelog-work-comment">{{ $cm.String "" }}</span>{{ else }}<span class="lifelog-work-comment lifelog-work-empty">&nbsp;</span>{{ end }}
+                          <span class="lifelog-work-rating color-positive">{{ $rt.Int "" }}★</span>
+                        </div>
+                      </div>
+                    </li>
+                  {{ end }}
+                </ul>
               </div>
-              <ul class="list list-gap-10">
-                {{ range $i, $title := $titles }}
-                  {{ $orig := index $originals $i }}
-                  {{ $yr := index $years $i }}
-                  {{ $cr := index $creators $i }}
-                  {{ $pf := index $platforms $i }}
-                  {{ $rt := index $ratings $i }}
-                  {{ $cm := index $comments $i }}
-                  {{ $url := index $urls $i }}
-                  <li>
-                    <a class="size-h4 color-highlight block text-truncate" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
-                    <ul class="list-horizontal-text">
-                      {{ if ne ($orig.String "") ($title.String "") }}<li>{{ $orig.String "" }}</li>{{ end }}
-                      {{ if ne ($yr.String "") "" }}<li>{{ $yr.String "" }}</li>{{ end }}
-                      {{ if ne ($cr.String "") "" }}<li>{{ $cr.String "" }}</li>{{ end }}
-                      {{ if ne ($pf.String "") "" }}<li>{{ $pf.String "" }}</li>{{ end }}
-                      <li class="color-positive">{{ $rt.Int "" }}★</li>
-                    </ul>
-                    {{ if ne ($cm.String "") "" }}<p class="size-h6 color-subdue text-truncate">{{ $cm.String "" }}</p>{{ end }}
-                  </li>
-                {{ end }}
-              </ul>

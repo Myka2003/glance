@@ -97,7 +97,7 @@ pages:
               refId: heatDays
             template: |
               {{ $refId := .Options.StringOr "refId" "heatDays" }}
-{{ $root := . }}
+              {{ $root := . }}
               {{ $framePath := printf "results.%s.frames.0" $refId }}
               {{ $values := .JSON.Array (printf "%s.data.values" $framePath) }}
               {{ $dates := .JSON.Array (printf "%s.data.values.0" $framePath) }}

@@ -203,20 +203,16 @@ body,
 
 /* ── 热力图整屏拉伸（健康体育页专用）──
  * 目标：格子阵列占满卡片可用宽高，数字统计不进本卡（留给其他组件）。
- * SVG 用 preserveAspectRatio="none" 拉伸时格子会变形（宽高比不再 1:1），
- * 这是整屏热力图的既定取舍：优先铺满，其次方正。
+ * SVG 等比渲染（preserveAspectRatio="xMidYMin meet"），格子恒正方不拉伸；
+ * 宽度撑满容器，高度随宽度等比，不再用 vh 强拉。
  * 仅作用于 .lifelog-heat-wrap，文娱页等其他 custom-api 不受影响。
  */
 .lifelog-heat-wrap {
   width: 100%;
-  height: min(62vh, 640px);
-  min-height: 280px;
+  /* 等比方格: 高度跟随宽度(50周×7行自然比例), 不设 vh 强拉, 格子恒正方 */
 }
 .lifelog-heat-svg {
   display: block;
   width: 100%;
-  height: 100%;
-}
-@media (max-width: 768px) {
-  .lifelog-heat-wrap { height: 46vh; min-height: 220px; }
+  height: auto;
 }

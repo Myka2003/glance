@@ -119,6 +119,7 @@ pages:
               {{ $cellSize := 12 }}{{ $cellGap := 2 }}{{ $labelOffset := 30 }}{{ $topOffset := 20 }}{{ $fontSize := 9 }}
               {{ $maxCount := 0 }}
               {{ range $counts }}{{ if gt (.Int "") $maxCount }}{{ $maxCount = .Int "" }}{{ end }}{{ end }}
+              {{ $maxCountF := toFloat $maxCount }}
               <div class="lifelog-years">
                 {{ range $yi, $yObj := $years }}{{ $yStr := $yObj.String "" }}<input type="radio" name="lifelog-media-year" id="mh-{{ $yStr }}"{{ if eq $yi 0 }} checked{{ end }}><label class="lifelog-year-btn" for="mh-{{ $yStr }}">{{ $yStr }}年</label>{{ end }}
                 {{ range $yi, $yObj := $years }}
@@ -193,7 +194,7 @@ pages:
                                       {{ if gt $w 0.0 }}
                                         {{ $segW := div (mul $w (toFloat $cellSize)) $sumW }}
                                         {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
-                                        <rect x="{{ printf "%.2f" $cursor }}" y="{{ $y }}" width="{{ printf "%.2f" $segW }}" height="{{ $cellSize }}" fill="{{ $color }}"/>
+                                        {{ $op := div (add (mul $w 3.0) 1.0) (add $maxCountF 3.0) }}{{ if lt $op 0.3 }}{{ $op = 0.3 }}{{ end }}{{ if gt $op 1.0 }}{{ $op = 1.0 }}{{ end }}<rect x="{{ printf "%.2f" $cursor }}" y="{{ $y }}" width="{{ printf "%.2f" $segW }}" height="{{ $cellSize }}" fill="{{ $color }}" fill-opacity="{{ printf "%.2f" $op }}"/>
                                         {{ $cursor = add $cursor $segW }}
                                       {{ end }}
                                     {{ end }}
@@ -571,6 +572,7 @@ pages:
               {{ range $counts }}{{ if gt (.Int "") 0 }}{{ $curStreak = add $curStreak 1 }}{{ if gt $curStreak $bestStreak }}{{ $bestStreak = $curStreak }}{{ end }}{{ else }}{{ $curStreak = 0 }}{{ end }}{{ end }}
               {{ $maxCount := 0 }}
               {{ range $counts }}{{ if gt (.Int "") $maxCount }}{{ $maxCount = .Int "" }}{{ end }}{{ end }}
+              {{ $maxCountF := toFloat $maxCount }}
               {{ $displayWeeks := add (sub $lastWeek $firstWeek) 1 }}
               {{ $viewBoxRight := add (mul $displayWeeks (add $cellSize $cellGap)) (add $labelOffset 3) }}
               {{ $viewBoxBottom := 120 }}
@@ -633,7 +635,7 @@ pages:
                               {{ if gt $w 0.0 }}
                                 {{ $segW := div (mul $w (toFloat $cellSize)) $sumW }}
                                 {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
-                                <rect x="{{ printf "%.2f" $cursor }}" y="{{ $y }}" width="{{ printf "%.2f" $segW }}" height="{{ $cellSize }}" fill="{{ $color }}"/>
+                                {{ $op := div (add (mul $w 3.0) 1.0) (add $maxCountF 3.0) }}{{ if lt $op 0.3 }}{{ $op = 0.3 }}{{ end }}{{ if gt $op 1.0 }}{{ $op = 1.0 }}{{ end }}<rect x="{{ printf "%.2f" $cursor }}" y="{{ $y }}" width="{{ printf "%.2f" $segW }}" height="{{ $cellSize }}" fill="{{ $color }}" fill-opacity="{{ printf "%.2f" $op }}"/>
                                 {{ $cursor = add $cursor $segW }}
                               {{ end }}
                             {{ end }}

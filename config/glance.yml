@@ -125,8 +125,8 @@ pages:
                   {{ $firstWeekY := -1 }}
                   {{ range $i, $d := $dates }}
                     {{ $date := $d.String "" }}
-                    {{ $wkAll := (index $weeksArr $i).Int "" }}
-                    {{ if and (ge $wkAll $firstWeekY) (le $wkAll $lastWeekY) }}
+                    {{ $dy := $date | parseTime "DateOnly" | formatTime "2006" }}
+                    {{ if eq $dy $yStr }}
                       {{ if lt $firstWeekY 0 }}{{ $firstWeekY = (index $weeksArr $i).Int "" }}{{ end }}
                     {{ end }}
                   {{ end }}

@@ -57,6 +57,24 @@ pages:
       - size: full
         widgets:
           - type: custom-api
+            title: 文娱总览
+            body-type: string
+            skip-json-validation: true
+            cache: 15m
+            template: |
+              <ul class="list list-gap-10">
+                <li><a class="size-h4 color-highlight block" href="/%E6%96%87%E5%A8%B1" target="_blank" rel="noreferrer">文娱主页 →</a></li>
+                <li><a class="size-h5 color-highlight block text-truncate" href="https://lifelog-grafana.vercel.app/d/douban-film-2026/douban-film-2026" target="_blank" rel="noreferrer">影视看板</a></li>
+                <li><a class="size-h5 color-highlight block text-truncate" href="https://lifelog-grafana.vercel.app/d/douban-music/douban-music" target="_blank" rel="noreferrer">音乐看板</a></li>
+                <li><a class="size-h5 color-highlight block text-truncate" href="https://lifelog-grafana.vercel.app/d/douban-game/douban-game" target="_blank" rel="noreferrer">游戏看板</a></li>
+                <li><a class="size-h5 color-highlight block text-truncate" href="https://lifelog-grafana.vercel.app/d/douban-book/douban-book" target="_blank" rel="noreferrer">读书看板</a></li>
+              </ul>
+
+  - name: 文娱
+    columns:
+      - size: full
+        widgets:
+          - type: custom-api
             title: 影视
             title-url: https://lifelog-grafana.vercel.app/d/douban-film-2026/douban-film-2026
             url: https://lifelog-grafana.vercel.app/api/ds/query

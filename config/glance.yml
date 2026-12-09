@@ -185,6 +185,70 @@ pages:
               </ul>
 
           - type: custom-api
+            title: 游戏
+            title-url: https://lifelog-grafana.vercel.app/d/douban-game/douban-game
+            url: https://lifelog-grafana.vercel.app/api/ds/query
+            method: POST
+            cache: 15m
+            headers:
+              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Content-Type: application/json
+            body-type: json
+            body:
+              queries:
+                - refId: gameStats
+                  datasource:
+                    uid: neon-lifelog
+                    type: postgres
+                  rawQuery: true
+                  format: table
+                  rawSql: "SELECT count(*) AS total, round(avg(r.rating),2) AS avg FROM media.consume c JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='game';"
+                - refId: gameRecent
+                  datasource:
+                    uid: neon-lifelog
+                    type: postgres
+                  rawQuery: true
+                  format: table
+                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='game' ORDER BY c.local_date DESC, c.id DESC LIMIT 3;"
+            template: |
+              {{ $total := .JSON.Int "results." + gameStats + ".frames.0.data.values.0.0" }}
+              {{ $avg := .JSON.Float "results." + gameStats + ".frames.0.data.values.1.0" }}
+              {{ $titles := .JSON.Array "results." + gameRecent + ".frames.0.data.values.0" }}
+              {{ $originals := .JSON.Array "results." + gameRecent + ".frames.0.data.values.1" }}
+              {{ $years := .JSON.Array "results." + gameRecent + ".frames.0.data.values.2" }}
+              {{ $creators := .JSON.Array "results." + gameRecent + ".frames.0.data.values.3" }}
+              {{ $platforms := .JSON.Array "results." + gameRecent + ".frames.0.data.values.4" }}
+              {{ $ratings := .JSON.Array "results." + gameRecent + ".frames.0.data.values.5" }}
+              {{ $comments := .JSON.Array "results." + gameRecent + ".frames.0.data.values.6" }}
+              {{ $urls := .JSON.Array "results." + gameRecent + ".frames.0.data.values.7" }}
+              <div class="margin-bottom-10">
+                <span class="size-h2 color-highlight">{{ $total }}</span>
+                <span class="size-h6 color-subdue">({{ printf "%.2f" $avg }}★)</span>
+              </div>
+              <ul class="list list-gap-10">
+                {{ range $i, $title := $titles }}
+                  {{ $orig := index $originals $i }}
+                  {{ $yr := index $years $i }}
+                  {{ $cr := index $creators $i }}
+                  {{ $pf := index $platforms $i }}
+                  {{ $rt := index $ratings $i }}
+                  {{ $cm := index $comments $i }}
+                  {{ $url := index $urls $i }}
+                  <li>
+                    <a class="size-h4 color-highlight block text-truncate" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
+                    <ul class="list-horizontal-text">
+                      {{ if ne ($orig.String "") ($title.String "") }}<li>{{ $orig.String "" }}</li>{{ end }}
+                      {{ if ne ($yr.String "") "" }}<li>{{ $yr.String "" }}</li>{{ end }}
+                      {{ if ne ($cr.String "") "" }}<li>{{ $cr.String "" }}</li>{{ end }}
+                      {{ if ne ($pf.String "") "" }}<li>{{ $pf.String "" }}</li>{{ end }}
+                      <li class="color-positive">{{ $rt.Int "" }}★</li>
+                    </ul>
+                    {{ if ne ($cm.String "") "" }}<p class="size-h6 color-subdue text-truncate">{{ $cm.String "" }}</p>{{ end }}
+                  </li>
+                {{ end }}
+              </ul>
+
+          - type: custom-api
             title: 读书
             title-url: https://lifelog-grafana.vercel.app/d/douban-book/douban-book
             url: https://lifelog-grafana.vercel.app/api/ds/query

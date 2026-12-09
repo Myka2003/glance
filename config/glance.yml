@@ -57,8 +57,8 @@ pages:
       - size: full
         widgets:
           - type: custom-api
-            title: 豆瓣记录
-            title-url: https://lifelog-grafana.vercel.app
+            title: 影视
+            title-url: https://lifelog-grafana.vercel.app/d/douban-film-2026/douban-film-2026
             url: https://lifelog-grafana.vercel.app/api/ds/query
             method: POST
             cache: 15m
@@ -75,13 +75,63 @@ pages:
                   rawQuery: true
                   format: table
                   rawSql: "SELECT count(*) AS total, round(avg(r.rating),2) AS avg FROM media.consume c JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='film';"
-                - refId: bookStats
+                - refId: filmRecent
                   datasource:
                     uid: neon-lifelog
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT count(*) AS total, round(avg(r.rating),2) AS avg FROM media.consume c JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='book';"
+                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='film' ORDER BY c.local_date DESC, c.id DESC LIMIT 3;"
+            template: |
+              {{ $total := .JSON.Int "results.filmStats.frames.0.data.values.0.0" }}
+              {{ $avg := .JSON.Float "results.filmStats.frames.0.data.values.1.0" }}
+              {{ $titles := .JSON.Array "results.filmRecent.frames.0.data.values.0" }}
+              {{ $originals := .JSON.Array "results.filmRecent.frames.0.data.values.1" }}
+              {{ $years := .JSON.Array "results.filmRecent.frames.0.data.values.2" }}
+              {{ $creators := .JSON.Array "results.filmRecent.frames.0.data.values.3" }}
+              {{ $platforms := .JSON.Array "results.filmRecent.frames.0.data.values.4" }}
+              {{ $ratings := .JSON.Array "results.filmRecent.frames.0.data.values.5" }}
+              {{ $comments := .JSON.Array "results.filmRecent.frames.0.data.values.6" }}
+              {{ $urls := .JSON.Array "results.filmRecent.frames.0.data.values.7" }}
+              <div class="margin-bottom-10">
+                <span class="size-h2 color-highlight">{{ $total }}</span>
+                <span class="size-h6 color-subdue">({{ printf "%.2f" $avg }}★)</span>
+              </div>
+              <ul class="list list-gap-10">
+                {{ range $i, $title := $titles }}
+                  {{ $orig := index $originals $i }}
+                  {{ $yr := index $years $i }}
+                  {{ $cr := index $creators $i }}
+                  {{ $pf := index $platforms $i }}
+                  {{ $rt := index $ratings $i }}
+                  {{ $cm := index $comments $i }}
+                  {{ $url := index $urls $i }}
+                  <li>
+                    <a class="size-h4 color-highlight block text-truncate" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
+                    <ul class="list-horizontal-text">
+                      {{ if ne ($orig.String "") ($title.String "") }}<li>{{ $orig.String "" }}</li>{{ end }}
+                      {{ if ne ($yr.String "") "" }}<li>{{ $yr.String "" }}</li>{{ end }}
+                      {{ if ne ($cr.String "") "" }}<li>{{ $cr.String "" }}</li>{{ end }}
+                      {{ if ne ($pf.String "") "" }}<li>{{ $pf.String "" }}</li>{{ end }}
+                      <li class="color-positive">{{ $rt.Int "" }}★</li>
+                    </ul>
+                    {{ if ne ($cm.String "") "" }}<p class="size-h6 color-subdue text-truncate">{{ $cm.String "" }}</p>{{ end }}
+                  </li>
+                {{ end }}
+              </ul>
+
+          - type: custom-api
+            title: 音乐
+            title-url: https://lifelog-grafana.vercel.app/d/douban-music/douban-music
+            url: https://lifelog-grafana.vercel.app/api/ds/query
+            method: POST
+            cache: 15m
+            headers:
+              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Content-Type: application/json
+            body-type: json
+            body:
+              queries:
                 - refId: musicStats
                   datasource:
                     uid: neon-lifelog
@@ -89,54 +139,111 @@ pages:
                   rawQuery: true
                   format: table
                   rawSql: "SELECT count(*) AS total, round(avg(r.rating),2) AS avg FROM media.consume c JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='music';"
-                - refId: recent
+                - refId: musicRecent
                   datasource:
                     uid: neon-lifelog
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT c.medium, c.local_date::text AS d, e.title AS t, r.rating AS s, e.url AS u FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL ORDER BY c.local_date DESC, c.id DESC LIMIT 9;"
+                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='music' ORDER BY c.local_date DESC, c.id DESC LIMIT 3;"
             template: |
-              {{ $filmTotal := .JSON.Int "results.filmStats.frames.0.data.values.0.0" }}
-              {{ $filmAvg := .JSON.Float "results.filmStats.frames.0.data.values.1.0" }}
-              {{ $bookTotal := .JSON.Int "results.bookStats.frames.0.data.values.0.0" }}
-              {{ $bookAvg := .JSON.Float "results.bookStats.frames.0.data.values.1.0" }}
-              {{ $musicTotal := .JSON.Int "results.musicStats.frames.0.data.values.0.0" }}
-              {{ $musicAvg := .JSON.Float "results.musicStats.frames.0.data.values.1.0" }}
-              {{ $mediums := .JSON.Array "results.recent.frames.0.data.values.0" }}
-              {{ $dates := .JSON.Array "results.recent.frames.0.data.values.1" }}
-              {{ $titles := .JSON.Array "results.recent.frames.0.data.values.2" }}
-              {{ $ratings := .JSON.Array "results.recent.frames.0.data.values.3" }}
-              {{ $urls := .JSON.Array "results.recent.frames.0.data.values.4" }}
-
-              <div class="flex justify-between text-center margin-bottom-10">
-                <a href="https://lifelog-grafana.vercel.app/d/douban-film-2026/douban-film-2026" target="_blank" rel="noreferrer">
-                  <div class="size-h2 color-highlight">{{ $filmTotal }}</div>
-                  <div class="size-h6 color-subdue">观影 ({{ printf "%.2f" $filmAvg }}★)</div>
-                </a>
-                <a href="https://lifelog-grafana.vercel.app/d/douban-book/douban-book" target="_blank" rel="noreferrer">
-                  <div class="size-h2 color-highlight">{{ $bookTotal }}</div>
-                  <div class="size-h6 color-subdue">读书 ({{ printf "%.2f" $bookAvg }}★)</div>
-                </a>
-                <a href="https://lifelog-grafana.vercel.app/d/douban-music/douban-music" target="_blank" rel="noreferrer">
-                  <div class="size-h2 color-highlight">{{ $musicTotal }}</div>
-                  <div class="size-h6 color-subdue">音乐 ({{ printf "%.2f" $musicAvg }}★)</div>
-                </a>
+              {{ $total := .JSON.Int "results.musicStats.frames.0.data.values.0.0" }}
+              {{ $avg := .JSON.Float "results.musicStats.frames.0.data.values.1.0" }}
+              {{ $titles := .JSON.Array "results.musicRecent.frames.0.data.values.0" }}
+              {{ $originals := .JSON.Array "results.musicRecent.frames.0.data.values.1" }}
+              {{ $years := .JSON.Array "results.musicRecent.frames.0.data.values.2" }}
+              {{ $creators := .JSON.Array "results.musicRecent.frames.0.data.values.3" }}
+              {{ $platforms := .JSON.Array "results.musicRecent.frames.0.data.values.4" }}
+              {{ $ratings := .JSON.Array "results.musicRecent.frames.0.data.values.5" }}
+              {{ $comments := .JSON.Array "results.musicRecent.frames.0.data.values.6" }}
+              {{ $urls := .JSON.Array "results.musicRecent.frames.0.data.values.7" }}
+              <div class="margin-bottom-10">
+                <span class="size-h2 color-highlight">{{ $total }}</span>
+                <span class="size-h6 color-subdue">({{ printf "%.2f" $avg }}★)</span>
               </div>
-
               <ul class="list list-gap-10">
                 {{ range $i, $title := $titles }}
-                  {{ $medium := index $mediums $i }}
-                  {{ $date := index $dates $i }}
-                  {{ $rating := index $ratings $i }}
+                  {{ $orig := index $originals $i }}
+                  {{ $yr := index $years $i }}
+                  {{ $cr := index $creators $i }}
+                  {{ $pf := index $platforms $i }}
+                  {{ $rt := index $ratings $i }}
+                  {{ $cm := index $comments $i }}
                   {{ $url := index $urls $i }}
                   <li>
                     <a class="size-h4 color-highlight block text-truncate" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
                     <ul class="list-horizontal-text">
-                      <li>{{ if eq ($medium.String "") "book" }}读书{{ else if eq ($medium.String "") "music" }}音乐{{ else }}观影{{ end }}</li>
-                      <li>{{ $date.String "" }}</li>
-                      <li class="color-positive">{{ $rating.Int "" }}★</li>
+                      {{ if ne ($orig.String "") ($title.String "") }}<li>{{ $orig.String "" }}</li>{{ end }}
+                      {{ if ne ($yr.String "") "" }}<li>{{ $yr.String "" }}</li>{{ end }}
+                      {{ if ne ($cr.String "") "" }}<li>{{ $cr.String "" }}</li>{{ end }}
+                      {{ if ne ($pf.String "") "" }}<li>{{ $pf.String "" }}</li>{{ end }}
+                      <li class="color-positive">{{ $rt.Int "" }}★</li>
                     </ul>
+                    {{ if ne ($cm.String "") "" }}<p class="size-h6 color-subdue text-truncate">{{ $cm.String "" }}</p>{{ end }}
+                  </li>
+                {{ end }}
+              </ul>
+
+          - type: custom-api
+            title: 读书
+            title-url: https://lifelog-grafana.vercel.app/d/douban-book/douban-book
+            url: https://lifelog-grafana.vercel.app/api/ds/query
+            method: POST
+            cache: 15m
+            headers:
+              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Content-Type: application/json
+            body-type: json
+            body:
+              queries:
+                - refId: bookStats
+                  datasource:
+                    uid: neon-lifelog
+                    type: postgres
+                  rawQuery: true
+                  format: table
+                  rawSql: "SELECT count(*) AS total, round(avg(r.rating),2) AS avg FROM media.consume c JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='book';"
+                - refId: bookRecent
+                  datasource:
+                    uid: neon-lifelog
+                    type: postgres
+                  rawQuery: true
+                  format: table
+                  rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id WHERE c.deleted_at IS NULL AND c.medium='book' ORDER BY c.local_date DESC, c.id DESC LIMIT 3;"
+            template: |
+              {{ $total := .JSON.Int "results.bookStats.frames.0.data.values.0.0" }}
+              {{ $avg := .JSON.Float "results.bookStats.frames.0.data.values.1.0" }}
+              {{ $titles := .JSON.Array "results.bookRecent.frames.0.data.values.0" }}
+              {{ $originals := .JSON.Array "results.bookRecent.frames.0.data.values.1" }}
+              {{ $years := .JSON.Array "results.bookRecent.frames.0.data.values.2" }}
+              {{ $creators := .JSON.Array "results.bookRecent.frames.0.data.values.3" }}
+              {{ $platforms := .JSON.Array "results.bookRecent.frames.0.data.values.4" }}
+              {{ $ratings := .JSON.Array "results.bookRecent.frames.0.data.values.5" }}
+              {{ $comments := .JSON.Array "results.bookRecent.frames.0.data.values.6" }}
+              {{ $urls := .JSON.Array "results.bookRecent.frames.0.data.values.7" }}
+              <div class="margin-bottom-10">
+                <span class="size-h2 color-highlight">{{ $total }}</span>
+                <span class="size-h6 color-subdue">({{ printf "%.2f" $avg }}★)</span>
+              </div>
+              <ul class="list list-gap-10">
+                {{ range $i, $title := $titles }}
+                  {{ $orig := index $originals $i }}
+                  {{ $yr := index $years $i }}
+                  {{ $cr := index $creators $i }}
+                  {{ $pf := index $platforms $i }}
+                  {{ $rt := index $ratings $i }}
+                  {{ $cm := index $comments $i }}
+                  {{ $url := index $urls $i }}
+                  <li>
+                    <a class="size-h4 color-highlight block text-truncate" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
+                    <ul class="list-horizontal-text">
+                      {{ if ne ($orig.String "") ($title.String "") }}<li>{{ $orig.String "" }}</li>{{ end }}
+                      {{ if ne ($yr.String "") "" }}<li>{{ $yr.String "" }}</li>{{ end }}
+                      {{ if ne ($cr.String "") "" }}<li>{{ $cr.String "" }}</li>{{ end }}
+                      {{ if ne ($pf.String "") "" }}<li>{{ $pf.String "" }}</li>{{ end }}
+                      <li class="color-positive">{{ $rt.Int "" }}★</li>
+                    </ul>
+                    {{ if ne ($cm.String "") "" }}<p class="size-h6 color-subdue text-truncate">{{ $cm.String "" }}</p>{{ end }}
                   </li>
                 {{ end }}
               </ul>

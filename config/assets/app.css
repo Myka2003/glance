@@ -185,3 +185,18 @@ body,
 .lifelog-work-stars { flex: 0 0 auto; font-size: 1.5rem; line-height: 1; letter-spacing: 1px; white-space: nowrap; }
 .lifelog-star.on { color: var(--color-positive); }
 .lifelog-star.off { color: var(--color-text-subdue); opacity: 0.45; }
+
+/* ── 运动热力图悬停浮层：多行结构、禁止内部折行 ──
+ * 浮层是 Glance 的 .popover-content（textContent 纯文本）。
+ * 默认它会按容器宽度自动折行，长明细就挤成一团；这里只对热力图浮层放行：
+ * white-space: pre-line 保留 SQL 里的换行，宽度按最长行撑开不截断。
+ * 用 :has() 精确命中「悬停源是热力图格子」的那一个浮层，不误伤其他 popover。
+ */
+.popover-container:has(.lifelog-heat-cell:hover) .popover-content,
+.popover-container:has(.popover-active.lifelog-heat-cell) .popover-content {
+  white-space: pre-line;
+  width: max-content;
+  max-width: 92vw;
+  line-height: 1.5;
+  font-size: 0.85rem;
+}

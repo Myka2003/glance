@@ -398,7 +398,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT gs::date::text AS d, floor(((gs::date - DATE '2025-12-29')::int) / 7) AS w, (extract(isodow from gs::date)::int - 1) AS wd, coalesce(cnt.n, 0) AS n, coalesce(meta.label, '') AS lb FROM generate_series(DATE '2025-12-29', CURRENT_DATE, INTERVAL '1 day') gs LEFT JOIN (SELECT local_date, session_count AS n FROM geo.day_points) cnt ON cnt.local_date = gs::date LEFT JOIN (SELECT s.local_date, string_agg(concat_ws(' · ', to_char(s.started_at AT TIME ZONE 'Asia/Hong_Kong','HH24:MI') || ' ' || coalesce(nullif(split_part(s.activity_name,' - ',2),''), s.activity_name, s.activity_type), CASE WHEN s.distance_m > 0 THEN round(s.distance_m/1000.0,1)::text || 'km' END, CASE WHEN s.duration_s > 0 THEN round(s.duration_s/60)::text || '分钟' END, CASE WHEN s.avg_hr IS NOT NULL THEN '♥' || round(s.avg_hr)::text || coalesce('/' || round(s.max_hr)::text, '') END, CASE WHEN s.calories > 0 THEN s.calories::int::text || '千卡' END, CASE WHEN pts.n > 0 THEN pts.n::text || '点' END, s.location_name), chr(10) ORDER BY s.started_at) AS label FROM activity.session s LEFT JOIN (SELECT session_id, count(*) AS n FROM geo.track_points GROUP BY session_id) pts ON pts.session_id = s.id GROUP BY s.local_date) meta ON meta.local_date = gs::date ORDER BY gs;"
+                  rawSql: "SELECT gs::date::text AS d, floor(((gs::date - DATE '2025-12-29')::int) / 7) AS w, (extract(isodow from gs::date)::int - 1) AS wd, coalesce(cnt.n, 0) AS n, coalesce(meta.label, '') AS lb FROM generate_series(DATE '2025-12-29', CURRENT_DATE, INTERVAL '1 day') gs LEFT JOIN (SELECT local_date, session_count AS n FROM geo.day_points) cnt ON cnt.local_date = gs::date LEFT JOIN (SELECT s.local_date, string_agg(concat_ws(chr(10), to_char(s.started_at AT TIME ZONE 'Asia/Hong_Kong','HH24:MI') || '  ' || coalesce(nullif(split_part(s.activity_name,' - ',2),''), s.activity_name, s.activity_type), concat_ws('   ', CASE WHEN s.distance_m > 0 THEN round(s.distance_m/1000.0,1)::text || ' km' END, CASE WHEN s.duration_s > 0 THEN round(s.duration_s/60)::text || ' 分钟' END, CASE WHEN s.avg_hr IS NOT NULL THEN '♥ ' || round(s.avg_hr)::text || '/' || round(s.max_hr)::text END), concat_ws('   ', CASE WHEN s.calories > 0 THEN s.calories::int::text || ' 千卡' END, CASE WHEN pts.n > 0 THEN pts.n::text || ' 点' END, s.location_name)), chr(10) || chr(10) ORDER BY s.started_at) AS label FROM activity.session s LEFT JOIN (SELECT session_id, count(*) AS n FROM geo.track_points GROUP BY session_id) pts ON pts.session_id = s.id GROUP BY s.local_date) meta ON meta.local_date = gs::date ORDER BY gs;"
                 - refId: heatStats
                   datasource:
                     uid: neon-lifelog
@@ -464,7 +464,7 @@ pages:
                     {{ $count := (index $counts $i).Int "" }}
                     {{ $lb := (index $labels $i).String "" }}
                     {{ $pop := "" }}
-                    {{ if gt $count 0 }}{{ $pop = printf "%s · %d sessions" $date $count }}{{ if ne $lb "" }}{{ $pop = concat $pop " · " $lb }}{{ end }}{{ else }}{{ $pop = printf "%s · 0 sessions" $date }}{{ end }}
+                    {{ if gt $count 0 }}{{ $pop = printf "%s · %d sessions\n" $date $count }}{{ if ne $lb "" }}{{ $pop = concat $pop $lb }}{{ end }}{{ else }}{{ $pop = printf "%s · 0 sessions" $date }}{{ end }}
                     {{ $fill := "#161b22" }}
                     {{ if gt $count 0 }}
                       {{ $level := div (sub (add (mul $count 4) $maxCount) 1) $maxCount }}
@@ -475,7 +475,7 @@ pages:
                     {{ end }}
                     {{ $x := add $labelOffset (mul (sub $wk $firstWeek) (add $cellSize $cellGap)) }}
                     {{ $y := add $topOffset (mul $wd (add $cellSize $cellGap)) }}
-                    <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="{{ $fill }}" rx="2" ry="2" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
+                    <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="{{ $fill }}" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
                       <title>{{ $pop }}</title>
                     </rect>
                   {{ end }}

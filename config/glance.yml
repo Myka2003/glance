@@ -1094,7 +1094,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "WITH picked AS ( SELECT id FROM activity.session s WHERE EXISTS (SELECT 1 FROM geo.track_points tp WHERE tp.session_id = s.id) ORDER BY s.started_at DESC LIMIT 1 ), pts AS ( SELECT hr, speed_mps, elevation_m, distance_m, observed_at, row_number() OVER (ORDER BY observed_at) AS rn, extract(epoch FROM observed_at - min(observed_at) OVER ()) / 60.0 AS tmin FROM geo.track_points WHERE session_id = (SELECT id FROM picked) ), tot AS ( SELECT count(*) AS n FROM pts ) SELECT round(tmin::numeric, 1) AS t, hr AS hr, CASE WHEN speed_mps IS NULL OR speed_mps = 0 THEN NULL ELSE round((1000.0 / speed_mps / 60.0)::numeric, 2) END AS pace, elevation_m AS elev, CASE WHEN distance_m IS NULL THEN NULL ELSE round((distance_m / 1000.0)::numeric, 2) END AS dist FROM pts, tot WHERE rn % GREATEST(1, floor(tot.n / 120.0)::int) = 1 OR rn = tot.n ORDER BY rn;"
+                  rawSql: "WITH picked AS ( SELECT id FROM activity.session s WHERE EXISTS (SELECT 1 FROM geo.track_points tp WHERE tp.session_id = s.id) ORDER BY s.started_at DESC LIMIT 1 ), pts AS ( SELECT hr, speed_mps, elevation_m, distance_m, observed_at, row_number() OVER (ORDER BY observed_at) AS rn, extract(epoch FROM observed_at - min(observed_at) OVER ()) / 60.0 AS tmin FROM geo.track_points WHERE session_id = (SELECT id FROM picked) ), tot AS ( SELECT count(*) AS n FROM pts ) SELECT round(tmin::numeric, 1) AS t, hr AS hr, CASE WHEN speed_mps IS NULL OR speed_mps = 0 THEN NULL ELSE round((1000.0 / speed_mps / 60.0)::numeric, 2) END AS pace, elevation_m AS elev, CASE WHEN distance_m IS NULL THEN NULL ELSE round((distance_m / 1000.0)::numeric, 2) END AS dist FROM pts, tot WHERE rn % GREATEST(1, floor(tot.n / 600.0)::int) = 1 OR rn = tot.n ORDER BY rn;"
             subrequests:
               detailHead:
                 url: https://lifelog-grafana.vercel.app/api/ds/query
@@ -1156,20 +1156,54 @@ pages:
                 {{ $eMin := 1e9 }}{{ $eMax := -1e9 }}{{ $eN := 0 }}{{ range $elevs }}{{ $raw := .String "" }}{{ if ne $raw "" }}{{ $v := .Float "" }}{{ if lt $v $eMin }}{{ $eMin = $v }}{{ end }}{{ if gt $v $eMax }}{{ $eMax = $v }}{{ end }}{{ $eN = add $eN 1 }}{{ end }}{{ end }}
                 {{ $dMax := 0.0 }}{{ range $dists }}{{ $v := .Float "" }}{{ if gt $v $dMax }}{{ $dMax = $v }}{{ end }}{{ end }}
                 {{ $hasPace := ge $pN 2 }}{{ $hasHR := ge $hrN 2 }}{{ $hasElev := ge $eN 2 }}
-                {{ $H := 44 }}{{ if $hasPace }}{{ $H = add $H 78 }}{{ end }}{{ if $hasHR }}{{ $H = add $H 78 }}{{ end }}{{ if $hasElev }}{{ $H = add $H 78 }}{{ end }}
+                {{ $H := 52 }}{{ if $hasPace }}{{ $H = add $H 78 }}{{ end }}{{ if $hasHR }}{{ $H = add $H 78 }}{{ end }}{{ if $hasElev }}{{ $H = add $H 78 }}{{ end }}
+                {{ $nKm := toInt $dMax }}{{ if gt $nKm 0 }}
+                  <div class="lifelog-detail-segs">
+                  {{ $segEnd := 1.0 }}{{ $segT0 := 0.0 }}{{ $segP0 := 0.0 }}{{ $segH0 := 0.0 }}{{ $segHas := false }}
+                  {{ range $i, $ttObj := $ts }}
+                    {{ $dd := (index $dists $i).Float "" }}
+                    {{ $rr := (index $hrs $i).String "" }}{{ $pr := (index $paces $i).String "" }}
+                    {{ if ge $dd $segEnd }}
+                      {{ if $segHas }}
+                        {{ $pdur := sub ((index $ts $i).Float "") $segT0 }}{{ $pavg := 0.0 }}{{ if gt $pdur 0.0 }}{{ $pavg = div $pdur 60.0 }}{{ end }}
+                        <div class="lifelog-detail-seg"><div class="size-h6 color-highlight">{{ printf "%.0f km" $segEnd }}</div><div class="size-h6 color-subdue">{{ $pr }} 分钟/公里</div><div class="size-h6 color-subdue">♥{{ $rr }}</div></div>
+                      {{ end }}
+                      {{ $segEnd = add $segEnd 1.0 }}{{ $segT0 = (index $ts $i).Float "" }}{{ $segHas = true }}
+                    {{ else }}
+                      {{ if not $segHas }}{{ $segHas = true }}{{ $segT0 = (index $ts $i).Float "" }}{{ end }}
+                    {{ end }}
+                  {{ end }}
+                  </div>
+                {{ end }}
                 <svg class="lifelog-detail-stack" viewBox="0 0 720 {{ $H }}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
-                  {{ $plotW := 676.0 }}{{ $bandH := 64.0 }}{{ $gap := 14.0 }}{{ $y := 8.0 }}
+                  {{ $plotW := 676.0 }}{{ $bandH := 64.0 }}{{ $gap := 14.0 }}{{ $x0 := 44.0 }}{{ $x1 := 710.0 }}{{ $y := 8.0 }}
+                  {{ $kmN := toInt $dMax }}
+                  {{ range $k := $kmN }}
+                    {{ $kF := toFloat $k }}
+                    {{ $kx := add $x0 (div (mul $kF $plotW) $dMax) }}
+                    <line x1="{{ printf "%.1f" $kx }}" x2="{{ printf "%.1f" $kx }}" y1="8" y2="{{ printf "%.1f" (sub $H 44.0) }}" stroke="var(--color-widget-content-border)" stroke-opacity="0.45" stroke-width="1"/>
+                  {{ end }}
+                  {{ $segW := 15.0 }}{{ $tk := 1 }}{{ $tEnd := mul $segW (toFloat $tk) }}
+                  {{ range $ttObj := $ts }}
+                    {{ $tvv := $ttObj.Float "" }}
+                    {{ if ge $tvv $tEnd }}
+                      {{ $tx := add $x0 (div (mul $tEnd $plotW) $tMax) }}
+                      <line x1="{{ printf "%.1f" $tx }}" x2="{{ printf "%.1f" $tx }}" y1="8" y2="{{ printf "%.1f" (sub $H 44.0) }}" stroke="var(--color-widget-content-border)" stroke-opacity="0.3" stroke-width="1"/>
+                      <text x="{{ printf "%.1f" $tx }}" y="{{ sub $H 22 }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle">{{ printf "%d:%02d" (toInt (div $tEnd 60.0)) (toInt (mod (toInt $tEnd) 60)) }}</text>
+                      {{ $tk = add $tk 1 }}{{ $tEnd = mul $segW (toFloat $tk) }}
+                    {{ end }}
+                  {{ end }}
                   {{ if $hasPace }}
                     {{ if le $pMax $pMin }}{{ $pMax = add $pMin 1.0 }}{{ end }}
                     {{ $pSpan := sub $pMax $pMin }}
-                    <line x1="44" x2="710" y1="{{ printf "%.1f" (add $y $bandH) }}" y2="{{ printf "%.1f" (add $y $bandH) }}" stroke="var(--color-widget-content-border)" stroke-width="1"/>
+                    <line x1="{{ $x0 }}" x2="{{ $x1 }}" y1="{{ printf "%.1f" (add $y $bandH) }}" y2="{{ printf "%.1f" (add $y $bandH) }}" stroke="var(--color-widget-content-border)" stroke-width="1"/>
                     <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.2f" $pMin }}</text>
                     <text x="40" y="{{ printf "%.1f" (add (add $y $bandH) 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.2f" $pMax }}</text>
                     <text x="10" y="{{ printf "%.1f" (add $y 32.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle" transform="rotate(-90 10 {{ printf "%.1f" (add $y 32.0) }})">配速</text>
                     {{ $pd := "" }}{{ $pStarted := false }}{{ $pfx := 0.0 }} {{ $plfx := 0.0 }}
                     {{ range $i, $vObj := $paces }}
                       {{ $tt := (index $ts $i).Float "" }}
-                      {{ $px := add 44.0 (div (mul $tt $plotW) $tMax) }}
+                      {{ $px := add $x0 (div (mul $tt $plotW) $tMax) }}
                       {{ $raw := $vObj.String "" }}
                       {{ if ne $raw "" }}{{ $v := $vObj.Float "" }}{{ if gt $v 0.0 }}
                         {{ $py := add $y (div (mul (sub $pMax $v) $bandH) $pSpan) }} {{ $plfx = $px }}
@@ -1182,14 +1216,14 @@ pages:
                   {{ if $hasHR }}
                     {{ if le $hrMax $hrMin }}{{ $hrMax = add $hrMin 1.0 }}{{ end }}
                     {{ $hrSpan := sub $hrMax $hrMin }}
-                    <line x1="44" x2="710" y1="{{ printf "%.1f" (add $y $bandH) }}" y2="{{ printf "%.1f" (add $y $bandH) }}" stroke="var(--color-widget-content-border)" stroke-width="1"/>
+                    <line x1="{{ $x0 }}" x2="{{ $x1 }}" y1="{{ printf "%.1f" (add $y $bandH) }}" y2="{{ printf "%.1f" (add $y $bandH) }}" stroke="var(--color-widget-content-border)" stroke-width="1"/>
                     <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $hrMax }}</text>
-                    <text x="40" y="{{ printf "%.1f" (add (add $y $bandH) 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $hrMin }}</text>
+                    <text x="40" y="{{ printf "%.1f" (add $y $bandH) 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $hrMin }}</text>
                     <text x="10" y="{{ printf "%.1f" (add $y 32.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle" transform="rotate(-90 10 {{ printf "%.1f" (add $y 32.0) }})">心率</text>
                     {{ $hd := "" }}{{ $hStarted := false }}{{ $hfx := 0.0 }} {{ $hlfx := 0.0 }}
                     {{ range $i, $vObj := $hrs }}
                       {{ $tt := (index $ts $i).Float "" }}
-                      {{ $px := add 44.0 (div (mul $tt $plotW) $tMax) }}
+                      {{ $px := add $x0 (div (mul $tt $plotW) $tMax) }}
                       {{ $raw := $vObj.String "" }}
                       {{ if ne $raw "" }}
                         {{ $v := $vObj.Float "" }}
@@ -1203,14 +1237,14 @@ pages:
                   {{ if $hasElev }}
                     {{ if le $eMax $eMin }}{{ $eMax = add $eMin 1.0 }}{{ end }}
                     {{ $eSpan := sub $eMax $eMin }}
-                    <line x1="44" x2="710" y1="{{ printf "%.1f" (add $y $bandH) }}" y2="{{ printf "%.1f" (add $y $bandH) }}" stroke="var(--color-widget-content-border)" stroke-width="1"/>
+                    <line x1="{{ $x0 }}" x2="{{ $x1 }}" y1="{{ printf "%.1f" (add $y $bandH) }}" y2="{{ printf "%.1f" (add $y $bandH) }}" stroke="var(--color-widget-content-border)" stroke-width="1"/>
                     <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $eMax }}</text>
                     <text x="40" y="{{ printf "%.1f" (add (add $y $bandH) 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $eMin }}</text>
                     <text x="10" y="{{ printf "%.1f" (add $y 32.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle" transform="rotate(-90 10 {{ printf "%.1f" (add $y 32.0) }})">海拔</text>
                     {{ $ed := "" }}{{ $eStarted := false }}{{ $efx := 0.0 }} {{ $elfx := 0.0 }}
                     {{ range $i, $vObj := $elevs }}
                       {{ $tt := (index $ts $i).Float "" }}
-                      {{ $px := add 44.0 (div (mul $tt $plotW) $tMax) }}
+                      {{ $px := add $x0 (div (mul $tt $plotW) $tMax) }}
                       {{ $raw := $vObj.String "" }}
                       {{ if ne $raw "" }}
                         {{ $v := $vObj.Float "" }}
@@ -1221,26 +1255,28 @@ pages:
                     {{ if ne $ed "" }}<path d="{{ $ed }} L{{ printf "%.1f" $elfx }},{{ printf "%.1f" (add $y $bandH) }} L{{ printf "%.1f" $efx }},{{ printf "%.1f" (add $y $bandH) }} Z" fill="var(--lifelog-elev)" fill-opacity="0.35" stroke="var(--lifelog-elev)" stroke-width="1.5" stroke-linejoin="round"/>{{ end }}
                     {{ $y = add $y (add $bandH $gap) }}
                   {{ end }}
-                  {{ $axY := sub $H 20 }}
-                  {{ $ticks := 4 }}{{ if gt $dMax 20.0 }}{{ $ticks = 6 }}{{ end }}
-                  {{ range $k := $ticks }}
-                    {{ $frac := div (toFloat $k) (toFloat $ticks) }}
-                    {{ $dx := add 44.0 (mul $frac $plotW) }}
-                    <text x="{{ printf "%.1f" $dx }}" y="{{ $axY }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle">{{ printf "%.1f" (mul $frac $dMax) }}</text>
+                  {{ $axY := sub $H 24 }}
+                  {{ if gt $dMax 0.0 }}
+                    {{ range $k := $kmN }}
+                      {{ $kF := toFloat $k }}
+                      {{ $dx := add $x0 (div (mul $kF $plotW) $dMax) }}
+                      <text x="{{ printf "%.1f" $dx }}" y="{{ $axY }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle">{{ $k }}</text>
+                    {{ end }}
+                    <text x="714" y="{{ $axY }}" font-size="11" fill="var(--color-text-subdue)">公里</text>
                   {{ end }}
-                  {{ if gt $dMax 0.0 }}<text x="714" y="{{ $axY }}" font-size="11" fill="var(--color-text-subdue)">公里</text>{{ end }}
-                  <text x="44" y="{{ sub $H 4 }}" font-size="11" fill="var(--color-text-subdue)">0 分钟</text>
-                  <text x="712" y="{{ sub $H 4 }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f 分钟" $tMax }}</text>
-                  {{ $hitH := sub $H 36 }}{{ if lt $hitH 10 }}{{ $hitH = 10 }}{{ end }}
+                  <text x="44" y="{{ sub $H 6 }}" font-size="11" fill="var(--color-text-subdue)">0 分钟</text>
+                  <text x="712" y="{{ sub $H 6 }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f 分钟" $tMax }}</text>
+                  {{ $hitH := sub $H 44 }}{{ if lt $hitH 10 }}{{ $hitH = 10 }}{{ end }}
                   {{ range $i, $ttObj := $ts }}
                     {{ $tt := $ttObj.Float "" }}
-                    {{ $px := add 44.0 (div (mul $tt $plotW) $tMax) }}
+                    {{ $px := add $x0 (div (mul $tt $plotW) $tMax) }}
                     {{ $pop := printf "%.0f 分钟" $tt }}
                     {{ $rr := (index $hrs $i).String "" }}{{ if ne $rr "" }}{{ $pop = concat $pop (printf "\n心率 %s bpm" $rr) }}{{ end }}
                     {{ $pr := (index $paces $i).String "" }}{{ if ne $pr "" }}{{ $pop = concat $pop (printf "\n配速 %s 分钟/公里" $pr) }}{{ end }}
                     {{ $er := (index $elevs $i).String "" }}{{ if ne $er "" }}{{ $pop = concat $pop (printf "\n海拔 %s m" $er) }}{{ end }}
                     {{ $dr := (index $dists $i).String "" }}{{ if ne $dr "" }}{{ $pop = concat $pop (printf "\n距离 %s 公里" $dr) }}{{ end }}
                     <rect x="{{ printf "%.1f" (sub $px 3.0) }}" y="8" width="6" height="{{ $hitH }}" fill="transparent" class="lifelog-detail-hit" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"><title>{{ $pop }}</title></rect>
+                    <line class="lifelog-detail-cursor" x1="{{ printf "%.1f" $px }}" x2="{{ printf "%.1f" $px }}" y1="8" y2="{{ printf "%.1f" (add 8.0 $hitH) }}" stroke="var(--color-text-base)" stroke-width="1.5" pointer-events="none"/>
                   {{ end }}
                 </svg>
               {{ else }}

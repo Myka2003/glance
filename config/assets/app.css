@@ -640,3 +640,11 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
 :root[data-scheme="light"] .lifelog-list-covers a::after {
   box-shadow: inset 0 0 0 1px var(--color-widget-content-border);
 }
+
+/* 活动详情·网格+分段卡+悬停竖线(Intervals式): 每公里竖格线绘在SVG内; 命中区悬停时其后竖线点亮 */
+.lifelog-detail-segs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.lifelog-detail-seg { border: 1px solid var(--color-widget-content-border); border-radius: 5px; padding: 4px 8px; background: var(--color-widget-background); }
+.lifelog-detail-map .lifelog-detail-cursor,
+.lifelog-detail-stack .lifelog-detail-cursor { opacity: 0; transition: opacity .12s ease; pointer-events: none; }
+.lifelog-detail-stack .lifelog-detail-hit:hover ~ .lifelog-detail-cursor { opacity: .65; }
+.lifelog-detail-hit:hover { fill: var(--color-text-base); fill-opacity: .08; }

@@ -658,13 +658,33 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
 .lifelog-detail-stack .lifelog-detail-hit:hover + .lifelog-detail-cursor { opacity: .65; }
 .lifelog-detail-hit:hover { fill: var(--color-text-base); fill-opacity: .08; }
 
-/* ── 中档列表（全宽列：5 张 150px 海报平排，无压叠）──
- * strip 容器 >420px 时（全宽列 ~1053px 内容宽）：海报固定 150px（Letterboxd -p150 标准宽），
- * 间距 12px 平排，总宽约 798px 左对齐；与海报墙同为 150px 档，视觉成一系。
- * 小列（≤420px）保持叠放紧凑档不变。 */
+/* ── 中档列表（全宽列：190px 海报浅叠 + 尾卡引导）──
+ * strip 容器 >420px（全宽列内容宽约 1053px）：海报 190px 宽、步距 171px（压叠 19px），
+ * 5 张 + 1 张尾卡（+N）总宽约 1045px，右缘贴 bleed 内边（距内容右缘约 8px 阴影余量）。
+ * 尾卡即列表引导：显示「还有后面 N 个」文案（N = 总条数-5），点击同封面跳墙。
+ * 小列（≤420px）保持叠放紧凑档（见上方 base 规则），尾卡在小列隐藏。 */
 @container list-strip (min-width: 421px) {
-  .lifelog-list-covers { display: flex; gap: 12px; --poster-overlap: 0px; }
-  .lifelog-list-covers a { width: 150px; flex: 0 0 150px; }
-  .lifelog-list-covers a:not(:first-child) { margin-inline-start: 0; }
-  .lifelog-list-covers a:nth-child(n+2) { box-shadow: 0 1px 5px rgba(0, 0, 0, 0.18), 0 1px 10px rgba(0, 0, 0, 0.25); }
+  .lifelog-list-covers { display: flex; gap: 0; --poster-overlap: 1.8cqw; padding-block: 6px; }
+  .lifelog-list-covers a { width: 190px; flex: 0 0 190px; }
+  .lifelog-list-covers a:not(:first-child) { margin-inline-start: calc(-1 * var(--poster-overlap)); }
+  .lifelog-list-covers a:nth-child(1) { z-index: 6; }
+  .lifelog-list-covers a:nth-child(2) { z-index: 5; box-shadow: 2px 0 7px rgba(0, 0, 0, 0.6), 0 1px 5px rgba(0, 0, 0, 0.18), 0 1px 10px rgba(0, 0, 0, 0.25); }
+  .lifelog-list-covers a:nth-child(3) { z-index: 4; box-shadow: 2px 0 7px rgba(0, 0, 0, 0.6), 0 1px 5px rgba(0, 0, 0, 0.18), 0 1px 10px rgba(0, 0, 0, 0.25); }
+  .lifelog-list-covers a:nth-child(4) { z-index: 3; box-shadow: 2px 0 7px rgba(0, 0, 0, 0.6), 0 1px 5px rgba(0, 0, 0, 0.18), 0 1px 10px rgba(0, 0, 0, 0.25); }
+  .lifelog-list-covers a:nth-child(5) { z-index: 2; box-shadow: 2px 0 7px rgba(0, 0, 0, 0.6), 0 1px 5px rgba(0, 0, 0, 0.18), 0 1px 10px rgba(0, 0, 0, 0.25); }
+  .lifelog-list-covers a.lifelog-list-tail {
+    position: relative; z-index: 1; flex: 0 0 190px; width: 190px; aspect-ratio: 2 / 3;
+    margin-inline-start: calc(-1 * var(--poster-overlap));
+    border-radius: clamp(2px, 3cqw, 5px); overflow: hidden;
+    background: var(--color-widget-background-highlight);
+    border: 1px solid var(--color-widget-content-border);
+    box-shadow: 2px 0 7px rgba(0, 0, 0, 0.6), 0 1px 5px rgba(0, 0, 0, 0.18), 0 1px 10px rgba(0, 0, 0, 0.25);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    text-align: center; line-height: normal;
+    color: var(--color-text-subdue); text-decoration: none; cursor: pointer;
+  }
+  .lifelog-list-covers a.lifelog-list-tail .lifelog-list-tail-n { font-size: var(--font-size-h2); color: var(--color-text-highlight); line-height: 1.2; }
+  .lifelog-list-covers a.lifelog-list-tail .lifelog-list-tail-t { font-size: var(--font-size-h6); line-height: 1.4; text-align: center; padding-inline: 12px; }
 }
+/* 小列/手机不显示尾卡（容器 ≤420px 无 flex 规则，尾卡走默认行内会破版） */
+@container list-strip (max-width: 420px) { .lifelog-list-covers a.lifelog-list-tail { display: none; } }

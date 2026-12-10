@@ -534,6 +534,7 @@ pages:
                       {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="#pw-wall" data-pw-tab="0" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="#pw-wall" data-pw-tab="0" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="#pw-wall" data-pw-tab="0" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
+                                            {{ if gt $n 5 }}<a class="lifelog-list-tail" href="#pw-wall" data-pw-tab="0" target="_blank" rel="noreferrer"><span class="lifelog-list-tail-n">+{{ sub $n 5 }}</span><span class="lifelog-list-tail-t">还有后面 {{ sub $n 5 }} 个</span></a>{{ end }}
                     </div>
                   </li>
                 {{ end }}
@@ -581,6 +582,7 @@ pages:
                       {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="#pw-wall" data-pw-tab="1" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="#pw-wall" data-pw-tab="1" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="#pw-wall" data-pw-tab="1" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
+                                            {{ if gt $n 5 }}<a class="lifelog-list-tail" href="#pw-wall" data-pw-tab="1" target="_blank" rel="noreferrer"><span class="lifelog-list-tail-n">+{{ sub $n 5 }}</span><span class="lifelog-list-tail-t">还有后面 {{ sub $n 5 }} 个</span></a>{{ end }}
                     </div>
                   </li>
                 {{ end }}
@@ -628,6 +630,7 @@ pages:
                       {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="#pw-wall" data-pw-tab="2" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="#pw-wall" data-pw-tab="2" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="#pw-wall" data-pw-tab="2" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
+                                            {{ if gt $n 5 }}<a class="lifelog-list-tail" href="#pw-wall" data-pw-tab="2" target="_blank" rel="noreferrer"><span class="lifelog-list-tail-n">+{{ sub $n 5 }}</span><span class="lifelog-list-tail-t">还有后面 {{ sub $n 5 }} 个</span></a>{{ end }}
                     </div>
                   </li>
                 {{ end }}
@@ -675,6 +678,7 @@ pages:
                       {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="#pw-wall" data-pw-tab="3" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="#pw-wall" data-pw-tab="3" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="#pw-wall" data-pw-tab="3" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
+                                            {{ if gt $n 5 }}<a class="lifelog-list-tail" href="#pw-wall" data-pw-tab="3" target="_blank" rel="noreferrer"><span class="lifelog-list-tail-n">+{{ sub $n 5 }}</span><span class="lifelog-list-tail-t">还有后面 {{ sub $n 5 }} 个</span></a>{{ end }}
                     </div>
                   </li>
                 {{ end }}
@@ -1379,7 +1383,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "WITH picked AS ( SELECT id FROM activity.session s WHERE EXISTS (SELECT 1 FROM geo.track_points tp WHERE tp.session_id = s.id) ORDER BY s.started_at DESC LIMIT 1 ), pts AS ( SELECT hr, speed_mps, elevation_m, distance_m, observed_at, row_number() OVER (ORDER BY observed_at) AS rn, extract(epoch FROM observed_at - min(observed_at) OVER ()) / 60.0 AS tmin FROM geo.track_points WHERE session_id = (SELECT id FROM picked) ), tot AS ( SELECT count(*) AS n FROM pts ) SELECT round(tmin::numeric, 1) AS t, hr AS hr, CASE WHEN speed_mps IS NULL OR speed_mps = 0 THEN NULL ELSE round((1000.0 / speed_mps / 60.0)::numeric, 2) END AS pace, elevation_m AS elev, CASE WHEN distance_m IS NULL THEN NULL ELSE round((distance_m / 1000.0)::numeric, 2) END AS dist FROM pts, tot WHERE rn % GREATEST(1, floor(tot.n / 600.0)::int) = 1 OR rn = tot.n ORDER BY rn;"
+                  rawSql: "WITH picked AS ( SELECT id FROM activity.session s WHERE EXISTS (SELECT 1 FROM geo.track_points tp WHERE tp.session_id = s.id) ORDER BY s.started_at DESC LIMIT 1 ), pts AS ( SELECT hr, speed_mps, elevation_m, distance_m, observed_at, row_number() OVER (ORDER BY observed_at) AS rn, extract(epoch FROM observed_at - min(observed_at) OVER ()) / 60.0 AS tmin FROM geo.track_points WHERE session_id = (SELECT id FROM picked) AND (hr IS NOT NULL OR speed_mps IS NOT NULL OR elevation_m IS NOT NULL) ), tot AS ( SELECT count(*) AS n FROM pts ) SELECT round(tmin::numeric, 1) AS t, hr AS hr, CASE WHEN speed_mps IS NULL OR speed_mps = 0 THEN NULL ELSE round((1000.0 / speed_mps / 60.0)::numeric, 2) END AS pace, elevation_m AS elev, CASE WHEN distance_m IS NULL THEN NULL ELSE round((distance_m / 1000.0)::numeric, 2) END AS dist FROM pts, tot WHERE rn % GREATEST(1, floor(tot.n / 1100.0)::int) = 1 OR rn = tot.n ORDER BY rn;"
             subrequests:
               detailHead:
                 url: https://lifelog-grafana.vercel.app/api/ds/query
@@ -1440,7 +1444,7 @@ pages:
                 {{ $hrMin := 1e9 }}{{ $hrMax := -1e9 }}{{ $hrN := 0 }}{{ range $hrs }}{{ $raw := .String "" }}{{ if ne $raw "" }}{{ $v := .Float "" }}{{ if lt $v $hrMin }}{{ $hrMin = $v }}{{ end }}{{ if gt $v $hrMax }}{{ $hrMax = $v }}{{ end }}{{ $hrN = add $hrN 1 }}{{ end }}{{ end }}
                 {{ $eMin := 1e9 }}{{ $eMax := -1e9 }}{{ $eN := 0 }}{{ range $elevs }}{{ $raw := .String "" }}{{ if ne $raw "" }}{{ $v := .Float "" }}{{ if lt $v $eMin }}{{ $eMin = $v }}{{ end }}{{ if gt $v $eMax }}{{ $eMax = $v }}{{ end }}{{ $eN = add $eN 1 }}{{ end }}{{ end }}
                 {{ $dMax := 0.0 }}{{ range $dists }}{{ $v := .Float "" }}{{ if gt $v $dMax }}{{ $dMax = $v }}{{ end }}{{ end }}
-                {{ $pSum := 0.0 }}{{ range $paces }}{{ $raw := .String "" }}{{ if ne $raw "" }}{{ $v := .Float "" }}{{ if gt $v 0.0 }}{{ $pSum = add $pSum $v }}{{ end }}{{ end }}{{ end }}{{ $pAvg := 0.0 }}{{ if gt $pN 0 }}{{ $pAvg = div $pSum (toFloat $pN) }}{{ end }}{{ if gt $pAvg 0.0 }}{{ $lo := mul $pAvg 0.72 }}{{ if lt $pMin $lo }}{{ $pMin = $lo }}{{ end }}{{ $hi := mul $pAvg 1.45 }}{{ if gt $pMax $hi }}{{ $pMax = $hi }}{{ end }}{{ end }}
+                {{ $pSum := 0.0 }}{{ range $paces }}{{ $raw := .String "" }}{{ if ne $raw "" }}{{ $v := .Float "" }}{{ if gt $v 0.0 }}{{ $pSum = add $pSum $v }}{{ end }}{{ end }}{{ end }}{{ $pAvg := 0.0 }}{{ if gt $pN 0 }}{{ $pAvg = div $pSum (toFloat $pN) }}{{ end }}{{ $pLo := $pMin }}{{ $pHi := $pMax }}{{ if gt $pAvg 0.0 }}{{ $lo := mul $pAvg 0.68 }}{{ if lt $pLo $lo }}{{ $pLo = $lo }}{{ end }}{{ $hi := mul $pAvg 1.65 }}{{ $pHi = $hi }}{{ end }}{{ $hrLo := mul $hrMin 0.55 }}{{ $hrHi := add $hrMax 2.0 }}{{ $eLo := sub $eMin (mul (sub $eMax $eMin) 0.5) }}{{ if lt $eLo 0.0 }}{{ $eLo = sub $eMin 2.0 }}{{ end }}{{ $eHi := add $eMax (mul (sub $eMax $eMin) 0.08) }}
                 {{ $hasPace := ge $pN 2 }}{{ $hasHR := ge $hrN 2 }}{{ $hasElev := ge $eN 2 }}
                 {{ $H := 52 }}{{ if $hasPace }}{{ $H = add $H 78 }}{{ end }}{{ if $hasHR }}{{ $H = add $H 78 }}{{ end }}{{ if $hasElev }}{{ $H = add $H 78 }}{{ end }}
                 {{ $nKm := toInt $dMax }}{{ if gt $nKm 0 }}
@@ -1480,65 +1484,65 @@ pages:
                     {{ end }}
                   {{ end }}
                   {{ if $hasPace }}
-                    {{ if not (gt $pMax $pMin) }}{{ $pMax = add $pMin 1.0 }}{{ end }}
-                    {{ $pSpan := sub $pMax $pMin }}
+                    {{ if not (gt $pHi $pLo) }}{{ $pHi = add $pLo 1.0 }}{{ end }}
+                    {{ $pSpan := sub $pHi $pLo }}
                     <line x1="{{ $x0 }}" x2="{{ $x1 }}" y1="{{ printf "%.1f" (add $y $bandH) }}" y2="{{ printf "%.1f" (add $y $bandH) }}" stroke="var(--color-widget-content-border)" stroke-width="1"/>
-                    <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.2f" $pMin }}</text>
-                    <text x="40" y="{{ printf "%.1f" (add (add $y $bandH) 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.2f" $pMax }}</text>
+                    <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.2f" $pLo }}</text>
+                    <text x="40" y="{{ printf "%.1f" (add (add $y $bandH) 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.2f" $pHi }}</text>
                     <text x="10" y="{{ printf "%.1f" (add $y 32.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle" transform="rotate(-90 10 {{ printf "%.1f" (add $y 32.0) }})">配速</text>
-                    {{ $pd := "" }}{{ $pdAll := "" }}{{ $pStarted := false }}{{ $pfx := 0.0 }} {{ $plfx := 0.0 }}
+                    {{ $pd := "" }}{{ $pdAll := "" }}{{ $pStarted := false }}{{ $pSegN := 0 }}{{ $pfx := 0.0 }} {{ $plfx := 0.0 }}
                     {{ range $i, $vObj := $paces }}
                       {{ $tt := (index $ts $i).Float "" }}
                       {{ $px := add $x0 (div (mul $tt $plotW) $tMax) }}
                       {{ $raw := $vObj.String "" }}
                       {{ if ne $raw "" }}{{ $v := $vObj.Float "" }}{{ if gt $v 0.0 }}
-                        {{ $py := add $y (div (mul (sub $pMax $v) $bandH) $pSpan) }}{{ if lt $py $y }}{{ $py = $y }}{{ end }}{{ $pBot := add $y $bandH }}{{ if gt $py $pBot }}{{ $py = $pBot }}{{ end }} {{ $plfx = $px }}
-                        {{ if not $pStarted }}{{ $pd = printf "M%.1f,%.1f" $px $py }}{{ $pStarted = true }}{{ $pfx = $px }}{{ else }}{{ $pd = concat $pd (printf " L%.1f,%.1f" $px $py) }}{{ end }}
-                      {{ else }}{{ if $pStarted }}{{ $pdAll = concat $pdAll (printf "%s L%.1f,%.1f L%.1f,%.1f Z " $pd $plfx (add $y $bandH) $pfx (add $y $bandH)) }}{{ $pStarted = false }}{{ end }}{{ end }}{{ else }}{{ if $pStarted }}{{ $pdAll = concat $pdAll (printf "%s L%.1f,%.1f L%.1f,%.1f Z " $pd $plfx (add $y $bandH) $pfx (add $y $bandH)) }}{{ $pStarted = false }}{{ end }}{{ end }}
+                        {{ $py := add $y (div (mul (sub $pHi $v) $bandH) $pSpan) }}{{ if lt $py $y }}{{ $py = $y }}{{ end }}{{ $pBot := add $y $bandH }}{{ if gt $py $pBot }}{{ $py = $pBot }}{{ end }}{{ $pSegN = add $pSegN 1 }} {{ $plfx = $px }}
+                        {{ if not $pStarted }}{{ $pd = printf "M%.0f,%.0f" $px $py }}{{ $pStarted = true }}{{ $pfx = $px }}{{ else }}{{ $pd = concat $pd (printf " L%.0f,%.0f" $px $py) }}{{ end }}
+                      {{ else }}{{ if $pStarted }}{{ if ge $pSegN 2 }}{{ $pdAll = concat $pdAll (printf "%s L%.0f,%.0f L%.0f,%.0f Z " $pd $plfx (add $y $bandH) $pfx (add $y $bandH)) }}{{ end }}{{ $pStarted = false }}{{ $pSegN = 0 }}{{ end }}{{ end }}{{ else }}{{ if $pStarted }}{{ if ge $pSegN 2 }}{{ $pdAll = concat $pdAll (printf "%s L%.0f,%.0f L%.0f,%.0f Z " $pd $plfx (add $y $bandH) $pfx (add $y $bandH)) }}{{ end }}{{ $pStarted = false }}{{ $pSegN = 0 }}{{ end }}{{ end }}
                     {{ end }}
-                    {{ if $pStarted }}{{ $pdAll = concat $pdAll (printf "%s L%.1f,%.1f L%.1f,%.1f Z " $pd $plfx (add $y $bandH) $pfx (add $y $bandH)) }}{{ end }}{{ if ne $pdAll "" }}<path d="{{ $pdAll }}" fill="var(--lifelog-pace)" fill-opacity="0.28" stroke="var(--lifelog-pace)" stroke-width="1.5" stroke-linejoin="round"/>{{ end }}
+                    {{ if $pStarted }}{{ if ge $pSegN 2 }}{{ $pdAll = concat $pdAll (printf "%s L%.0f,%.0f L%.0f,%.0f Z " $pd $plfx (add $y $bandH) $pfx (add $y $bandH)) }}{{ end }}{{ end }}{{ if ne $pdAll "" }}<path d="{{ $pdAll }}" fill="var(--lifelog-pace)" fill-opacity="0.15" stroke="var(--lifelog-pace)" stroke-opacity="0.7" stroke-width="1" stroke-linejoin="round"/>{{ end }}
                     {{ $y = add $y (add $bandH $gap) }}
                   {{ end }}
                   {{ if $hasHR }}
-                    {{ if not (gt $hrMax $hrMin) }}{{ $hrMax = add $hrMin 1.0 }}{{ end }}
-                    {{ $hrSpan := sub $hrMax $hrMin }}
+                    {{ if not (gt $hrHi $hrLo) }}{{ $hrHi = add $hrLo 1.0 }}{{ end }}
+                    {{ $hrSpan := sub $hrHi $hrLo }}
                     <line x1="{{ $x0 }}" x2="{{ $x1 }}" y1="{{ printf "%.1f" (add $y $bandH) }}" y2="{{ printf "%.1f" (add $y $bandH) }}" stroke="var(--color-widget-content-border)" stroke-width="1"/>
-                    <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $hrMax }}</text>
-                    <text x="40" y="{{ printf "%.1f" (add (add $y $bandH) 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $hrMin }}</text>
+                    <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $hrHi }}</text>
+                    <text x="40" y="{{ printf "%.1f" (add (add $y $bandH) 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $hrLo }}</text>
                     <text x="10" y="{{ printf "%.1f" (add $y 32.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle" transform="rotate(-90 10 {{ printf "%.1f" (add $y 32.0) }})">心率</text>
-                    {{ $hd := "" }}{{ $hStarted := false }}{{ $hfx := 0.0 }} {{ $hlfx := 0.0 }}
+                    {{ $hd := "" }}{{ $hdAll := "" }}{{ $hStarted := false }}{{ $hSegN := 0 }}{{ $hfx := 0.0 }} {{ $hlfx := 0.0 }}
                     {{ range $i, $vObj := $hrs }}
                       {{ $tt := (index $ts $i).Float "" }}
                       {{ $px := add $x0 (div (mul $tt $plotW) $tMax) }}
                       {{ $raw := $vObj.String "" }}
                       {{ if ne $raw "" }}
                         {{ $v := $vObj.Float "" }}
-                        {{ $py := add $y (div (mul (sub $hrMax $v) $bandH) $hrSpan) }} {{ $hlfx = $px }}
-                        {{ if not $hStarted }}{{ $hd = printf "M%.1f,%.1f" $px $py }}{{ $hStarted = true }}{{ $hfx = $px }}{{ else }}{{ $hd = concat $hd (printf " L%.1f,%.1f" $px $py) }}{{ end }}
-                      {{ else }}{{ $hStarted = false }}{{ end }}
+                        {{ $py := add $y (div (mul (sub $hrHi $v) $bandH) $hrSpan) }}{{ if lt $py $y }}{{ $py = $y }}{{ end }}{{ $hBot := add $y $bandH }}{{ if gt $py $hBot }}{{ $py = $hBot }}{{ end }}{{ $hSegN = add $hSegN 1 }} {{ $hlfx = $px }}
+                        {{ if not $hStarted }}{{ $hd = printf "M%.0f,%.0f" $px $py }}{{ $hStarted = true }}{{ $hfx = $px }}{{ else }}{{ $hd = concat $hd (printf " L%.0f,%.0f" $px $py) }}{{ end }}
+                      {{ else }}{{ if $hStarted }}{{ if ge $hSegN 2 }}{{ $hdAll = concat $hdAll (printf "%s L%.0f,%.0f L%.0f,%.0f Z " $hd $hlfx (add $y $bandH) $hfx (add $y $bandH)) }}{{ end }}{{ $hStarted = false }}{{ $hSegN = 0 }}{{ end }}{{ end }}
                     {{ end }}
-                    {{ if ne $hd "" }}<path d="{{ $hd }} L{{ printf "%.1f" $hlfx }},{{ printf "%.1f" (add $y $bandH) }} L{{ printf "%.1f" $hfx }},{{ printf "%.1f" (add $y $bandH) }} Z" fill="var(--lifelog-hr)" fill-opacity="0.35" stroke="var(--lifelog-hr)" stroke-width="1.5" stroke-linejoin="round"/>{{ end }}
+                    {{ if $hStarted }}{{ if ge $hSegN 2 }}{{ $hdAll = concat $hdAll (printf "%s L%.0f,%.0f L%.0f,%.0f Z " $hd $hlfx (add $y $bandH) $hfx (add $y $bandH)) }}{{ end }}{{ end }}{{ if ne $hdAll "" }}<path d="{{ $hdAll }}" fill="var(--lifelog-hr)" fill-opacity="0.15" stroke="var(--lifelog-hr)" stroke-opacity="0.7" stroke-width="1" stroke-linejoin="round"/>{{ end }}
                     {{ $y = add $y (add $bandH $gap) }}
                   {{ end }}
                   {{ if $hasElev }}
-                    {{ if not (gt $eMax $eMin) }}{{ $eMax = add $eMin 1.0 }}{{ end }}
-                    {{ $eSpan := sub $eMax $eMin }}
+                    {{ if not (gt $eHi $eLo) }}{{ $eHi = add $eLo 1.0 }}{{ end }}
+                    {{ $eSpan := sub $eHi $eLo }}
                     <line x1="{{ $x0 }}" x2="{{ $x1 }}" y1="{{ printf "%.1f" (add $y $bandH) }}" y2="{{ printf "%.1f" (add $y $bandH) }}" stroke="var(--color-widget-content-border)" stroke-width="1"/>
-                    <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $eMax }}</text>
-                    <text x="40" y="{{ printf "%.1f" (add (add $y $bandH) 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $eMin }}</text>
+                    <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $eHi }}</text>
+                    <text x="40" y="{{ printf "%.1f" (add (add $y $bandH) 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $eLo }}</text>
                     <text x="10" y="{{ printf "%.1f" (add $y 32.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle" transform="rotate(-90 10 {{ printf "%.1f" (add $y 32.0) }})">海拔</text>
-                    {{ $ed := "" }}{{ $eStarted := false }}{{ $efx := 0.0 }} {{ $elfx := 0.0 }}
+                    {{ $ed := "" }}{{ $edAll := "" }}{{ $eStarted := false }}{{ $eSegN := 0 }}{{ $efx := 0.0 }} {{ $elfx := 0.0 }}
                     {{ range $i, $vObj := $elevs }}
                       {{ $tt := (index $ts $i).Float "" }}
                       {{ $px := add $x0 (div (mul $tt $plotW) $tMax) }}
                       {{ $raw := $vObj.String "" }}
                       {{ if ne $raw "" }}
                         {{ $v := $vObj.Float "" }}
-                        {{ $py := add $y (div (mul (sub $eMax $v) $bandH) $eSpan) }} {{ $elfx = $px }}
-                        {{ if not $eStarted }}{{ $ed = printf "M%.1f,%.1f" $px $py }}{{ $eStarted = true }}{{ $efx = $px }}{{ else }}{{ $ed = concat $ed (printf " L%.1f,%.1f" $px $py) }}{{ end }}
-                      {{ else }}{{ $eStarted = false }}{{ end }}
+                        {{ $py := add $y (div (mul (sub $eHi $v) $bandH) $eSpan) }}{{ if lt $py $y }}{{ $py = $y }}{{ end }}{{ $eBot := add $y $bandH }}{{ if gt $py $eBot }}{{ $py = $eBot }}{{ end }}{{ $eSegN = add $eSegN 1 }} {{ $elfx = $px }}
+                        {{ if not $eStarted }}{{ $ed = printf "M%.0f,%.0f" $px $py }}{{ $eStarted = true }}{{ $efx = $px }}{{ else }}{{ $ed = concat $ed (printf " L%.0f,%.0f" $px $py) }}{{ end }}
+                      {{ else }}{{ if $eStarted }}{{ if ge $eSegN 2 }}{{ $edAll = concat $edAll (printf "%s L%.0f,%.0f L%.0f,%.0f Z " $ed $elfx (add $y $bandH) $efx (add $y $bandH)) }}{{ end }}{{ $eStarted = false }}{{ $eSegN = 0 }}{{ end }}{{ end }}
                     {{ end }}
-                    {{ if ne $ed "" }}<path d="{{ $ed }} L{{ printf "%.1f" $elfx }},{{ printf "%.1f" (add $y $bandH) }} L{{ printf "%.1f" $efx }},{{ printf "%.1f" (add $y $bandH) }} Z" fill="var(--lifelog-elev)" fill-opacity="0.35" stroke="var(--lifelog-elev)" stroke-width="1.5" stroke-linejoin="round"/>{{ end }}
+                    {{ if $eStarted }}{{ if ge $eSegN 2 }}{{ $edAll = concat $edAll (printf "%s L%.0f,%.0f L%.0f,%.0f Z " $ed $elfx (add $y $bandH) $efx (add $y $bandH)) }}{{ end }}{{ end }}{{ if ne $edAll "" }}<path d="{{ $edAll }}" fill="var(--lifelog-elev)" fill-opacity="0.3" stroke="var(--lifelog-elev)" stroke-opacity="0.7" stroke-width="1" stroke-linejoin="round"/>{{ end }}
                     {{ $y = add $y (add $bandH $gap) }}
                   {{ end }}
                   {{ $axY := sub $H 24 }}

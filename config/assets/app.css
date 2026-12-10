@@ -288,23 +288,33 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
   gap: 14px 12px;
-  /* 标准页高（桌面 3 行）：海报高=宽×1.5，行高余量为 meta 三行(6+14.85+2+14.3+2+14.85≈54px) */
-  min-height: calc(3 * (150px * 1.5 + 54px) + 2 * 14px);
+  /* 标准页高（桌面 3 行）：海报高=宽×1.5，行高余量为 meta 一行(6+14.85≈21px，Letterboxd 同款只留星行) */
+  min-height: calc(3 * (150px * 1.5 + 21px) + 2 * 14px);
 }
 .lifelog-poster { display: none; min-width: 0; }
 .lifelog-poster-cover {
+  position: relative;
   display: block;
   aspect-ratio: 2 / 3;
-  border-radius: var(--border-radius);
+  border-radius: clamp(2px, 3cqw, 5px);
   overflow: hidden;
   background: var(--color-widget-background);
-  border: 1px solid var(--color-widget-content-border);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.18), 0 1px 10px rgba(0, 0, 0, 0.25);
 }
 .lifelog-poster-cover img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  border-radius: inherit;
+}
+.lifelog-poster-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 var(--lifelog-frame-w) var(--lifelog-frame-c);
+  pointer-events: none;
 }
 .lifelog-poster-meta {
   display: flex;
@@ -408,7 +418,7 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
 /* 容器断点 */
 @container widget (min-width: 1101px) {
   .lifelog-poster-wall { grid-template-columns: repeat(8, 1fr); }
-  .lifelog-poster-cover { border-radius: 5px; }
+  .lifelog-poster-cover { border-radius: clamp(2px, 3cqw, 5px); }
   .lifelog-poster-pager .pw-page-btn[data-p="4"], .lifelog-poster-pager .pw-page-btn[data-p="5"],
   .lifelog-poster-pager .pw-page-btn[data-p="6"], .lifelog-poster-pager .pw-page-btn[data-p="7"],
   .lifelog-poster-pager .pw-page-btn[data-p="8"], .lifelog-poster-pager .pw-page-btn[data-p="9"],
@@ -416,7 +426,7 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
   .lifelog-poster-pager .pw-page-btn[data-p="12"] { display: none; }
 }
 @container widget (min-width: 651px) and (max-width: 1100px) {
-  .lifelog-poster-cover { border-radius: 4px; }
+  .lifelog-poster-cover { border-radius: clamp(2px, 3cqw, 5px); }
   .lifelog-poster-pager .pw-page-btn[data-p="4"], .lifelog-poster-pager .pw-page-btn[data-p="5"],
   .lifelog-poster-pager .pw-page-btn[data-p="6"], .lifelog-poster-pager .pw-page-btn[data-p="7"],
   .lifelog-poster-pager .pw-page-btn[data-p="8"], .lifelog-poster-pager .pw-page-btn[data-p="9"],
@@ -426,9 +436,9 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
 @container widget (max-width: 650px) {
   .lifelog-poster-wall {
     grid-template-columns: repeat(2, minmax(104px, 1fr));
-    min-height: calc(3 * (168px * 1.5 + 54px) + 2 * 14px);
+    min-height: calc(3 * (168px * 1.5 + 21px) + 2 * 14px);
   }
-  .lifelog-poster-cover { border-radius: 5px; }
+  .lifelog-poster-cover { border-radius: clamp(2px, 3cqw, 5px); }
 }
 /* glance-line · 多系列折线（通用） */
 .lifelog-line-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
@@ -504,7 +514,7 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
   aspect-ratio: 2 / 3;
   display: block;
   background: var(--color-widget-background);
-  border-radius: 3px;
+  border-radius: clamp(2px, 1.2cqw, 3px);
   overflow: hidden;
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.18), 0 1px 10px rgba(0, 0, 0, 0.25);
 }
@@ -526,7 +536,7 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.55);
+  box-shadow: inset 0 0 0 var(--lifelog-frame-w, 1px) rgba(221,238,255,0.35);
   pointer-events: none;
 }
 .lifelog-list-ph {

@@ -466,7 +466,7 @@ pages:
                   {{ if ge $pages 12 }}<input type="radio" class="pw-p12" name="{{ $pwName }}" id="{{ $pwId }}-p12">{{ end }}
                   <div class="lifelog-work-head">
                     <span class="size-h2 color-highlight">{{ printf "%.2f" $avg }}<span class="lifelog-work-starunit">★</span></span>
-                    <span class="size-h6 color-subdue">共 {{ $total }} UNIT</span>
+                    <span class="size-h6 color-subdue">共 {{ $total }} 部</span>
                   </div>
                   <ul class="lifelog-poster-wall">
                     {{ range $i, $title := $titles }}
@@ -483,8 +483,6 @@ pages:
                           {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
                         </a>
                         <div class="lifelog-poster-meta">
-                          <a class="lifelog-poster-title size-h6 color-highlight text-truncate" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
-                          <div class="lifelog-poster-sub size-h6 color-subdue text-truncate">{{ if ne ($orig.String "") ($title.String "") }}{{ $orig.String "" }}{{ end }}{{ if and (ne ($yr.String "") "") (ne ($orig.String "") ($title.String "")) }} · {{ end }}{{ if ne ($yr.String "") "" }}{{ $yr.String "" }}{{ end }}</div>
                           <div class="lifelog-poster-review">
                             {{ if ne ($cm.String "") "" }}<span class="lifelog-poster-comment">{{ $cm.String "" }}</span>{{ else }}<span class="lifelog-poster-comment lifelog-work-empty">&nbsp;</span>{{ end }}
                             <span class="lifelog-work-stars lifelog-poster-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ if ge ($rt.Int "") 1 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 2 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 3 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 4 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 5 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}</span>
@@ -583,7 +581,7 @@ pages:
                   {{ if ge $pages 12 }}<input type="radio" class="pw-p12" name="{{ $pwName }}" id="{{ $pwId }}-p12">{{ end }}
                   <div class="lifelog-work-head">
                     <span class="size-h2 color-highlight">{{ printf "%.2f" $avg }}<span class="lifelog-work-starunit">★</span></span>
-                    <span class="size-h6 color-subdue">共 {{ $total }} UNIT</span>
+                    <span class="size-h6 color-subdue">共 {{ $total }} 张</span>
                   </div>
                   <ul class="lifelog-poster-wall">
                     {{ range $i, $title := $titles }}
@@ -600,8 +598,6 @@ pages:
                           {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
                         </a>
                         <div class="lifelog-poster-meta">
-                          <a class="lifelog-poster-title size-h6 color-highlight text-truncate" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
-                          <div class="lifelog-poster-sub size-h6 color-subdue text-truncate">{{ if ne ($orig.String "") ($title.String "") }}{{ $orig.String "" }}{{ end }}{{ if and (ne ($yr.String "") "") (ne ($orig.String "") ($title.String "")) }} · {{ end }}{{ if ne ($yr.String "") "" }}{{ $yr.String "" }}{{ end }}</div>
                           <div class="lifelog-poster-review">
                             {{ if ne ($cm.String "") "" }}<span class="lifelog-poster-comment">{{ $cm.String "" }}</span>{{ else }}<span class="lifelog-poster-comment lifelog-work-empty">&nbsp;</span>{{ end }}
                             <span class="lifelog-work-stars lifelog-poster-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ if ge ($rt.Int "") 1 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 2 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 3 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 4 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 5 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}</span>
@@ -700,7 +696,7 @@ pages:
                   {{ if ge $pages 12 }}<input type="radio" class="pw-p12" name="{{ $pwName }}" id="{{ $pwId }}-p12">{{ end }}
                   <div class="lifelog-work-head">
                     <span class="size-h2 color-highlight">{{ printf "%.2f" $avg }}<span class="lifelog-work-starunit">★</span></span>
-                    <span class="size-h6 color-subdue">共 {{ $total }} UNIT</span>
+                    <span class="size-h6 color-subdue">共 {{ $total }} 款</span>
                   </div>
                   <ul class="lifelog-poster-wall">
                     {{ range $i, $title := $titles }}
@@ -717,8 +713,6 @@ pages:
                           {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
                         </a>
                         <div class="lifelog-poster-meta">
-                          <a class="lifelog-poster-title size-h6 color-highlight text-truncate" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
-                          <div class="lifelog-poster-sub size-h6 color-subdue text-truncate">{{ if ne ($orig.String "") ($title.String "") }}{{ $orig.String "" }}{{ end }}{{ if and (ne ($yr.String "") "") (ne ($orig.String "") ($title.String "")) }} · {{ end }}{{ if ne ($yr.String "") "" }}{{ $yr.String "" }}{{ end }}</div>
                           <div class="lifelog-poster-review">
                             {{ if ne ($cm.String "") "" }}<span class="lifelog-poster-comment">{{ $cm.String "" }}</span>{{ else }}<span class="lifelog-poster-comment lifelog-work-empty">&nbsp;</span>{{ end }}
                             <span class="lifelog-work-stars lifelog-poster-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ if ge ($rt.Int "") 1 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 2 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 3 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 4 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 5 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}</span>
@@ -817,7 +811,7 @@ pages:
                   {{ if ge $pages 12 }}<input type="radio" class="pw-p12" name="{{ $pwName }}" id="{{ $pwId }}-p12">{{ end }}
                   <div class="lifelog-work-head">
                     <span class="size-h2 color-highlight">{{ printf "%.2f" $avg }}<span class="lifelog-work-starunit">★</span></span>
-                    <span class="size-h6 color-subdue">共 {{ $total }} UNIT</span>
+                    <span class="size-h6 color-subdue">共 {{ $total }} 本</span>
                   </div>
                   <ul class="lifelog-poster-wall">
                     {{ range $i, $title := $titles }}
@@ -834,8 +828,6 @@ pages:
                           {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
                         </a>
                         <div class="lifelog-poster-meta">
-                          <a class="lifelog-poster-title size-h6 color-highlight text-truncate" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
-                          <div class="lifelog-poster-sub size-h6 color-subdue text-truncate">{{ if ne ($orig.String "") ($title.String "") }}{{ $orig.String "" }}{{ end }}{{ if and (ne ($yr.String "") "") (ne ($orig.String "") ($title.String "")) }} · {{ end }}{{ if ne ($yr.String "") "" }}{{ $yr.String "" }}{{ end }}</div>
                           <div class="lifelog-poster-review">
                             {{ if ne ($cm.String "") "" }}<span class="lifelog-poster-comment">{{ $cm.String "" }}</span>{{ else }}<span class="lifelog-poster-comment lifelog-work-empty">&nbsp;</span>{{ end }}
                             <span class="lifelog-work-stars lifelog-poster-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ if ge ($rt.Int "") 1 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 2 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 3 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 4 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 5 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}</span>

@@ -862,7 +862,7 @@ pages:
                         {{ $v := $vObj.Float "" }}
                         {{ $px := 0.0 }}{{ if gt $n 1 }}{{ $px = add (toFloat $padL) (div (mul (toFloat $i) (toFloat $plotW)) (toFloat (sub $n 1))) }}{{ else }}{{ $px = toFloat $padL }}{{ end }}
                         {{ $py := sub (toFloat (add $padT $plotH)) (div (mul (sub $v $minY) (toFloat $plotH)) $spanY) }}
-                        {{ if eq $path "" }}{{ $path = printf "M%.1f,%.1f" $px $py }}{{ else }}{{ $path = concat $path (printf " L%.1f,%.1f" $px $py) }}{{ end }}
+                        {{ if not $started }}{{ $path = printf "M%.1f,%.1f" $px $py }}{{ $started = true }}{{ else }}{{ $path = concat $path (printf " L%.1f,%.1f" $px $py) }}{{ end }}
                       {{ end }}
                     {{ end }}
                     {{ if ne $path "" }}<path d="{{ $path }}" fill="none" stroke="{{ $color }}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>{{ end }}

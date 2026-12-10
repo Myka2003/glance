@@ -394,6 +394,7 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
   /* bleed 安全区（外层）：frameless 去掉了 widget 内边距，这里在 strip 上补回透明留白，
      横向对齐卡片内边距 17px，使首张海报与标题文字、与上方卡片框线同一 x。 */
   padding-inline: var(--widget-content-horizontal-padding, 17px);
+  container: list-strip / inline-size;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -404,7 +405,6 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
   display: flex;
   overflow: hidden;
   border-radius: 2px;
-  container: list-strip / inline-size;
   padding-block: 4px; /* 纵向留白：让海报阴影不贴标题行；横向 bleed 在 .lifelog-list-strip 上 */
 }
 .lifelog-list-covers a {
@@ -447,7 +447,7 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
   background: var(--color-widget-background-highlight);
 }
 
-/* ── 移动端缩放（按 covers 容器宽分档，原生 @container 口径）──
+/* ── 移动端缩放（按 strip 容器宽分档，原生 @container 口径；容器须为祖先节点）──
  * 桌面 small 列 ~266px 内容宽：22% 海报。手机全宽列 ~350px：若仍 22% 则海报过大、
  * 叠放过浅；改为 18% + 压叠保持与桌面同比例（55px~77px 一档）。
  * 窄于 300px（小屏 PWA / 分屏）：海报下限 44px 不变，允许横滑看全（不压扁）。 */

@@ -510,7 +510,7 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
 }
 .lifelog-list-item { min-width: 0; }
 .lifelog-list-covers {
-  --poster-overlap: 11.4cqw;
+  --poster-overlap: 13cqw;
   display: flex;
   overflow: hidden;
   border-radius: 2px;
@@ -519,7 +519,7 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
 .lifelog-list-covers a {
   position: relative;
   flex: 0 0 auto;
-  width: 30%;
+  width: 34.5%;
   min-width: 44px;
   aspect-ratio: 2 / 3;
   display: block;
@@ -561,8 +561,8 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
  * 叠放过浅；改为 18% + 压叠保持与桌面同比例（55px~77px 一档）。
  * 窄于 300px（小屏 PWA / 分屏）：海报下限 44px 不变，允许横滑看全（不压扁）。 */
 @container list-strip (max-width: 420px) {
-  .lifelog-list-covers a { width: 24%; }
-  .lifelog-list-covers { --poster-overlap: 9.12cqw; }
+  .lifelog-list-covers a { width: 28%; }
+  .lifelog-list-covers { --poster-overlap: 10.6cqw; }
 }
 @media (max-width: 550px) {
   .lifelog-list-covers { overflow-x: auto; }

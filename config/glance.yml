@@ -893,13 +893,13 @@ pages:
               {{ $cals := .JSON.Array "results.actList.frames.0.data.values.8" }}
               <ul class="lifelog-act-list">
               {{ range $i, $sidObj := $sids }}
-                <li><span class="lifelog-act-row">
+                <li><a class="lifelog-act-row" href="?session={{ $sid }}" target="_self">
                   <span class="lifelog-act-meta">
                     <span class="lifelog-act-title size-h4 color-highlight">{{ (index $names $i).String "" }}</span>
                     <span class="size-h6 color-subdue">{{ (index $types $i).String "" }} · {{ (index $dates $i).String "" }}</span>
                     <span class="size-h6 color-subdue">{{ printf "%.1f km · %.0f 分钟 · ♥%.0f/%.0f · %.0f 千卡" (div ((index $dists $i).Float "") 1000.0) (div ((index $durs $i).Float "") 60.0) ((index $avghrs $i).Float "") ((index $maxhrs $i).Float "") ((index $cals $i).Float "") }}</span>
                   </span>
-                </span></li>
+                </a></li>
               {{ end }}
               </ul>
       - size: full

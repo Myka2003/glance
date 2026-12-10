@@ -444,3 +444,7 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
 .lifelog-act-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lifelog-thumb-box { width: 120px; height: 84px; flex: 0 0 120px; border-radius: 5px; overflow: hidden; background: var(--color-widget-background); border: 1px solid var(--color-widget-content-border); display: flex; align-items: center; justify-content: center; }
 .lifelog-thumb-empty { color: var(--color-text-subdue); font-size: var(--font-size-h6); }
+
+/* 活动列表行: 整行可点(a 标签, 非装饰 span) */
+a.lifelog-act-row { display: flex; text-decoration: none; cursor: pointer; }
+a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--color-primary); outline: none; }

@@ -451,3 +451,10 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
 a.lifelog-act-row { display: flex; text-decoration: none; cursor: pointer; }
 a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--color-primary); outline: none; }
 .lifelog-thumb { width: 100%; height: auto; display: block; }
+
+/* 活动详情（模块化）: 底座头信息 + 轨迹大图 + 有氧长曲线子模块(每条一带, 共时间轴语义) */
+.lifelog-detail-head { margin-bottom: 8px; }
+.lifelog-detail-title { margin-bottom: 2px; }
+.lifelog-detail-track { display: block; width: 100%; height: auto; }
+.lifelog-detail-curve { margin-top: 8px; }
+.lifelog-detail-curve-svg { display: block; width: 100%; height: auto; }

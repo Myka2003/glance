@@ -904,90 +904,137 @@ pages:
             title: 活动详情（最近一场）
             url: https://lifelog-grafana.vercel.app/api/ds/query
             method: POST
-            cache: 1m
+            cache: 15m
             headers:
               Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
               Content-Type: application/json
             body-type: json
             body:
               queries:
-                - refId: thumbTrack
+                - refId: detailPts
                   datasource:
                     uid: neon-lifelog
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "WITH picked AS ( SELECT id FROM activity.session WHERE has_gps ORDER BY started_at DESC LIMIT 1 ), pts AS ( SELECT lat, lon, hr, row_number() OVER (ORDER BY observed_at) AS rn, CASE WHEN row_number() OVER (ORDER BY observed_at) = 1 THEN 1 ELSE 0 END AS brk FROM geo.track_points WHERE session_id = (SELECT id FROM picked) ) SELECT lon AS v0, lat AS v1, brk AS breaks, CASE WHEN hr IS NULL THEN '#8b949e' WHEN hr < 130 THEN '#58a6ff' WHEN hr < 150 THEN '#3fb950' WHEN hr < 165 THEN '#d29922' ELSE '#ff7b72' END AS c0 FROM pts WHERE rn % 30 = 1 ORDER BY rn;"
+                  rawSql: "WITH picked AS ( SELECT id FROM activity.session WHERE has_gps ORDER BY started_at DESC LIMIT 1 ), pts AS ( SELECT lat, lon, hr, speed_mps, elevation_m, observed_at, row_number() OVER (ORDER BY observed_at) AS rn, extract(epoch FROM observed_at - min(observed_at) OVER ()) / 60.0 AS tmin FROM geo.track_points WHERE session_id = (SELECT id FROM picked) ) SELECT lon AS v0, lat AS v1, CASE WHEN rn = 1 THEN 1 ELSE 0 END AS breaks, CASE WHEN hr IS NULL THEN '#8b949e' WHEN hr < 130 THEN '#58a6ff' WHEN hr < 150 THEN '#3fb950' WHEN hr < 165 THEN '#d29922' ELSE '#ff7b72' END AS c0, round(tmin::numeric, 1) AS t, hr AS hr, CASE WHEN speed_mps IS NULL OR speed_mps = 0 THEN NULL ELSE round((1000.0 / speed_mps / 60.0)::numeric, 2) END AS pace, elevation_m AS elev FROM pts WHERE rn % 30 = 1 ORDER BY rn;"
+            subrequests:
+              detailHead:
+                url: https://lifelog-grafana.vercel.app/api/ds/query
+                method: POST
+                cache: 15m
+                headers:
+                  Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+                  Content-Type: application/json
+                body-type: json
+                body:
+                  queries:
+                    - refId: detailHead
+                      datasource:
+                        uid: neon-lifelog
+                        type: postgres
+                      rawQuery: true
+                      format: table
+                      rawSql: "SELECT coalesce(nullif(split_part(activity_name, ' - ', 2), ''), activity_name, activity_type) AS t, activity_type AS o, local_date::text AS y, round(distance_m) AS dist_m, round(duration_s) AS dur_s, round(avg_hr) AS avg_hr, round(max_hr) AS max_hr, round(calories) AS cal, has_gps FROM activity.session WHERE has_gps ORDER BY started_at DESC LIMIT 1;"
             options:
-              refId: thumbTrack
-              mode: gps
+              refId: detailPts
             template: |
-              {{ $refId := .Options.StringOr "refId" "thumbTrack" }}
-              {{ $root := . }}
-              {{ $framePath := printf "results.%s.frames.0" $refId }}
-              {{ $v0 := .JSON.Array (printf "%s.data.values.0" $framePath) }}
-              {{ $v1 := .JSON.Array (printf "%s.data.values.1" $framePath) }}
-              {{ $brk := .JSON.Array (printf "%s.data.values.2" $framePath) }}
-              {{ $mode := .Options.StringOr "mode" "gps" }}
-              {{ $color := .Options.StringOr "color" "#e8930c" }}
-              {{ $W := .Options.IntOr "width" 252 }}{{ $H := .Options.IntOr "height" 168 }}
+              {{ $pts := (.Subrequest "detailPts").JSON }}
+              {{ $framePath := "results.detailPts.frames.0" }}
+              {{ $v0 := $pts.Array (printf "%s.data.values.0" $framePath) }}
+              {{ $v1 := $pts.Array (printf "%s.data.values.1" $framePath) }}
+              {{ $brk := $pts.Array (printf "%s.data.values.2" $framePath) }}
+              {{ $cols := $pts.Array (printf "%s.data.values.3" $framePath) }}
+              {{ $ts := $pts.Array (printf "%s.data.values.4" $framePath) }}
+              {{ $hrs := $pts.Array (printf "%s.data.values.5" $framePath) }}
+              {{ $paces := $pts.Array (printf "%s.data.values.6" $framePath) }}
+              {{ $elevs := $pts.Array (printf "%s.data.values.7" $framePath) }}
+              {{ $head := (.Subrequest "detailHead").JSON }}
+              {{ $hn := ($head.Array "results.detailHead.frames.0.data.values.0" | len) }}
               {{ $pad := 14 }}
               {{ $n := len $v0 }}
-              {{ if eq $mode "gps" }}
-                {{ if ge $n 2 }}
-                  {{ $minLo := 1e9 }}{{ $maxLo := -1e9 }}{{ $minLa := 1e9 }}{{ $maxLa := -1e9 }}
-                  {{ range $i, $loObj := $v0 }}
-                    {{ $lo := $loObj.Float "" }}{{ $la := (index $v1 $i).Float "" }}
-                    {{ if lt $lo $minLo }}{{ $minLo = $lo }}{{ end }}{{ if gt $lo $maxLo }}{{ $maxLo = $lo }}{{ end }}
-                    {{ if lt $la $minLa }}{{ $minLa = $la }}{{ end }}{{ if gt $la $maxLa }}{{ $maxLa = $la }}{{ end }}
+              {{ if gt $hn 0 }}
+                {{ $ht := ((index ($head.Array "results.detailHead.frames.0.data.values.0") 0).String "") }}
+                {{ $ho := ((index ($head.Array "results.detailHead.frames.0.data.values.1") 0).String "") }}
+                {{ $hy := ((index ($head.Array "results.detailHead.frames.0.data.values.2") 0).String "") }}
+                {{ $hdist := (index ($head.Array "results.detailHead.frames.0.data.values.3") 0).Float "" }}
+                {{ $hdur := (index ($head.Array "results.detailHead.frames.0.data.values.4") 0).Float "" }}
+                {{ $havg := (index ($head.Array "results.detailHead.frames.0.data.values.5") 0).Float "" }}
+                {{ $hmax := (index ($head.Array "results.detailHead.frames.0.data.values.6") 0).Float "" }}
+                {{ $hcal := (index ($head.Array "results.detailHead.frames.0.data.values.7") 0).Float "" }}
+                <div class="lifelog-detail-head">
+                  <div class="lifelog-detail-title size-h3 color-highlight">{{ $ht }}</div>
+                  <div class="size-h6 color-subdue">{{ $ho }} · {{ $hy }} · {{ printf "%.1f km · %.0f 分钟 · ♥%.0f/%.0f · %.0f 千卡" (div $hdist 1000.0) (div $hdur 60.0) $havg $hmax $hcal }}</div>
+                </div>
+              {{ end }}
+              {{ if ge $n 2 }}
+                {{ $minLo := 1e9 }}{{ $maxLo := -1e9 }}{{ $minLa := 1e9 }}{{ $maxLa := -1e9 }}
+                {{ range $i, $loObj := $v0 }}
+                  {{ $lo := $loObj.Float "" }}{{ $la := (index $v1 $i).Float "" }}
+                  {{ if lt $lo $minLo }}{{ $minLo = $lo }}{{ end }}{{ if gt $lo $maxLo }}{{ $maxLo = $lo }}{{ end }}
+                  {{ if lt $la $minLa }}{{ $minLa = $la }}{{ end }}{{ if gt $la $maxLa }}{{ $maxLa = $la }}{{ end }}
+                {{ end }}
+                {{ $spanLo := sub $maxLo $minLo }}{{ $spanLa := sub $maxLa $minLa }}
+                {{ if le $spanLo 0.0 }}{{ $spanLo = 0.000001 }}{{ end }}{{ if le $spanLa 0.0 }}{{ $spanLa = 0.000001 }}{{ end }}
+                {{ $W := 720 }}{{ $H := 420 }}
+                {{ $scale := div (toFloat (sub $W (mul 2 $pad))) $spanLo }}{{ $scaleY := div (toFloat (sub $H (mul 2 $pad))) $spanLa }}{{ if lt $scaleY $scale }}{{ $scale = $scaleY }}{{ end }}
+                {{ $usedW := mul $spanLo $scale }}{{ $usedH := mul $spanLa $scale }}
+                {{ $ox := sub (div (toFloat $W) 2.0) (div $usedW 2.0) }}{{ $oy := sub (div (toFloat $H) 2.0) (div $usedH 2.0) }}
+                <svg class="lifelog-detail-track" viewBox="0 0 {{ $W }} {{ $H }}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+                {{ $curD := "" }}{{ $curC := "" }}
+                {{ range $i, $loObj := $v0 }}
+                  {{ $lo := $loObj.Float "" }}{{ $la := (index $v1 $i).Float "" }}
+                  {{ $x := add $ox (mul (sub $lo $minLo) $scale) }}{{ $y := sub (add $oy $usedH) (mul (sub $la $minLa) $scale) }}
+                  {{ $isBrk := false }}{{ if lt $i (len $brk) }}{{ if eq ((index $brk $i).Int "") 1 }}{{ $isBrk = true }}{{ end }}{{ end }}
+                  {{ $ptColor := "#e8930c" }}{{ $cc := (index $cols $i).String "" }}{{ if ne $cc "" }}{{ $ptColor = $cc }}{{ end }}
+                  {{ if or (eq $curD "") $isBrk (ne $ptColor $curC) }}
+                    {{ if ne $curD "" }}<path d="{{ $curD }}" fill="none" stroke="{{ $curC }}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>{{ end }}
+                    {{ $curD = printf "M%.1f,%.1f" $x $y }}{{ $curC = $ptColor }}
+                  {{ else }}
+                    {{ $curD = concat $curD (printf "L%.1f,%.1f" $x $y) }}
                   {{ end }}
-                  {{ $spanLo := sub $maxLo $minLo }}{{ $spanLa := sub $maxLa $minLa }}
-                  {{ if le $spanLo 0.0 }}{{ $spanLo = 0.000001 }}{{ end }}{{ if le $spanLa 0.0 }}{{ $spanLa = 0.000001 }}{{ end }}
-                  {{ $scale := div (toFloat (sub $W (mul 2 $pad))) $spanLo }}{{ $scaleY := div (toFloat (sub $H (mul 2 $pad))) $spanLa }}{{ if lt $scaleY $scale }}{{ $scale = $scaleY }}{{ end }}
-                  {{ $usedW := mul $spanLo $scale }}{{ $usedH := mul $spanLa $scale }}
-                  {{ $ox := sub (div (toFloat $W) 2.0) (div $usedW 2.0) }}{{ $oy := sub (div (toFloat $H) 2.0) (div $usedH 2.0) }}
-                  {{ $nCols := len (.JSON.Array (printf "%s.data.values" $framePath)) }}
-                      {{ $hasPerPoint := ge $nCols 4 }}
-                  {{ $cols := $v1 }}{{ if $hasPerPoint }}{{ $cols = $root.JSON.Array (printf "%s.data.values.3" $framePath) }}{{ end }}
-                  {{ $curD := "" }}{{ $curC := "" }}
-                  {{ $svgOpen := printf "<svg class=\"lifelog-thumb\" viewBox=\"0 0 %d %d\" preserveAspectRatio=\"xMidYMid meet\" xmlns=\"http://www.w3.org/2000/svg\">" $W $H }}
-                  {{ $svgInner := $svgOpen }}
-                  {{ range $i, $loObj := $v0 }}
-                    {{ $lo := $loObj.Float "" }}{{ $la := (index $v1 $i).Float "" }}
-                    {{ $x := add $ox (mul (sub $lo $minLo) $scale) }}{{ $y := sub (add $oy $usedH) (mul (sub $la $minLa) $scale) }}
-                    {{ $isBrk := false }}{{ if lt $i (len $brk) }}{{ if eq ((index $brk $i).Int "") 1 }}{{ $isBrk = true }}{{ end }}{{ end }}
-                    {{ $ptColor := $color }}
-                    {{ if $hasPerPoint }}{{ $cc := (index $cols $i).String "" }}{{ if ne $cc "" }}{{ $ptColor = $cc }}{{ end }}{{ end }}
-                    {{ if or (eq $curD "") $isBrk (ne $ptColor $curC) }}
-                      {{ if ne $curD "" }}{{ $svgInner = concat $svgInner (printf "<path d=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>" $curD $curC) }}{{ end }}
-                      {{ $curD = printf "M%.1f,%.1f" $x $y }}{{ $curC = $ptColor }}
-                    {{ else }}
-                      {{ $curD = concat $curD (printf "L%.1f,%.1f" $x $y) }}
-                    {{ end }}
+                {{ end }}
+                {{ if ne $curD "" }}<path d="{{ $curD }}" fill="none" stroke="{{ $curC }}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>{{ end }}
+                </svg>
+                {{ $tMax := 1.0 }}{{ range $ts }}{{ $tv := .Float "" }}{{ if gt $tv $tMax }}{{ $tMax = $tv }}{{ end }}{{ end }}
+                {{ $series := slice }}
+                {{ $series = append $series (dict "name" "心率" "unit" " bpm" "vals" $hrs "color" "#ff7b72" "invert" false) }}
+                {{ $series = append $series (dict "name" "配速" "unit" " min/km" "vals" $paces "color" "#58a6ff" "invert" true) }}
+                {{ $series = append $series (dict "name" "海拔" "unit" " m" "vals" $elevs "color" "#d29922" "invert" false) }}
+                {{ range $si, $s := $series }}
+                  {{ $vals := $s.vals }}
+                  {{ $sMin := 1e9 }}{{ $sMax := -1e9 }}{{ $sN := 0 }}
+                  {{ range $vals }}{{ $raw := .String "" }}{{ if ne $raw "" }}{{ $v := .Float "" }}{{ if lt $v $sMin }}{{ $sMin = $v }}{{ end }}{{ if gt $v $sMax }}{{ $sMax = $v }}{{ end }}{{ $sN = add $sN 1 }}{{ end }}{{ end }}
+                  {{ if ge $sN 2 }}
+                    {{ if le $sMax $sMin }}{{ $sMax = add $sMin 1.0 }}{{ end }}
+                    {{ $span := sub $sMax $sMin }}
+                    {{ $CW := 720 }}{{ $CH := 120 }}{{ $cPadL := 8 }}{{ $cPadR := 8 }}{{ $cPadT := 18 }}{{ $cPadB := 16 }}
+                    {{ $plotW := sub $CW (add $cPadL $cPadR) }}{{ $plotH := sub $CH (add $cPadT $cPadB) }}
+                    <div class="lifelog-detail-curve">
+                      <div class="size-h6 color-subdue">{{ $s.name }}{{ $s.unit }} · {{ printf "%.0f" $sMin }} – {{ printf "%.0f" $sMax }}</div>
+                      <svg class="lifelog-detail-curve-svg" viewBox="0 0 {{ $CW }} {{ $CH }}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
+                        {{ $d := "" }}{{ $started := false }}
+                        {{ range $i, $vObj := $vals }}
+                          {{ $tt := (index $ts $i).Float "" }}
+                          {{ $px := add (toFloat $cPadL) (div (mul $tt (toFloat $plotW)) $tMax) }}
+                          {{ $raw := $vObj.String "" }}
+                          {{ if ne $raw "" }}
+                            {{ $v := $vObj.Float "" }}
+                            {{ $py := 0.0 }}
+                            {{ if $s.invert }}{{ $py = add (toFloat $cPadT) (div (mul (sub $v $sMin) (toFloat $plotH)) $span) }}{{ else }}{{ $py = sub (toFloat (add $cPadT $plotH)) (div (mul (sub $v $sMin) (toFloat $plotH)) $span) }}{{ end }}
+                            {{ if not $started }}{{ $d = printf "M%.1f,%.1f" $px $py }}{{ $started = true }}{{ else }}{{ $d = concat $d (printf " L%.1f,%.1f" $px $py) }}{{ end }}
+                          {{ else }}
+                            {{ $started = false }}
+                          {{ end }}
+                        {{ end }}
+                        <path d="{{ $d }}" fill="none" stroke="{{ $s.color }}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+                        <text x="{{ $cPadL }}" y="{{ $cPadT }}" font-size="9" fill="var(--color-text-subdue)">{{ printf "%.1f" $tMax }} 分钟</text>
+                      </svg>
+                    </div>
                   {{ end }}
-                  {{ if ne $curD "" }}{{ $svgInner = concat $svgInner (printf "<path d=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>" $curD $curC) }}{{ end }}
-                  {{ $svgInner = concat $svgInner "</svg>" }}
-                      {{ $svgInner | safeHTML }}
-                {{ else }}
-                  <div class="lifelog-thumb-box"><span class="lifelog-thumb-empty">无轨迹</span></div>
                 {{ end }}
               {{ else }}
-                {{ if ge $n 2 }}
-                  {{ $minV := 1e9 }}{{ $maxV := -1e9 }}
-                  {{ range $v0 }}{{ $v := .Float "" }}{{ if lt $v $minV }}{{ $minV = $v }}{{ end }}{{ if gt $v $maxV }}{{ $maxV = $v }}{{ end }}{{ end }}
-                  {{ $span := sub $maxV $minV }}{{ if le $span 0.0 }}{{ $span = 1.0 }}{{ end }}
-                  {{ $d := "" }}
-                  {{ range $i, $vObj := $v0 }}
-                    {{ $v := $vObj.Float "" }}
-                    {{ $x := add (toFloat $pad) (div (mul (toFloat $i) (toFloat (sub $W (mul 2 $pad)))) (toFloat (sub $n 1))) }}
-                    {{ $y := sub (toFloat (sub $H $pad)) (div (mul (sub $v $minV) (toFloat (sub $H (mul 2 $pad)))) $span) }}
-                    {{ $isBrk := false }}{{ if lt $i (len $brk) }}{{ if eq ((index $brk $i).Int "") 1 }}{{ $isBrk = true }}{{ end }}{{ end }}
-                    {{ if or (eq $d "") $isBrk }}{{ $d = printf "M%.1f,%.1f" $x $y }}{{ else }}{{ $d = concat $d (printf "L%.1f,%.1f" $x $y) }}{{ end }}
-                  {{ end }}
-                  <svg class="lifelog-thumb" viewBox="0 0 {{ $W }} {{ $H }}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><path d="{{ $d }}" fill="none" stroke="{{ $color }}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>
-                {{ else }}
-                  <div class="lifelog-thumb-box"><span class="lifelog-thumb-empty">无数据</span></div>
-                {{ end }}
+                <div class="lifelog-thumb-box"><span class="lifelog-thumb-empty">无轨迹</span></div>
               {{ end }}
           - type: custom-api
             title: 周训练量

@@ -165,20 +165,20 @@ pages:
                         {{ $x := add $labelOffset (mul (sub $wk $firstWeekY) (add $cellSize $cellGap)) }}
                         {{ $y := add $topOffset (mul $wd (add $cellSize $cellGap)) }}
                         {{ if or (eq $nSeries 0) (eq $count 0) }}
-                          {{ $fill := "#161b22" }}
+                          {{ $fill := "var(--lifelog-empty)" }}
                           {{ if gt $count 0 }}
                             {{ $level := div (sub (add (mul $count 4) $maxCount) 1) $maxCount }}
-                            {{ $fill = "#24472a" }}
-                            {{ if eq $level 2 }}{{ $fill = "#2f753a" }}{{ end }}
-                            {{ if eq $level 3 }}{{ $fill = "#32a446" }}{{ end }}
-                            {{ if ge $level 4 }}{{ $fill = "#39d353" }}{{ end }}
+                            {{ $fill = "var(--lifelog-g1)" }}
+                            {{ if eq $level 2 }}{{ $fill = "var(--lifelog-g2)" }}{{ end }}
+                            {{ if eq $level 3 }}{{ $fill = "var(--lifelog-g3)" }}{{ end }}
+                            {{ if ge $level 4 }}{{ $fill = "var(--lifelog-g4)" }}{{ end }}
                           {{ end }}
                           <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="{{ $fill }}" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"><title>{{ $pop }}</title></rect>
                         {{ else }}
                           {{ $sumW := 0.0 }}
                           {{ range $s := $nSeries }}{{ $col := add 4 $s }}{{ $v := (index ($root.JSON.Array (printf "%s.data.values.%d" $framePath $col)) $i).Float "" }}{{ $sumW = add $sumW $v }}{{ end }}
                           {{ if le $sumW 0.0 }}
-                            <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="#161b22" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"><title>{{ $pop }}</title></rect>
+                            <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="var(--lifelog-empty)" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"><title>{{ $pop }}</title></rect>
                           {{ else }}
                             <g class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
                               <title>{{ $pop }}</title>
@@ -192,7 +192,7 @@ pages:
                                   {{ $w := (index $vals $i).Float "" }}
                                   {{ if gt $w 0.0 }}
                                     {{ $segW := div (mul $w (toFloat $cellSize)) $sumW }}
-                                    {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
+                                    {{ $color := "var(--lifelog-s0)" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "var(--lifelog-s1)" }}{{ else if eq $cm 2 }}{{ $color = "var(--lifelog-s2)" }}{{ else if eq $cm 3 }}{{ $color = "var(--lifelog-s3)" }}{{ else if eq $cm 4 }}{{ $color = "var(--lifelog-s4)" }}{{ else if eq $cm 5 }}{{ $color = "var(--lifelog-s5)" }}{{ else if eq $cm 6 }}{{ $color = "var(--lifelog-s6)" }}{{ else if eq $cm 7 }}{{ $color = "var(--lifelog-s7)" }}{{ end }}
                                     {{ $den := $maxCountF }}{{ if eq $s 0 }}{{ if gt $sMax0 0.0 }}{{ $den = $sMax0 }}{{ end }}{{ else if eq $s 1 }}{{ if gt $sMax1 0.0 }}{{ $den = $sMax1 }}{{ end }}{{ else if eq $s 2 }}{{ if gt $sMax2 0.0 }}{{ $den = $sMax2 }}{{ end }}{{ else if eq $s 3 }}{{ if gt $sMax3 0.0 }}{{ $den = $sMax3 }}{{ end }}{{ end }}{{ $op := div (add (mul $w 3.0) 1.0) (add $den 3.0) }}{{ if lt $op 0.3 }}{{ $op = 0.3 }}{{ end }}{{ if gt $op 1.0 }}{{ $op = 1.0 }}{{ end }}<rect x="{{ printf "%.2f" $cursor }}" y="{{ $y }}" width="{{ printf "%.2f" $segW }}" height="{{ $cellSize }}" fill="{{ $color }}" fill-opacity="{{ printf "%.2f" $op }}"/>
                                     {{ $cursor = add $cursor $segW }}
                                   {{ end }}
@@ -990,13 +990,13 @@ pages:
                 {{ $x := add $labelOffset (mul (sub $wk $firstWeekY) (add $cellSize $cellGap)) }}
                 {{ $y := add $topOffset (mul $wd (add $cellSize $cellGap)) }}
                 {{ if or (eq $nSeries 0) (eq $count 0) }}
-                  {{ $fill := "#161b22" }}
+                  {{ $fill := "var(--lifelog-empty)" }}
                   {{ if gt $count 0 }}
                     {{ $level := div (sub (add (mul $count 4) $maxCount) 1) $maxCount }}
-                    {{ $fill = "#24472a" }}
-                    {{ if eq $level 2 }}{{ $fill = "#2f753a" }}{{ end }}
-                    {{ if eq $level 3 }}{{ $fill = "#32a446" }}{{ end }}
-                    {{ if ge $level 4 }}{{ $fill = "#39d353" }}{{ end }}
+                    {{ $fill = "var(--lifelog-g1)" }}
+                    {{ if eq $level 2 }}{{ $fill = "var(--lifelog-g2)" }}{{ end }}
+                    {{ if eq $level 3 }}{{ $fill = "var(--lifelog-g3)" }}{{ end }}
+                    {{ if ge $level 4 }}{{ $fill = "var(--lifelog-g4)" }}{{ end }}
                   {{ end }}
                   <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="{{ $fill }}" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
                   </rect>
@@ -1004,7 +1004,7 @@ pages:
                   {{ $sumW := 0.0 }}
                   {{ range $s := $nSeries }}{{ $col := add 4 $s }}{{ $v := (index ($root.JSON.Array (printf "%s.data.values.%d" $framePath $col)) $i).Float "" }}{{ $sumW = add $sumW $v }}{{ end }}
                   {{ if le $sumW 0.0 }}
-                    <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="#161b22" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
+                    <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="var(--lifelog-empty)" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
                     </rect>
                   {{ else }}
                     <g class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
@@ -1018,7 +1018,7 @@ pages:
                           {{ $w := (index $vals $i).Float "" }}
                           {{ if gt $w 0.0 }}
                             {{ $segW := div (mul $w (toFloat $cellSize)) $sumW }}
-                            {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
+                            {{ $color := "var(--lifelog-s0)" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "var(--lifelog-s1)" }}{{ else if eq $cm 2 }}{{ $color = "var(--lifelog-s2)" }}{{ else if eq $cm 3 }}{{ $color = "var(--lifelog-s3)" }}{{ else if eq $cm 4 }}{{ $color = "var(--lifelog-s4)" }}{{ else if eq $cm 5 }}{{ $color = "var(--lifelog-s5)" }}{{ else if eq $cm 6 }}{{ $color = "var(--lifelog-s6)" }}{{ else if eq $cm 7 }}{{ $color = "var(--lifelog-s7)" }}{{ end }}
                             {{ $den := $maxCountF }}{{ if eq $s 0 }}{{ if gt $sMax0 0.0 }}{{ $den = $sMax0 }}{{ end }}{{ else if eq $s 1 }}{{ if gt $sMax1 0.0 }}{{ $den = $sMax1 }}{{ end }}{{ else if eq $s 2 }}{{ if gt $sMax2 0.0 }}{{ $den = $sMax2 }}{{ end }}{{ else if eq $s 3 }}{{ if gt $sMax3 0.0 }}{{ $den = $sMax3 }}{{ end }}{{ end }}{{ $op := div (add (mul $w 3.0) 1.0) (add $den 3.0) }}{{ if lt $op 0.3 }}{{ $op = 0.3 }}{{ end }}{{ if gt $op 1.0 }}{{ $op = 1.0 }}{{ end }}<rect x="{{ printf "%.2f" $cursor }}" y="{{ $y }}" width="{{ printf "%.2f" $segW }}" height="{{ $cellSize }}" fill="{{ $color }}" fill-opacity="{{ printf "%.2f" $op }}"/>
                             {{ $cursor = add $cursor $segW }}
                           {{ end }}
@@ -1184,7 +1184,7 @@ pages:
                         {{ if not $pStarted }}{{ $pd = printf "M%.1f,%.1f" $px $py }}{{ $pStarted = true }}{{ $pfx = $px }}{{ else }}{{ $pd = concat $pd (printf " L%.1f,%.1f" $px $py) }}{{ end }}
                       {{ else }}{{ $pStarted = false }}{{ end }}{{ else }}{{ $pStarted = false }}{{ end }}
                     {{ end }}
-                    {{ if ne $pd "" }}<path d="{{ $pd }} L{{ printf "%.1f" $plfx }},{{ printf "%.1f" (add $y $bandH) }} L{{ printf "%.1f" $pfx }},{{ printf "%.1f" (add $y $bandH) }} Z" fill="#34ace4" fill-opacity="0.28" stroke="#34ace4" stroke-width="1.5" stroke-linejoin="round"/>{{ end }}
+                    {{ if ne $pd "" }}<path d="{{ $pd }} L{{ printf "%.1f" $plfx }},{{ printf "%.1f" (add $y $bandH) }} L{{ printf "%.1f" $pfx }},{{ printf "%.1f" (add $y $bandH) }} Z" fill="var(--lifelog-pace)" fill-opacity="0.28" stroke="var(--lifelog-pace)" stroke-width="1.5" stroke-linejoin="round"/>{{ end }}
                     {{ $y = add $y (add $bandH $gap) }}
                   {{ end }}
                   {{ if $hasHR }}
@@ -1205,7 +1205,7 @@ pages:
                         {{ if not $hStarted }}{{ $hd = printf "M%.1f,%.1f" $px $py }}{{ $hStarted = true }}{{ $hfx = $px }}{{ else }}{{ $hd = concat $hd (printf " L%.1f,%.1f" $px $py) }}{{ end }}
                       {{ else }}{{ $hStarted = false }}{{ end }}
                     {{ end }}
-                    {{ if ne $hd "" }}<path d="{{ $hd }} L{{ printf "%.1f" $hlfx }},{{ printf "%.1f" (add $y $bandH) }} L{{ printf "%.1f" $hfx }},{{ printf "%.1f" (add $y $bandH) }} Z" fill="#dd0447" fill-opacity="0.35" stroke="#dd0447" stroke-width="1.5" stroke-linejoin="round"/>{{ end }}
+                    {{ if ne $hd "" }}<path d="{{ $hd }} L{{ printf "%.1f" $hlfx }},{{ printf "%.1f" (add $y $bandH) }} L{{ printf "%.1f" $hfx }},{{ printf "%.1f" (add $y $bandH) }} Z" fill="var(--lifelog-hr)" fill-opacity="0.35" stroke="var(--lifelog-hr)" stroke-width="1.5" stroke-linejoin="round"/>{{ end }}
                     {{ $y = add $y (add $bandH $gap) }}
                   {{ end }}
                   {{ if $hasElev }}
@@ -1226,7 +1226,7 @@ pages:
                         {{ if not $eStarted }}{{ $ed = printf "M%.1f,%.1f" $px $py }}{{ $eStarted = true }}{{ $efx = $px }}{{ else }}{{ $ed = concat $ed (printf " L%.1f,%.1f" $px $py) }}{{ end }}
                       {{ else }}{{ $eStarted = false }}{{ end }}
                     {{ end }}
-                    {{ if ne $ed "" }}<path d="{{ $ed }} L{{ printf "%.1f" $elfx }},{{ printf "%.1f" (add $y $bandH) }} L{{ printf "%.1f" $efx }},{{ printf "%.1f" (add $y $bandH) }} Z" fill="#cccccc" fill-opacity="0.35" stroke="#cccccc" stroke-width="1.5" stroke-linejoin="round"/>{{ end }}
+                    {{ if ne $ed "" }}<path d="{{ $ed }} L{{ printf "%.1f" $elfx }},{{ printf "%.1f" (add $y $bandH) }} L{{ printf "%.1f" $efx }},{{ printf "%.1f" (add $y $bandH) }} Z" fill="var(--lifelog-elev)" fill-opacity="0.35" stroke="var(--lifelog-elev)" stroke-width="1.5" stroke-linejoin="round"/>{{ end }}
                     {{ $y = add $y (add $bandH $gap) }}
                   {{ end }}
                   {{ $axY := sub $H 20 }}
@@ -1311,7 +1311,7 @@ pages:
                   {{ range $s := $nSeries }}
                     {{ $col := add 1 $s }}
                     {{ $valsS := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}
-                    {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
+                    {{ $color := "var(--lifelog-s0)" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "var(--lifelog-s1)" }}{{ else if eq $cm 2 }}{{ $color = "var(--lifelog-s2)" }}{{ else if eq $cm 3 }}{{ $color = "var(--lifelog-s3)" }}{{ else if eq $cm 4 }}{{ $color = "var(--lifelog-s4)" }}{{ else if eq $cm 5 }}{{ $color = "var(--lifelog-s5)" }}{{ else if eq $cm 6 }}{{ $color = "var(--lifelog-s6)" }}{{ else if eq $cm 7 }}{{ $color = "var(--lifelog-s7)" }}{{ end }}
                     {{ $path := "" }}{{ $started := false }}
                     {{ range $i, $vObj := $valsS }}
                       {{ $exists := $vObj.Exists "" }}
@@ -1397,7 +1397,7 @@ pages:
                     {{ $baseY := toFloat (add $padT $plotH) }}
                     <g class="lifelog-stack-hit" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"><title>{{ $pop }}</title>
                     {{ if le $tot 0.0 }}
-                      <rect x="{{ printf "%.1f" $bx }}" y="{{ printf "%.1f" (sub $baseY 1.0) }}" width="{{ printf "%.1f" $barW }}" height="1" fill="#161b22"/>
+                      <rect x="{{ printf "%.1f" $bx }}" y="{{ printf "%.1f" (sub $baseY 1.0) }}" width="{{ printf "%.1f" $barW }}" height="1" fill="var(--lifelog-empty)"/>
                     {{ else }}
                       {{ $cursorY := $baseY }}
                       {{ range $s := $nSeries }}
@@ -1407,7 +1407,7 @@ pages:
                         {{ if gt $w 0.0 }}
                           {{ $segH := div (mul $w (toFloat $plotH)) $maxTotal }}
                           {{ $y := sub $cursorY $segH }}
-                          {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
+                          {{ $color := "var(--lifelog-s0)" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "var(--lifelog-s1)" }}{{ else if eq $cm 2 }}{{ $color = "var(--lifelog-s2)" }}{{ else if eq $cm 3 }}{{ $color = "var(--lifelog-s3)" }}{{ else if eq $cm 4 }}{{ $color = "var(--lifelog-s4)" }}{{ else if eq $cm 5 }}{{ $color = "var(--lifelog-s5)" }}{{ else if eq $cm 6 }}{{ $color = "var(--lifelog-s6)" }}{{ else if eq $cm 7 }}{{ $color = "var(--lifelog-s7)" }}{{ end }}
                           <rect x="{{ printf "%.1f" $bx }}" y="{{ printf "%.1f" $y }}" width="{{ printf "%.1f" $barW }}" height="{{ printf "%.1f" $segH }}" fill="{{ $color }}"/>
                           {{ $cursorY = $y }}
                         {{ end }}

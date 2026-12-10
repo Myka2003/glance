@@ -580,3 +580,53 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
 
 /* 活动详情·Intervals式纵叠带: 单图多带(配速/心率/海拔有则出), 带底填充, 同步悬停 */
 .lifelog-detail-stack { display: block; width: 100%; height: auto; }
+
+/* ── 数据色板（主题适配：深色默认，浅色在 [data-scheme=light] 收饱和、提对比）──
+ * 热力图/折线/堆叠/详情曲线共用这一组变量，模板里只写 var(--lifelog-*)，
+ * 不再写死 hex。浅色下空日格不再是深色砖块，数据色加深一档保证可读对比。 */
+:root {
+  --lifelog-empty: #161b22;
+  --lifelog-g1: #24472a;
+  --lifelog-g2: #2f753a;
+  --lifelog-g3: #32a446;
+  --lifelog-g4: #39d353;
+  --lifelog-s0: #3fb950;
+  --lifelog-s1: #58a6ff;
+  --lifelog-s2: #d29922;
+  --lifelog-s3: #f778ba;
+  --lifelog-s4: #a371f7;
+  --lifelog-s5: #39c5cf;
+  --lifelog-s6: #ff7b72;
+  --lifelog-s7: #79c0ff;
+  --lifelog-hr: #ff7b72;
+  --lifelog-pace: #79c0ff;
+  --lifelog-elev: #f778ba;
+}
+:root[data-scheme="light"] {
+  --lifelog-empty: #e3e6ea;
+  --lifelog-g1: #b7e3c0;
+  --lifelog-g2: #7cc98c;
+  --lifelog-g3: #4caf68;
+  --lifelog-g4: #2e9e4f;
+  --lifelog-s0: #1a7f37;
+  --lifelog-s1: #0969da;
+  --lifelog-s2: #9a6700;
+  --lifelog-s3: #d6336c;
+  --lifelog-s4: #8250df;
+  --lifelog-s5: #1b7c8c;
+  --lifelog-s6: #d1242f;
+  --lifelog-s7: #0550ae;
+  --lifelog-hr: #cf222e;
+  --lifelog-pace: #0550ae;
+  --lifelog-elev: #bf3989;
+}
+/* 列表堆叠：浅色下阴影减淡、白环改语义边框（白环在白底上消失，深色下保留白环） */
+:root[data-scheme="light"] .lifelog-list-covers a {
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.08), 0 1px 10px rgba(0, 0, 0, 0.12);
+}
+:root[data-scheme="light"] .lifelog-list-covers a:nth-child(n+2) {
+  box-shadow: 2px 0 7px rgba(0, 0, 0, 0.18), 0 1px 5px rgba(0, 0, 0, 0.08), 0 1px 10px rgba(0, 0, 0, 0.12);
+}
+:root[data-scheme="light"] .lifelog-list-covers a::after {
+  box-shadow: inset 0 0 0 1px var(--color-widget-content-border);
+}

@@ -1155,6 +1155,7 @@ pages:
                 {{ $hrMin := 1e9 }}{{ $hrMax := -1e9 }}{{ $hrN := 0 }}{{ range $hrs }}{{ $raw := .String "" }}{{ if ne $raw "" }}{{ $v := .Float "" }}{{ if lt $v $hrMin }}{{ $hrMin = $v }}{{ end }}{{ if gt $v $hrMax }}{{ $hrMax = $v }}{{ end }}{{ $hrN = add $hrN 1 }}{{ end }}{{ end }}
                 {{ $eMin := 1e9 }}{{ $eMax := -1e9 }}{{ $eN := 0 }}{{ range $elevs }}{{ $raw := .String "" }}{{ if ne $raw "" }}{{ $v := .Float "" }}{{ if lt $v $eMin }}{{ $eMin = $v }}{{ end }}{{ if gt $v $eMax }}{{ $eMax = $v }}{{ end }}{{ $eN = add $eN 1 }}{{ end }}{{ end }}
                 {{ $dMax := 0.0 }}{{ range $dists }}{{ $v := .Float "" }}{{ if gt $v $dMax }}{{ $dMax = $v }}{{ end }}{{ end }}
+                {{ $pSum := 0.0 }}{{ range $paces }}{{ $raw := .String "" }}{{ if ne $raw "" }}{{ $v := .Float "" }}{{ if gt $v 0.0 }}{{ $pSum = add $pSum $v }}{{ end }}{{ end }}{{ end }}{{ $pAvg := 0.0 }}{{ if gt $pN 0 }}{{ $pAvg = div $pSum (toFloat $pN) }}{{ end }}{{ if gt $pAvg 0.0 }}{{ $lo := mul $pAvg 0.72 }}{{ if lt $pMin $lo }}{{ $pMin = $lo }}{{ end }}{{ $hi := mul $pAvg 1.45 }}{{ if gt $pMax $hi }}{{ $pMax = $hi }}{{ end }}{{ end }}
                 {{ $hasPace := ge $pN 2 }}{{ $hasHR := ge $hrN 2 }}{{ $hasElev := ge $eN 2 }}
                 {{ $H := 52 }}{{ if $hasPace }}{{ $H = add $H 78 }}{{ end }}{{ if $hasHR }}{{ $H = add $H 78 }}{{ end }}{{ if $hasElev }}{{ $H = add $H 78 }}{{ end }}
                 {{ $nKm := toInt $dMax }}{{ if gt $nKm 0 }}
@@ -1189,7 +1190,7 @@ pages:
                     {{ if ge $tvv $tEnd }}
                       {{ $tx := add $x0 (div (mul $tEnd $plotW) $tMax) }}
                       <line x1="{{ printf "%.1f" $tx }}" x2="{{ printf "%.1f" $tx }}" y1="8" y2="{{ printf "%.1f" (sub $H 44.0) }}" stroke="var(--color-widget-content-border)" stroke-opacity="0.3" stroke-width="1"/>
-                      <text x="{{ printf "%.1f" $tx }}" y="{{ sub $H 22 }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle">{{ printf "%d:%02d" (toInt (div $tEnd 60.0)) (toInt (mod (toInt $tEnd) 60)) }}</text>
+                      <text x="{{ printf "%.1f" $tx }}" y="{{ sub $H 22 }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle">{{ printf "%d:%02d" (div (mul $tk 15) 60) (mod (mul $tk 15) 60) }}</text>
                       {{ $tk = add $tk 1 }}{{ $tEnd = mul $segW (toFloat $tk) }}
                     {{ end }}
                   {{ end }}
@@ -1200,17 +1201,17 @@ pages:
                     <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.2f" $pMin }}</text>
                     <text x="40" y="{{ printf "%.1f" (add (add $y $bandH) 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.2f" $pMax }}</text>
                     <text x="10" y="{{ printf "%.1f" (add $y 32.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle" transform="rotate(-90 10 {{ printf "%.1f" (add $y 32.0) }})">配速</text>
-                    {{ $pd := "" }}{{ $pStarted := false }}{{ $pfx := 0.0 }} {{ $plfx := 0.0 }}
+                    {{ $pd := "" }}{{ $pdAll := "" }}{{ $pStarted := false }}{{ $pfx := 0.0 }} {{ $plfx := 0.0 }}
                     {{ range $i, $vObj := $paces }}
                       {{ $tt := (index $ts $i).Float "" }}
                       {{ $px := add $x0 (div (mul $tt $plotW) $tMax) }}
                       {{ $raw := $vObj.String "" }}
                       {{ if ne $raw "" }}{{ $v := $vObj.Float "" }}{{ if gt $v 0.0 }}
-                        {{ $py := add $y (div (mul (sub $pMax $v) $bandH) $pSpan) }} {{ $plfx = $px }}
+                        {{ $py := add $y (div (mul (sub $pMax $v) $bandH) $pSpan) }}{{ if lt $py $y }}{{ $py = $y }}{{ end }}{{ $pBot := add $y $bandH }}{{ if gt $py $pBot }}{{ $py = $pBot }}{{ end }} {{ $plfx = $px }}
                         {{ if not $pStarted }}{{ $pd = printf "M%.1f,%.1f" $px $py }}{{ $pStarted = true }}{{ $pfx = $px }}{{ else }}{{ $pd = concat $pd (printf " L%.1f,%.1f" $px $py) }}{{ end }}
-                      {{ else }}{{ $pStarted = false }}{{ end }}{{ else }}{{ $pStarted = false }}{{ end }}
+                      {{ else }}{{ if $pStarted }}{{ $pdAll = concat $pdAll (printf "%s L%.1f,%.1f L%.1f,%.1f Z " $pd $plfx (add $y $bandH) $pfx (add $y $bandH)) }}{{ $pStarted = false }}{{ end }}{{ end }}{{ else }}{{ if $pStarted }}{{ $pdAll = concat $pdAll (printf "%s L%.1f,%.1f L%.1f,%.1f Z " $pd $plfx (add $y $bandH) $pfx (add $y $bandH)) }}{{ $pStarted = false }}{{ end }}{{ end }}
                     {{ end }}
-                    {{ if ne $pd "" }}<path d="{{ $pd }} L{{ printf "%.1f" $plfx }},{{ printf "%.1f" (add $y $bandH) }} L{{ printf "%.1f" $pfx }},{{ printf "%.1f" (add $y $bandH) }} Z" fill="var(--lifelog-pace)" fill-opacity="0.28" stroke="var(--lifelog-pace)" stroke-width="1.5" stroke-linejoin="round"/>{{ end }}
+                    {{ if $pStarted }}{{ $pdAll = concat $pdAll (printf "%s L%.1f,%.1f L%.1f,%.1f Z " $pd $plfx (add $y $bandH) $pfx (add $y $bandH)) }}{{ end }}{{ if ne $pdAll "" }}<path d="{{ $pdAll }}" fill="var(--lifelog-pace)" fill-opacity="0.28" stroke="var(--lifelog-pace)" stroke-width="1.5" stroke-linejoin="round"/>{{ end }}
                     {{ $y = add $y (add $bandH $gap) }}
                   {{ end }}
                   {{ if $hasHR }}

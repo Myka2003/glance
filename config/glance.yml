@@ -72,6 +72,143 @@ pages:
 
   - name: 文娱
     width: wide
+    head-widgets:
+      - type: custom-api
+        title: 文娱热力
+        title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
+        url: https://lifelog-grafana.vercel.app/api/ds/query
+        method: POST
+        cache: 15m
+        headers:
+          Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+          Content-Type: application/json
+        body-type: json
+        body:
+          queries:
+            - refId: heatDays
+              datasource:
+                uid: neon-lifelog
+                type: postgres
+              rawQuery: true
+              format: table
+              rawSql: "WITH win AS (SELECT (date_trunc('week', date_trunc('year', (SELECT min(local_date) FROM media.consume WHERE deleted_at IS NULL)))::date) AS start_d, ((date_trunc('week', date_trunc('year', CURRENT_DATE) + INTERVAL '1 year' - INTERVAL '1 day') + INTERVAL '6 days')::date) AS end_d), days AS (SELECT (w.start_d + g) AS d FROM win w, generate_series(0, 3000) g WHERE (w.start_d + g) <= w.end_d), agg AS (SELECT c.local_date AS d, c.medium, count(*) AS n, string_agg(e.title, chr(10) ORDER BY c.consumed_at) AS titles FROM media.consume c JOIN core.entity e ON e.id = c.subject_id WHERE c.deleted_at IS NULL AND c.local_date >= (SELECT start_d FROM win) GROUP BY c.local_date, c.medium) SELECT days.d::text AS d, floor(((days.d - (SELECT start_d FROM win))::int) / 7) AS w, (extract(isodow from days.d)::int - 1) AS wd, coalesce(sum(a.n), 0) AS n, coalesce(sum(a.n) FILTER (WHERE a.medium='film'),0) AS s0, coalesce(sum(a.n) FILTER (WHERE a.medium='music'),0) AS s1, coalesce(sum(a.n) FILTER (WHERE a.medium='game'),0) AS s2, coalesce(sum(a.n) FILTER (WHERE a.medium='book'),0) AS s3, coalesce(string_agg(CASE a.medium WHEN 'film' THEN '🎬 ' || a.titles WHEN 'music' THEN '🎵 ' || a.titles WHEN 'game' THEN '🎮 ' || a.titles WHEN 'book' THEN '📚 ' || a.titles END, chr(10)), '') AS lb FROM days LEFT JOIN agg a ON a.d = days.d GROUP BY days.d ORDER BY days.d;"
+            - refId: mediaYears
+              datasource:
+                uid: neon-lifelog
+                type: postgres
+              rawQuery: true
+              format: table
+              rawSql: "SELECT DISTINCT to_char(local_date,'YYYY') AS y FROM media.consume WHERE deleted_at IS NULL ORDER BY y DESC;"
+        options:
+          refId: heatDays
+        template: |
+          {{ $refId := .Options.StringOr "refId" "heatDays" }}
+          {{ $root := . }}
+          {{ $framePath := printf "results.%s.frames.0" $refId }}
+          {{ $values := .JSON.Array (printf "%s.data.values" $framePath) }}
+          {{ $dates := .JSON.Array (printf "%s.data.values.0" $framePath) }}
+          {{ $weeksArr := .JSON.Array (printf "%s.data.values.1" $framePath) }}
+          {{ $weekdays := .JSON.Array (printf "%s.data.values.2" $framePath) }}
+          {{ $counts := .JSON.Array (printf "%s.data.values.3" $framePath) }}
+          {{ $nCols := len $values }}
+          {{ $labels := .JSON.Array (printf "%s.data.values.%d" $framePath (sub $nCols 1)) }}
+          {{ $nSeries := 0 }}{{ if gt $nCols 5 }}{{ $nSeries = sub $nCols 5 }}{{ end }}
+          {{ $years := .JSON.Array "results.mediaYears.frames.0.data.values.0" }}
+          {{ $cellSize := 12 }}{{ $cellGap := 2 }}{{ $labelOffset := 30 }}{{ $topOffset := 20 }}{{ $fontSize := 9 }}
+          {{ $maxCount := 0 }}
+          {{ range $counts }}{{ if gt (.Int "") $maxCount }}{{ $maxCount = .Int "" }}{{ end }}{{ end }}
+          {{ $maxCountF := toFloat $maxCount }}
+          {{ $sMax0 := 0.0 }}{{ $sMax1 := 0.0 }}{{ $sMax2 := 0.0 }}{{ $sMax3 := 0.0 }}{{ range $s := $nSeries }}{{ $col := add 4 $s }}{{ $valsS := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}{{ $mS := 0.0 }}{{ range $valsS }}{{ if gt (.Float "") $mS }}{{ $mS = .Float "" }}{{ end }}{{ end }}{{ if eq $s 0 }}{{ $sMax0 = $mS }}{{ else if eq $s 1 }}{{ $sMax1 = $mS }}{{ else if eq $s 2 }}{{ $sMax2 = $mS }}{{ else if eq $s 3 }}{{ $sMax3 = $mS }}{{ end }}{{ end }}
+          <div class="lifelog-years">
+            {{ range $yi, $yObj := $years }}{{ $yStr := $yObj.String "" }}<input type="radio" name="lifelog-media-year" id="mh-{{ $yStr }}"{{ if eq $yi 0 }} checked{{ end }}><label class="lifelog-year-btn" for="mh-{{ $yStr }}">{{ $yStr }}年</label>{{ end }}
+            {{ range $yi, $yObj := $years }}
+              {{ $yStr := $yObj.String "" }}
+              {{ $firstWeekY := -1 }}
+              {{ range $i, $d := $dates }}
+                {{ $date := $d.String "" }}
+                {{ $dy := $date | parseTime "DateOnly" | formatTime "2006" }}
+                {{ if eq $dy $yStr }}
+                  {{ if lt $firstWeekY 0 }}{{ $firstWeekY = (index $weeksArr $i).Int "" }}{{ end }}
+                {{ end }}
+              {{ end }}
+              {{ $lastWeekY := add $firstWeekY 52 }}
+              {{ $displayWeeksY := 53 }}
+              {{ $viewBoxRightY := add (mul $displayWeeksY (add $cellSize $cellGap)) (add $labelOffset 3) }}
+              <div class="lifelog-year-panel panel-{{ $yStr }}">
+                <div class="lifelog-heat-scroll">
+                <div class="lifelog-heat-wrap">
+                  <svg class="lifelog-heat-svg" viewBox="0 0 {{ $viewBoxRightY }} 120" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
+                    {{ range $i, $d := $dates }}
+                      {{ $date := $d.String "" }}
+                      {{ $wkAll := (index $weeksArr $i).Int "" }}
+                      {{ if and (ge $wkAll $firstWeekY) (le $wkAll $lastWeekY) }}
+                        {{ $day := $date | parseTime "DateOnly" | formatTime "02" }}
+                        {{ $mNum := $date | parseTime "DateOnly" | formatTime "01" }}
+                        {{ $wk := (index $weeksArr $i).Int "" }}
+                        {{ $mx := add $labelOffset (mul (sub $wk $firstWeekY) (add $cellSize $cellGap)) }}
+                        {{ if eq $day "01" }}<text x="{{ $mx }}" y="{{ sub $topOffset 5 }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">{{ if eq $mNum "01" }}1月{{ else if eq $mNum "02" }}2月{{ else if eq $mNum "03" }}3月{{ else if eq $mNum "04" }}4月{{ else if eq $mNum "05" }}5月{{ else if eq $mNum "06" }}6月{{ else if eq $mNum "07" }}7月{{ else if eq $mNum "08" }}8月{{ else if eq $mNum "09" }}9月{{ else if eq $mNum "10" }}10月{{ else if eq $mNum "11" }}11月{{ else }}12月{{ end }}</text>{{ end }}
+                      {{ end }}
+                    {{ end }}
+                    <text x="{{ sub $labelOffset 4 }}" text-anchor="end" y="{{ add $topOffset (add (mul 1 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">一</text>
+                    <text x="{{ sub $labelOffset 4 }}" text-anchor="end" y="{{ add $topOffset (add (mul 3 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">三</text>
+                    <text x="{{ sub $labelOffset 4 }}" text-anchor="end" y="{{ add $topOffset (add (mul 5 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">五</text>
+                    {{ range $i, $d := $dates }}
+                      {{ $date := $d.String "" }}
+                      {{ $wkAll := (index $weeksArr $i).Int "" }}
+                      {{ if and (ge $wkAll $firstWeekY) (le $wkAll $lastWeekY) }}
+                        {{ $wk := (index $weeksArr $i).Int "" }}
+                        {{ $wd := (index $weekdays $i).Int "" }}
+                        {{ $count := (index $counts $i).Int "" }}
+                        {{ $lb := (index $labels $i).String "" }}
+                        {{ $pop := "" }}
+                        {{ if gt $count 0 }}{{ $pop = printf "%s · %d\n" $date $count }}{{ if ne $lb "" }}{{ $pop = concat $pop $lb }}{{ end }}{{ else }}{{ $pop = printf "%s · 0" $date }}{{ end }}
+                        {{ $x := add $labelOffset (mul (sub $wk $firstWeekY) (add $cellSize $cellGap)) }}
+                        {{ $y := add $topOffset (mul $wd (add $cellSize $cellGap)) }}
+                        {{ if or (eq $nSeries 0) (eq $count 0) }}
+                          {{ $fill := "#161b22" }}
+                          {{ if gt $count 0 }}
+                            {{ $level := div (sub (add (mul $count 4) $maxCount) 1) $maxCount }}
+                            {{ $fill = "#24472a" }}
+                            {{ if eq $level 2 }}{{ $fill = "#2f753a" }}{{ end }}
+                            {{ if eq $level 3 }}{{ $fill = "#32a446" }}{{ end }}
+                            {{ if ge $level 4 }}{{ $fill = "#39d353" }}{{ end }}
+                          {{ end }}
+                          <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="{{ $fill }}" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"><title>{{ $pop }}</title></rect>
+                        {{ else }}
+                          {{ $sumW := 0.0 }}
+                          {{ range $s := $nSeries }}{{ $col := add 4 $s }}{{ $v := (index ($root.JSON.Array (printf "%s.data.values.%d" $framePath $col)) $i).Float "" }}{{ $sumW = add $sumW $v }}{{ end }}
+                          {{ if le $sumW 0.0 }}
+                            <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="#161b22" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"><title>{{ $pop }}</title></rect>
+                          {{ else }}
+                            <g class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
+                              <title>{{ $pop }}</title>
+                              {{ $clipId := printf "heatclip-%s" $date }}
+                              <clipPath id="{{ $clipId }}"><rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" rx="2" ry="2"/></clipPath>
+                              <g clip-path="url(#{{ $clipId }})">
+                                {{ $cursor := toFloat $x }}
+                                {{ range $s := $nSeries }}
+                                  {{ $col := add 4 $s }}
+                                  {{ $vals := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}
+                                  {{ $w := (index $vals $i).Float "" }}
+                                  {{ if gt $w 0.0 }}
+                                    {{ $segW := div (mul $w (toFloat $cellSize)) $sumW }}
+                                    {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
+                                    {{ $den := $maxCountF }}{{ if eq $s 0 }}{{ if gt $sMax0 0.0 }}{{ $den = $sMax0 }}{{ end }}{{ else if eq $s 1 }}{{ if gt $sMax1 0.0 }}{{ $den = $sMax1 }}{{ end }}{{ else if eq $s 2 }}{{ if gt $sMax2 0.0 }}{{ $den = $sMax2 }}{{ end }}{{ else if eq $s 3 }}{{ if gt $sMax3 0.0 }}{{ $den = $sMax3 }}{{ end }}{{ end }}{{ $op := div (add (mul $w 3.0) 1.0) (add $den 3.0) }}{{ if lt $op 0.3 }}{{ $op = 0.3 }}{{ end }}{{ if gt $op 1.0 }}{{ $op = 1.0 }}{{ end }}<rect x="{{ printf "%.2f" $cursor }}" y="{{ $y }}" width="{{ printf "%.2f" $segW }}" height="{{ $cellSize }}" fill="{{ $color }}" fill-opacity="{{ printf "%.2f" $op }}"/>
+                                    {{ $cursor = add $cursor $segW }}
+                                  {{ end }}
+                                {{ end }}
+                              </g>
+                            </g>
+                          {{ end }}
+                        {{ end }}
+                      {{ end }}
+                    {{ end }}
+                  </svg>
+                </div>
+                </div><!-- /lifelog-heat-scroll -->
+              </div>
+            {{ end }}
+          </div>
     columns:
       - size: small
         widgets:
@@ -79,6 +216,7 @@ pages:
             title: 影视列表
             title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
             url: https://lifelog-grafana.vercel.app/api/ds/query
+            frameless: true
             method: POST
             cache: 15m
             headers:
@@ -93,7 +231,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT r.doulist_title AS lt, (array_agg(w.cover_url ORDER BY r.rank))[1] AS c0, (array_agg(w.cover_url ORDER BY r.rank))[2] AS c1, (array_agg(w.cover_url ORDER BY r.rank))[3] AS c2, (array_agg(w.cover_url ORDER BY r.rank))[4] AS c3, (array_agg(w.cover_url ORDER BY r.rank))[5] AS c4, (array_agg(w.cover_url ORDER BY r.rank))[6] AS c5, (array_agg(w.cover_url ORDER BY r.rank))[7] AS c6, (array_agg(w.cover_url ORDER BY r.rank))[8] AS c7, (array_agg(w.cover_url ORDER BY r.rank))[9] AS c8, (array_agg(w.cover_url ORDER BY r.rank))[10] AS c9, count(DISTINCT r.entity_id) AS ln, '' AS la, 'https://movie.douban.com/doulist/' || r.doulist_id || '/' AS lu FROM core.ranking r LEFT JOIN serving.work_cover w ON w.entity_id = r.entity_id WHERE r.medium = 'film' GROUP BY r.doulist_id, r.doulist_title ORDER BY min(r.rank);"
+                  rawSql: "SELECT r.doulist_title AS lt, (array_agg(w.cover_url ORDER BY r.rank))[1] AS c0, (array_agg(w.cover_url ORDER BY r.rank))[2] AS c1, (array_agg(w.cover_url ORDER BY r.rank))[3] AS c2, (array_agg(w.cover_url ORDER BY r.rank))[4] AS c3, (array_agg(w.cover_url ORDER BY r.rank))[5] AS c4, count(DISTINCT r.entity_id) AS ln, '' AS la, 'https://movie.douban.com/doulist/' || r.doulist_id || '/' AS lu FROM core.ranking r LEFT JOIN serving.work_cover w ON w.entity_id = r.entity_id WHERE r.medium = 'film' GROUP BY r.doulist_id, r.doulist_title ORDER BY min(r.rank);"
             template: |
               {{ $titles := .JSON.Array "results.filmLists.frames.0.data.values.0" }}
               {{ $c0s := .JSON.Array "results.filmLists.frames.0.data.values.1" }}
@@ -101,14 +239,9 @@ pages:
               {{ $c2s := .JSON.Array "results.filmLists.frames.0.data.values.3" }}
               {{ $c3s := .JSON.Array "results.filmLists.frames.0.data.values.4" }}
               {{ $c4s := .JSON.Array "results.filmLists.frames.0.data.values.5" }}
-              {{ $c5s := .JSON.Array "results.filmLists.frames.0.data.values.6" }}
-              {{ $c6s := .JSON.Array "results.filmLists.frames.0.data.values.7" }}
-              {{ $c7s := .JSON.Array "results.filmLists.frames.0.data.values.8" }}
-              {{ $c8s := .JSON.Array "results.filmLists.frames.0.data.values.9" }}
-              {{ $c9s := .JSON.Array "results.filmLists.frames.0.data.values.10" }}
-              {{ $counts := .JSON.Array "results.filmLists.frames.0.data.values.11" }}
-              {{ $authors := .JSON.Array "results.filmLists.frames.0.data.values.12" }}
-              {{ $urls := .JSON.Array "results.filmLists.frames.0.data.values.13" }}
+              {{ $counts := .JSON.Array "results.filmLists.frames.0.data.values.6" }}
+              {{ $authors := .JSON.Array "results.filmLists.frames.0.data.values.7" }}
+              {{ $urls := .JSON.Array "results.filmLists.frames.0.data.values.8" }}
               <ul class="lifelog-list-strip">
                 {{ range $i, $title := $titles }}
                   {{ $n := (index $counts $i).Int "" }}
@@ -121,11 +254,6 @@ pages:
                       {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c5 := (index $c5s $i).String "" }}{{ if ne $c5 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c5 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c6 := (index $c6s $i).String "" }}{{ if ne $c6 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c6 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c7 := (index $c7s $i).String "" }}{{ if ne $c7 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c7 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c8 := (index $c8s $i).String "" }}{{ if ne $c8 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c8 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c9 := (index $c9s $i).String "" }}{{ if ne $c9 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c9 }}" alt="" loading="lazy"></a>{{ end }}
                     </div>
                     <div class="lifelog-list-meta">
                       <a class="lifelog-list-title size-h4 color-highlight text-truncate" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
@@ -139,6 +267,7 @@ pages:
             title: 音乐列表
             title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
             url: https://lifelog-grafana.vercel.app/api/ds/query
+            frameless: true
             method: POST
             cache: 15m
             headers:
@@ -153,7 +282,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT r.doulist_title AS lt, (array_agg(w.cover_url ORDER BY r.rank))[1] AS c0, (array_agg(w.cover_url ORDER BY r.rank))[2] AS c1, (array_agg(w.cover_url ORDER BY r.rank))[3] AS c2, (array_agg(w.cover_url ORDER BY r.rank))[4] AS c3, (array_agg(w.cover_url ORDER BY r.rank))[5] AS c4, (array_agg(w.cover_url ORDER BY r.rank))[6] AS c5, (array_agg(w.cover_url ORDER BY r.rank))[7] AS c6, (array_agg(w.cover_url ORDER BY r.rank))[8] AS c7, (array_agg(w.cover_url ORDER BY r.rank))[9] AS c8, (array_agg(w.cover_url ORDER BY r.rank))[10] AS c9, count(DISTINCT r.entity_id) AS ln, '' AS la, 'https://movie.douban.com/doulist/' || r.doulist_id || '/' AS lu FROM core.ranking r LEFT JOIN serving.work_cover w ON w.entity_id = r.entity_id WHERE r.medium = 'music' GROUP BY r.doulist_id, r.doulist_title ORDER BY min(r.rank);"
+                  rawSql: "SELECT r.doulist_title AS lt, (array_agg(w.cover_url ORDER BY r.rank))[1] AS c0, (array_agg(w.cover_url ORDER BY r.rank))[2] AS c1, (array_agg(w.cover_url ORDER BY r.rank))[3] AS c2, (array_agg(w.cover_url ORDER BY r.rank))[4] AS c3, (array_agg(w.cover_url ORDER BY r.rank))[5] AS c4, count(DISTINCT r.entity_id) AS ln, '' AS la, 'https://movie.douban.com/doulist/' || r.doulist_id || '/' AS lu FROM core.ranking r LEFT JOIN serving.work_cover w ON w.entity_id = r.entity_id WHERE r.medium = 'music' GROUP BY r.doulist_id, r.doulist_title ORDER BY min(r.rank);"
             template: |
               {{ $titles := .JSON.Array "results.musicLists.frames.0.data.values.0" }}
               {{ $c0s := .JSON.Array "results.musicLists.frames.0.data.values.1" }}
@@ -161,14 +290,9 @@ pages:
               {{ $c2s := .JSON.Array "results.musicLists.frames.0.data.values.3" }}
               {{ $c3s := .JSON.Array "results.musicLists.frames.0.data.values.4" }}
               {{ $c4s := .JSON.Array "results.musicLists.frames.0.data.values.5" }}
-              {{ $c5s := .JSON.Array "results.musicLists.frames.0.data.values.6" }}
-              {{ $c6s := .JSON.Array "results.musicLists.frames.0.data.values.7" }}
-              {{ $c7s := .JSON.Array "results.musicLists.frames.0.data.values.8" }}
-              {{ $c8s := .JSON.Array "results.musicLists.frames.0.data.values.9" }}
-              {{ $c9s := .JSON.Array "results.musicLists.frames.0.data.values.10" }}
-              {{ $counts := .JSON.Array "results.musicLists.frames.0.data.values.11" }}
-              {{ $authors := .JSON.Array "results.musicLists.frames.0.data.values.12" }}
-              {{ $urls := .JSON.Array "results.musicLists.frames.0.data.values.13" }}
+              {{ $counts := .JSON.Array "results.musicLists.frames.0.data.values.6" }}
+              {{ $authors := .JSON.Array "results.musicLists.frames.0.data.values.7" }}
+              {{ $urls := .JSON.Array "results.musicLists.frames.0.data.values.8" }}
               <ul class="lifelog-list-strip">
                 {{ range $i, $title := $titles }}
                   {{ $n := (index $counts $i).Int "" }}
@@ -181,11 +305,6 @@ pages:
                       {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c5 := (index $c5s $i).String "" }}{{ if ne $c5 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c5 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c6 := (index $c6s $i).String "" }}{{ if ne $c6 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c6 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c7 := (index $c7s $i).String "" }}{{ if ne $c7 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c7 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c8 := (index $c8s $i).String "" }}{{ if ne $c8 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c8 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c9 := (index $c9s $i).String "" }}{{ if ne $c9 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c9 }}" alt="" loading="lazy"></a>{{ end }}
                     </div>
                     <div class="lifelog-list-meta">
                       <a class="lifelog-list-title size-h4 color-highlight text-truncate" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
@@ -199,6 +318,7 @@ pages:
             title: 游戏列表
             title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
             url: https://lifelog-grafana.vercel.app/api/ds/query
+            frameless: true
             method: POST
             cache: 15m
             headers:
@@ -213,7 +333,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT r.doulist_title AS lt, (array_agg(w.cover_url ORDER BY r.rank))[1] AS c0, (array_agg(w.cover_url ORDER BY r.rank))[2] AS c1, (array_agg(w.cover_url ORDER BY r.rank))[3] AS c2, (array_agg(w.cover_url ORDER BY r.rank))[4] AS c3, (array_agg(w.cover_url ORDER BY r.rank))[5] AS c4, (array_agg(w.cover_url ORDER BY r.rank))[6] AS c5, (array_agg(w.cover_url ORDER BY r.rank))[7] AS c6, (array_agg(w.cover_url ORDER BY r.rank))[8] AS c7, (array_agg(w.cover_url ORDER BY r.rank))[9] AS c8, (array_agg(w.cover_url ORDER BY r.rank))[10] AS c9, count(DISTINCT r.entity_id) AS ln, '' AS la, 'https://movie.douban.com/doulist/' || r.doulist_id || '/' AS lu FROM core.ranking r LEFT JOIN serving.work_cover w ON w.entity_id = r.entity_id WHERE r.medium = 'game' GROUP BY r.doulist_id, r.doulist_title ORDER BY min(r.rank);"
+                  rawSql: "SELECT r.doulist_title AS lt, (array_agg(w.cover_url ORDER BY r.rank))[1] AS c0, (array_agg(w.cover_url ORDER BY r.rank))[2] AS c1, (array_agg(w.cover_url ORDER BY r.rank))[3] AS c2, (array_agg(w.cover_url ORDER BY r.rank))[4] AS c3, (array_agg(w.cover_url ORDER BY r.rank))[5] AS c4, count(DISTINCT r.entity_id) AS ln, '' AS la, 'https://movie.douban.com/doulist/' || r.doulist_id || '/' AS lu FROM core.ranking r LEFT JOIN serving.work_cover w ON w.entity_id = r.entity_id WHERE r.medium = 'game' GROUP BY r.doulist_id, r.doulist_title ORDER BY min(r.rank);"
             template: |
               {{ $titles := .JSON.Array "results.gameLists.frames.0.data.values.0" }}
               {{ $c0s := .JSON.Array "results.gameLists.frames.0.data.values.1" }}
@@ -221,14 +341,9 @@ pages:
               {{ $c2s := .JSON.Array "results.gameLists.frames.0.data.values.3" }}
               {{ $c3s := .JSON.Array "results.gameLists.frames.0.data.values.4" }}
               {{ $c4s := .JSON.Array "results.gameLists.frames.0.data.values.5" }}
-              {{ $c5s := .JSON.Array "results.gameLists.frames.0.data.values.6" }}
-              {{ $c6s := .JSON.Array "results.gameLists.frames.0.data.values.7" }}
-              {{ $c7s := .JSON.Array "results.gameLists.frames.0.data.values.8" }}
-              {{ $c8s := .JSON.Array "results.gameLists.frames.0.data.values.9" }}
-              {{ $c9s := .JSON.Array "results.gameLists.frames.0.data.values.10" }}
-              {{ $counts := .JSON.Array "results.gameLists.frames.0.data.values.11" }}
-              {{ $authors := .JSON.Array "results.gameLists.frames.0.data.values.12" }}
-              {{ $urls := .JSON.Array "results.gameLists.frames.0.data.values.13" }}
+              {{ $counts := .JSON.Array "results.gameLists.frames.0.data.values.6" }}
+              {{ $authors := .JSON.Array "results.gameLists.frames.0.data.values.7" }}
+              {{ $urls := .JSON.Array "results.gameLists.frames.0.data.values.8" }}
               <ul class="lifelog-list-strip">
                 {{ range $i, $title := $titles }}
                   {{ $n := (index $counts $i).Int "" }}
@@ -241,11 +356,6 @@ pages:
                       {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c5 := (index $c5s $i).String "" }}{{ if ne $c5 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c5 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c6 := (index $c6s $i).String "" }}{{ if ne $c6 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c6 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c7 := (index $c7s $i).String "" }}{{ if ne $c7 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c7 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c8 := (index $c8s $i).String "" }}{{ if ne $c8 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c8 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c9 := (index $c9s $i).String "" }}{{ if ne $c9 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c9 }}" alt="" loading="lazy"></a>{{ end }}
                     </div>
                     <div class="lifelog-list-meta">
                       <a class="lifelog-list-title size-h4 color-highlight text-truncate" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
@@ -259,6 +369,7 @@ pages:
             title: 读书列表
             title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
             url: https://lifelog-grafana.vercel.app/api/ds/query
+            frameless: true
             method: POST
             cache: 15m
             headers:
@@ -273,7 +384,7 @@ pages:
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT r.doulist_title AS lt, (array_agg(w.cover_url ORDER BY r.rank))[1] AS c0, (array_agg(w.cover_url ORDER BY r.rank))[2] AS c1, (array_agg(w.cover_url ORDER BY r.rank))[3] AS c2, (array_agg(w.cover_url ORDER BY r.rank))[4] AS c3, (array_agg(w.cover_url ORDER BY r.rank))[5] AS c4, (array_agg(w.cover_url ORDER BY r.rank))[6] AS c5, (array_agg(w.cover_url ORDER BY r.rank))[7] AS c6, (array_agg(w.cover_url ORDER BY r.rank))[8] AS c7, (array_agg(w.cover_url ORDER BY r.rank))[9] AS c8, (array_agg(w.cover_url ORDER BY r.rank))[10] AS c9, count(DISTINCT r.entity_id) AS ln, '' AS la, 'https://movie.douban.com/doulist/' || r.doulist_id || '/' AS lu FROM core.ranking r LEFT JOIN serving.work_cover w ON w.entity_id = r.entity_id WHERE r.medium = 'book' GROUP BY r.doulist_id, r.doulist_title ORDER BY min(r.rank);"
+                  rawSql: "SELECT r.doulist_title AS lt, (array_agg(w.cover_url ORDER BY r.rank))[1] AS c0, (array_agg(w.cover_url ORDER BY r.rank))[2] AS c1, (array_agg(w.cover_url ORDER BY r.rank))[3] AS c2, (array_agg(w.cover_url ORDER BY r.rank))[4] AS c3, (array_agg(w.cover_url ORDER BY r.rank))[5] AS c4, count(DISTINCT r.entity_id) AS ln, '' AS la, 'https://movie.douban.com/doulist/' || r.doulist_id || '/' AS lu FROM core.ranking r LEFT JOIN serving.work_cover w ON w.entity_id = r.entity_id WHERE r.medium = 'book' GROUP BY r.doulist_id, r.doulist_title ORDER BY min(r.rank);"
             template: |
               {{ $titles := .JSON.Array "results.bookLists.frames.0.data.values.0" }}
               {{ $c0s := .JSON.Array "results.bookLists.frames.0.data.values.1" }}
@@ -281,14 +392,9 @@ pages:
               {{ $c2s := .JSON.Array "results.bookLists.frames.0.data.values.3" }}
               {{ $c3s := .JSON.Array "results.bookLists.frames.0.data.values.4" }}
               {{ $c4s := .JSON.Array "results.bookLists.frames.0.data.values.5" }}
-              {{ $c5s := .JSON.Array "results.bookLists.frames.0.data.values.6" }}
-              {{ $c6s := .JSON.Array "results.bookLists.frames.0.data.values.7" }}
-              {{ $c7s := .JSON.Array "results.bookLists.frames.0.data.values.8" }}
-              {{ $c8s := .JSON.Array "results.bookLists.frames.0.data.values.9" }}
-              {{ $c9s := .JSON.Array "results.bookLists.frames.0.data.values.10" }}
-              {{ $counts := .JSON.Array "results.bookLists.frames.0.data.values.11" }}
-              {{ $authors := .JSON.Array "results.bookLists.frames.0.data.values.12" }}
-              {{ $urls := .JSON.Array "results.bookLists.frames.0.data.values.13" }}
+              {{ $counts := .JSON.Array "results.bookLists.frames.0.data.values.6" }}
+              {{ $authors := .JSON.Array "results.bookLists.frames.0.data.values.7" }}
+              {{ $urls := .JSON.Array "results.bookLists.frames.0.data.values.8" }}
               <ul class="lifelog-list-strip">
                 {{ range $i, $title := $titles }}
                   {{ $n := (index $counts $i).Int "" }}
@@ -301,11 +407,6 @@ pages:
                       {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c5 := (index $c5s $i).String "" }}{{ if ne $c5 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c5 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c6 := (index $c6s $i).String "" }}{{ if ne $c6 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c6 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c7 := (index $c7s $i).String "" }}{{ if ne $c7 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c7 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c8 := (index $c8s $i).String "" }}{{ if ne $c8 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c8 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c9 := (index $c9s $i).String "" }}{{ if ne $c9 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c9 }}" alt="" loading="lazy"></a>{{ end }}
                     </div>
                     <div class="lifelog-list-meta">
                       <a class="lifelog-list-title size-h4 color-highlight text-truncate" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
@@ -314,146 +415,8 @@ pages:
                   </li>
                 {{ end }}
               </ul>
-
       - size: full
         widgets:
-          - type: custom-api
-            title: 文娱热力
-            title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-            url: https://lifelog-grafana.vercel.app/api/ds/query
-            method: POST
-            cache: 15m
-            headers:
-              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
-              Content-Type: application/json
-            body-type: json
-            body:
-              queries:
-                - refId: heatDays
-                  datasource:
-                    uid: neon-lifelog
-                    type: postgres
-                  rawQuery: true
-                  format: table
-                  rawSql: "WITH win AS (SELECT (date_trunc('week', date_trunc('year', (SELECT min(local_date) FROM media.consume WHERE deleted_at IS NULL)))::date) AS start_d, ((date_trunc('week', date_trunc('year', CURRENT_DATE) + INTERVAL '1 year' - INTERVAL '1 day') + INTERVAL '6 days')::date) AS end_d), days AS (SELECT (w.start_d + g) AS d FROM win w, generate_series(0, 3000) g WHERE (w.start_d + g) <= w.end_d), agg AS (SELECT c.local_date AS d, c.medium, count(*) AS n, string_agg(e.title, chr(10) ORDER BY c.consumed_at) AS titles FROM media.consume c JOIN core.entity e ON e.id = c.subject_id WHERE c.deleted_at IS NULL AND c.local_date >= (SELECT start_d FROM win) GROUP BY c.local_date, c.medium) SELECT days.d::text AS d, floor(((days.d - (SELECT start_d FROM win))::int) / 7) AS w, (extract(isodow from days.d)::int - 1) AS wd, coalesce(sum(a.n), 0) AS n, coalesce(sum(a.n) FILTER (WHERE a.medium='film'),0) AS s0, coalesce(sum(a.n) FILTER (WHERE a.medium='music'),0) AS s1, coalesce(sum(a.n) FILTER (WHERE a.medium='game'),0) AS s2, coalesce(sum(a.n) FILTER (WHERE a.medium='book'),0) AS s3, coalesce(string_agg(CASE a.medium WHEN 'film' THEN '🎬 ' || a.titles WHEN 'music' THEN '🎵 ' || a.titles WHEN 'game' THEN '🎮 ' || a.titles WHEN 'book' THEN '📚 ' || a.titles END, chr(10)), '') AS lb FROM days LEFT JOIN agg a ON a.d = days.d GROUP BY days.d ORDER BY days.d;"
-                - refId: mediaYears
-                  datasource:
-                    uid: neon-lifelog
-                    type: postgres
-                  rawQuery: true
-                  format: table
-                  rawSql: "SELECT DISTINCT to_char(local_date,'YYYY') AS y FROM media.consume WHERE deleted_at IS NULL ORDER BY y DESC;"
-            options:
-              refId: heatDays
-            template: |
-              {{ $refId := .Options.StringOr "refId" "heatDays" }}
-              {{ $root := . }}
-              {{ $framePath := printf "results.%s.frames.0" $refId }}
-              {{ $values := .JSON.Array (printf "%s.data.values" $framePath) }}
-              {{ $dates := .JSON.Array (printf "%s.data.values.0" $framePath) }}
-              {{ $weeksArr := .JSON.Array (printf "%s.data.values.1" $framePath) }}
-              {{ $weekdays := .JSON.Array (printf "%s.data.values.2" $framePath) }}
-              {{ $counts := .JSON.Array (printf "%s.data.values.3" $framePath) }}
-              {{ $nCols := len $values }}
-              {{ $labels := .JSON.Array (printf "%s.data.values.%d" $framePath (sub $nCols 1)) }}
-              {{ $nSeries := 0 }}{{ if gt $nCols 5 }}{{ $nSeries = sub $nCols 5 }}{{ end }}
-              {{ $years := .JSON.Array "results.mediaYears.frames.0.data.values.0" }}
-              {{ $cellSize := 12 }}{{ $cellGap := 2 }}{{ $labelOffset := 30 }}{{ $topOffset := 20 }}{{ $fontSize := 9 }}
-              {{ $maxCount := 0 }}
-              {{ range $counts }}{{ if gt (.Int "") $maxCount }}{{ $maxCount = .Int "" }}{{ end }}{{ end }}
-              {{ $maxCountF := toFloat $maxCount }}
-              {{ $sMax0 := 0.0 }}{{ $sMax1 := 0.0 }}{{ $sMax2 := 0.0 }}{{ $sMax3 := 0.0 }}{{ range $s := $nSeries }}{{ $col := add 4 $s }}{{ $valsS := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}{{ $mS := 0.0 }}{{ range $valsS }}{{ if gt (.Float "") $mS }}{{ $mS = .Float "" }}{{ end }}{{ end }}{{ if eq $s 0 }}{{ $sMax0 = $mS }}{{ else if eq $s 1 }}{{ $sMax1 = $mS }}{{ else if eq $s 2 }}{{ $sMax2 = $mS }}{{ else if eq $s 3 }}{{ $sMax3 = $mS }}{{ end }}{{ end }}
-              <div class="lifelog-years">
-                {{ range $yi, $yObj := $years }}{{ $yStr := $yObj.String "" }}<input type="radio" name="lifelog-media-year" id="mh-{{ $yStr }}"{{ if eq $yi 0 }} checked{{ end }}><label class="lifelog-year-btn" for="mh-{{ $yStr }}">{{ $yStr }}年</label>{{ end }}
-                {{ range $yi, $yObj := $years }}
-                  {{ $yStr := $yObj.String "" }}
-                  {{ $firstWeekY := -1 }}
-                  {{ range $i, $d := $dates }}
-                    {{ $date := $d.String "" }}
-                    {{ $dy := $date | parseTime "DateOnly" | formatTime "2006" }}
-                    {{ if eq $dy $yStr }}
-                      {{ if lt $firstWeekY 0 }}{{ $firstWeekY = (index $weeksArr $i).Int "" }}{{ end }}
-                    {{ end }}
-                  {{ end }}
-                  {{ $lastWeekY := add $firstWeekY 52 }}
-                  {{ $displayWeeksY := 53 }}
-                  {{ $viewBoxRightY := add (mul $displayWeeksY (add $cellSize $cellGap)) (add $labelOffset 3) }}
-                  <div class="lifelog-year-panel panel-{{ $yStr }}">
-                    <div class="lifelog-heat-scroll">
-                    <div class="lifelog-heat-wrap">
-                      <svg class="lifelog-heat-svg" viewBox="0 0 {{ $viewBoxRightY }} 120" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
-                        {{ range $i, $d := $dates }}
-                          {{ $date := $d.String "" }}
-                          {{ $wkAll := (index $weeksArr $i).Int "" }}
-                          {{ if and (ge $wkAll $firstWeekY) (le $wkAll $lastWeekY) }}
-                            {{ $day := $date | parseTime "DateOnly" | formatTime "02" }}
-                            {{ $mNum := $date | parseTime "DateOnly" | formatTime "01" }}
-                            {{ $wk := (index $weeksArr $i).Int "" }}
-                            {{ $mx := add $labelOffset (mul (sub $wk $firstWeekY) (add $cellSize $cellGap)) }}
-                            {{ if eq $day "01" }}<text x="{{ $mx }}" y="{{ sub $topOffset 5 }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">{{ if eq $mNum "01" }}1月{{ else if eq $mNum "02" }}2月{{ else if eq $mNum "03" }}3月{{ else if eq $mNum "04" }}4月{{ else if eq $mNum "05" }}5月{{ else if eq $mNum "06" }}6月{{ else if eq $mNum "07" }}7月{{ else if eq $mNum "08" }}8月{{ else if eq $mNum "09" }}9月{{ else if eq $mNum "10" }}10月{{ else if eq $mNum "11" }}11月{{ else }}12月{{ end }}</text>{{ end }}
-                          {{ end }}
-                        {{ end }}
-                        <text x="{{ sub $labelOffset 4 }}" text-anchor="end" y="{{ add $topOffset (add (mul 1 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">一</text>
-                        <text x="{{ sub $labelOffset 4 }}" text-anchor="end" y="{{ add $topOffset (add (mul 3 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">三</text>
-                        <text x="{{ sub $labelOffset 4 }}" text-anchor="end" y="{{ add $topOffset (add (mul 5 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">五</text>
-                        {{ range $i, $d := $dates }}
-                          {{ $date := $d.String "" }}
-                          {{ $wkAll := (index $weeksArr $i).Int "" }}
-                          {{ if and (ge $wkAll $firstWeekY) (le $wkAll $lastWeekY) }}
-                            {{ $wk := (index $weeksArr $i).Int "" }}
-                            {{ $wd := (index $weekdays $i).Int "" }}
-                            {{ $count := (index $counts $i).Int "" }}
-                            {{ $lb := (index $labels $i).String "" }}
-                            {{ $pop := "" }}
-                            {{ if gt $count 0 }}{{ $pop = printf "%s · %d\n" $date $count }}{{ if ne $lb "" }}{{ $pop = concat $pop $lb }}{{ end }}{{ else }}{{ $pop = printf "%s · 0" $date }}{{ end }}
-                            {{ $x := add $labelOffset (mul (sub $wk $firstWeekY) (add $cellSize $cellGap)) }}
-                            {{ $y := add $topOffset (mul $wd (add $cellSize $cellGap)) }}
-                            {{ if or (eq $nSeries 0) (eq $count 0) }}
-                              {{ $fill := "#161b22" }}
-                              {{ if gt $count 0 }}
-                                {{ $level := div (sub (add (mul $count 4) $maxCount) 1) $maxCount }}
-                                {{ $fill = "#24472a" }}
-                                {{ if eq $level 2 }}{{ $fill = "#2f753a" }}{{ end }}
-                                {{ if eq $level 3 }}{{ $fill = "#32a446" }}{{ end }}
-                                {{ if ge $level 4 }}{{ $fill = "#39d353" }}{{ end }}
-                              {{ end }}
-                              <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="{{ $fill }}" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"><title>{{ $pop }}</title></rect>
-                            {{ else }}
-                              {{ $sumW := 0.0 }}
-                              {{ range $s := $nSeries }}{{ $col := add 4 $s }}{{ $v := (index ($root.JSON.Array (printf "%s.data.values.%d" $framePath $col)) $i).Float "" }}{{ $sumW = add $sumW $v }}{{ end }}
-                              {{ if le $sumW 0.0 }}
-                                <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="#161b22" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"><title>{{ $pop }}</title></rect>
-                              {{ else }}
-                                <g class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
-                                  <title>{{ $pop }}</title>
-                                  {{ $clipId := printf "heatclip-%s" $date }}
-                                  <clipPath id="{{ $clipId }}"><rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" rx="2" ry="2"/></clipPath>
-                                  <g clip-path="url(#{{ $clipId }})">
-                                    {{ $cursor := toFloat $x }}
-                                    {{ range $s := $nSeries }}
-                                      {{ $col := add 4 $s }}
-                                      {{ $vals := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}
-                                      {{ $w := (index $vals $i).Float "" }}
-                                      {{ if gt $w 0.0 }}
-                                        {{ $segW := div (mul $w (toFloat $cellSize)) $sumW }}
-                                        {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
-                                        {{ $den := $maxCountF }}{{ if eq $s 0 }}{{ if gt $sMax0 0.0 }}{{ $den = $sMax0 }}{{ end }}{{ else if eq $s 1 }}{{ if gt $sMax1 0.0 }}{{ $den = $sMax1 }}{{ end }}{{ else if eq $s 2 }}{{ if gt $sMax2 0.0 }}{{ $den = $sMax2 }}{{ end }}{{ else if eq $s 3 }}{{ if gt $sMax3 0.0 }}{{ $den = $sMax3 }}{{ end }}{{ end }}{{ $op := div (add (mul $w 3.0) 1.0) (add $den 3.0) }}{{ if lt $op 0.3 }}{{ $op = 0.3 }}{{ end }}{{ if gt $op 1.0 }}{{ $op = 1.0 }}{{ end }}<rect x="{{ printf "%.2f" $cursor }}" y="{{ $y }}" width="{{ printf "%.2f" $segW }}" height="{{ $cellSize }}" fill="{{ $color }}" fill-opacity="{{ printf "%.2f" $op }}"/>
-                                        {{ $cursor = add $cursor $segW }}
-                                      {{ end }}
-                                    {{ end }}
-                                  </g>
-                                </g>
-                              {{ end }}
-                            {{ end }}
-                          {{ end }}
-                        {{ end }}
-                      </svg>
-                    </div>
-                    </div><!-- /lifelog-heat-scroll -->
-                  </div>
-                {{ end }}
-              </div>
-
 
           - type: group
             widgets:
@@ -741,339 +704,3 @@ pages:
 # redeploy trigger 1796804937
 
 
-  - name: 健康体育
-    width: wide
-    columns:
-      - size: full
-        widgets:
-          - type: custom-api
-            title: 运动热力
-            title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-            url: https://lifelog-grafana.vercel.app/api/ds/query
-            method: POST
-            cache: 15m
-            headers:
-              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
-              Content-Type: application/json
-            body-type: json
-            body:
-              queries:
-                - refId: heatDays
-                  datasource:
-                    uid: neon-lifelog
-                    type: postgres
-                  rawQuery: true
-                  format: table
-                  rawSql: "WITH win AS ( SELECT (date_trunc('week', date_trunc('year', (SELECT min(local_date) FROM activity.session)))::date) AS start_d, ((date_trunc('week', date_trunc('year', CURRENT_DATE) + INTERVAL '1 year' - INTERVAL '1 day') + INTERVAL '6 days')::date) AS end_d ), days AS ( SELECT (w.start_d + g) AS d FROM win w, generate_series(0, 3000) g WHERE (w.start_d + g) <= w.end_d ) SELECT days.d::text AS d, floor(((days.d - (SELECT start_d FROM win))::int) / 7) AS w, (extract(isodow FROM days.d)::int - 1) AS wd, coalesce(cnt.n, 0) AS n, coalesce(cnt.running, 0) AS s0, coalesce(cnt.treadmill, 0) AS s1, coalesce(cnt.strength, 0) AS s2, coalesce(cnt.elliptical, 0) AS s3, coalesce(cnt.other, 0) AS s4, coalesce(meta.label, '') AS lb FROM days LEFT JOIN ( SELECT local_date, count(*) AS n, coalesce(sum(duration_s) FILTER (WHERE activity_type = 'running') / 60.0, 0) AS running, coalesce(sum(duration_s) FILTER (WHERE activity_type = 'treadmill_running') / 60.0, 0) AS treadmill, coalesce(sum(duration_s) FILTER (WHERE activity_type = 'strength_training') / 60.0, 0) AS strength, coalesce(sum(duration_s) FILTER (WHERE activity_type = 'elliptical') / 60.0, 0) AS elliptical, coalesce(sum(duration_s) FILTER (WHERE activity_type NOT IN ('running','treadmill_running','strength_training','elliptical')) / 60.0, 0) AS other FROM activity.session GROUP BY local_date ) cnt ON cnt.local_date = days.d LEFT JOIN ( SELECT s.local_date, string_agg( concat_ws(chr(10), to_char(s.started_at AT TIME ZONE 'Asia/Hong_Kong','HH24:MI') || '  ' || coalesce(nullif(split_part(s.activity_name,' - ',2),''), s.activity_name, s.activity_type), concat_ws('   ', CASE WHEN s.distance_m > 0 THEN round(s.distance_m/1000.0,1)::text || ' km' END, CASE WHEN s.duration_s > 0 THEN round(s.duration_s/60)::text || ' 分钟' END, CASE WHEN s.avg_hr IS NOT NULL THEN '♥ ' || round(s.avg_hr)::text || '/' || round(s.max_hr)::text END), concat_ws('   ', CASE WHEN s.calories > 0 THEN s.calories::int::text || ' 千卡' END, CASE WHEN pts.n > 0 THEN pts.n::text || ' 点' END, s.location_name)), chr(10) || chr(10) ORDER BY s.started_at) AS label FROM activity.session s LEFT JOIN (SELECT session_id, count(*) AS n FROM geo.track_points GROUP BY session_id) pts ON pts.session_id = s.id GROUP BY s.local_date ) meta ON meta.local_date = days.d ORDER BY days.d;"
-                - refId: activityYears
-                  datasource:
-                    uid: neon-lifelog
-                    type: postgres
-                  rawQuery: true
-                  format: table
-                  rawSql: "SELECT DISTINCT to_char(local_date,'YYYY') AS y FROM activity.session ORDER BY y DESC;"
-                - refId: heatStats
-                  datasource:
-                    uid: neon-lifelog
-                    type: postgres
-                  rawQuery: true
-                  format: table
-                  rawSql: "SELECT (SELECT count(*) FROM activity.session) AS total, (SELECT count(*) FROM geo.day_points) AS days_active, (SELECT round(sum(distance_m)/1000.0, 1) FROM activity.session) AS total_km;"
-            template: |
-              {{ $refId := .Options.StringOr "refId" "heatDays" }}
-              {{ $root := . }}
-              {{ $framePath := printf "results.%s.frames.0" $refId }}
-              {{ $values := .JSON.Array (printf "%s.data.values" $framePath) }}
-              {{ $dates := .JSON.Array (printf "%s.data.values.0" $framePath) }}
-              {{ $weeksArr := .JSON.Array (printf "%s.data.values.1" $framePath) }}
-              {{ $weekdays := .JSON.Array (printf "%s.data.values.2" $framePath) }}
-              {{ $counts := .JSON.Array (printf "%s.data.values.3" $framePath) }}
-              {{ $nCols := len $values }}
-              {{ $labels := .JSON.Array (printf "%s.data.values.%d" $framePath (sub $nCols 1)) }}
-              {{ $nSeries := 0 }}{{ if gt $nCols 5 }}{{ $nSeries = sub $nCols 5 }}{{ end }}
-              {{ $years := .JSON.Array "results.activityYears.frames.0.data.values.0" }}
-              {{ $total := .JSON.Int "results.heatStats.frames.0.data.values.0.0" }}
-              {{ $daysActive := .JSON.Int "results.heatStats.frames.0.data.values.1.0" }}
-              {{ $palette := .Options.StringOr "palette" "" }}
-              {{ $cellSize := 12 }}{{ $cellGap := 2 }}{{ $labelOffset := 30 }}{{ $topOffset := 20 }}{{ $fontSize := 9 }}
-              {{ $svgHeight := .Options.IntOr "height" 150 }}
-              {{ $selectedYear := .Options.IntOr "year" 0 }}
-              {{ $firstWeek := -1 }}{{ $lastWeek := -1 }}
-              {{ range $i, $d := $dates }}
-                {{ $wk := (index $weeksArr $i).Int "" }}
-                {{ if lt $firstWeek 0 }}{{ $firstWeek = $wk }}{{ end }}
-                {{ $lastWeek = $wk }}
-              {{ end }}
-              {{ $curStreak := 0 }}{{ $bestStreak := 0 }}
-              {{ range $counts }}{{ if gt (.Int "") 0 }}{{ $curStreak = add $curStreak 1 }}{{ if gt $curStreak $bestStreak }}{{ $bestStreak = $curStreak }}{{ end }}{{ else }}{{ $curStreak = 0 }}{{ end }}{{ end }}
-              {{ $maxCount := 0 }}
-              {{ range $counts }}{{ if gt (.Int "") $maxCount }}{{ $maxCount = .Int "" }}{{ end }}{{ end }}
-              {{ $maxCountF := toFloat $maxCount }}
-              {{ $sMax0 := 0.0 }}{{ $sMax1 := 0.0 }}{{ $sMax2 := 0.0 }}{{ $sMax3 := 0.0 }}{{ range $s := $nSeries }}{{ $col := add 4 $s }}{{ $valsS := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}{{ $mS := 0.0 }}{{ range $valsS }}{{ if gt (.Float "") $mS }}{{ $mS = .Float "" }}{{ end }}{{ end }}{{ if eq $s 0 }}{{ $sMax0 = $mS }}{{ else if eq $s 1 }}{{ $sMax1 = $mS }}{{ else if eq $s 2 }}{{ $sMax2 = $mS }}{{ else if eq $s 3 }}{{ $sMax3 = $mS }}{{ end }}{{ end }}
-              {{ $displayWeeks := add (sub $lastWeek $firstWeek) 1 }}
-              {{ $viewBoxRight := add (mul $displayWeeks (add $cellSize $cellGap)) (add $labelOffset 3) }}
-              {{ $viewBoxBottom := 120 }}
-              {{ $visibleStartDate := "" }}
-              {{ range $i, $d := $dates }}{{ if eq $visibleStartDate "" }}{{ $visibleStartDate = $d.String "" }}{{ end }}{{ end }}
-              <div class="lifelog-years" style="width:100%">
-                {{ range $yi, $yObj := $years }}{{ $yStr := $yObj.String "" }}<input type="radio" name="lifelog-health-year" id="hh-{{ $yStr }}"{{ if eq $yi 0 }} checked{{ end }}><label class="lifelog-year-btn" for="hh-{{ $yStr }}">{{ $yStr }}年</label>{{ end }}
-                {{ range $yi, $yObj := $years }}
-                  {{ $yStr := $yObj.String "" }}
-                  {{ $firstWeekY := -1 }}
-                  {{ range $i, $d := $dates }}
-                    {{ $dy := ($d.String "" | parseTime "DateOnly" | formatTime "2006") }}
-                    {{ if eq $dy $yStr }}{{ if lt $firstWeekY 0 }}{{ $firstWeekY = (index $weeksArr $i).Int "" }}{{ end }}{{ end }}
-                  {{ end }}
-                  {{ $displayWeeksY := 53 }}
-                  {{ $viewBoxRightY := add (mul $displayWeeksY (add $cellSize $cellGap)) (add $labelOffset 3) }}
-                  <div class="lifelog-year-panel panel-h-{{ $yStr }}">
-                    <div class="lifelog-heat-scroll">
-                    <div class="lifelog-heat-wrap">
-                      <svg class="lifelog-heat-svg" viewBox="0 0 {{ $viewBoxRightY }} 120" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
-                        {{ range $i, $d := $dates }}
-                          {{ $date := $d.String "" }}
-                          {{ $wkAll := (index $weeksArr $i).Int "" }}
-                          {{ $lastWeekY := add $firstWeekY 52 }}
-                          {{ if and (ge $wkAll $firstWeekY) (le $wkAll $lastWeekY) }}
-                            {{ $day := $date | parseTime "DateOnly" | formatTime "02" }}
-                            {{ $mNum := $date | parseTime "DateOnly" | formatTime "01" }}
-                            {{ $wk := (index $weeksArr $i).Int "" }}
-                            {{ $mx := add $labelOffset (mul (sub $wk $firstWeekY) (add $cellSize $cellGap)) }}
-                            {{ if eq $day "01" }}<text x="{{ $mx }}" y="{{ sub $topOffset 5 }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">{{ if eq $mNum "01" }}1月{{ else if eq $mNum "02" }}2月{{ else if eq $mNum "03" }}3月{{ else if eq $mNum "04" }}4月{{ else if eq $mNum "05" }}5月{{ else if eq $mNum "06" }}6月{{ else if eq $mNum "07" }}7月{{ else if eq $mNum "08" }}8月{{ else if eq $mNum "09" }}9月{{ else if eq $mNum "10" }}10月{{ else if eq $mNum "11" }}11月{{ else }}12月{{ end }}</text>{{ end }}
-                          {{ end }}
-                        {{ end }}
-                  {{/* defs: 每系列一档圆角裁剪在格子层统一 clip） */}}
-                  {{/* 首月标签由下方月份循环统一输出(1日锚点), 不在此叠加年份前缀避免与次月重叠 */}}
-                  {{/* 月份标签已在年份面板内按年过滤输出 */}}
-                  <text x="{{ sub $labelOffset 4 }}" text-anchor="end" y="{{ add $topOffset (add (mul 1 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">一</text>
-                  <text x="{{ sub $labelOffset 4 }}" text-anchor="end" y="{{ add $topOffset (add (mul 3 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">三</text>
-                  <text x="{{ sub $labelOffset 4 }}" text-anchor="end" y="{{ add $topOffset (add (mul 5 (add $cellSize $cellGap)) 10) }}" font-size="{{ $fontSize }}" fill="var(--color-text-base)">五</text>
-                  {{ range $i, $d := $dates }}
-                    {{ $date := $d.String "" }}
-                    {{ $wkAll2 := (index $weeksArr $i).Int "" }}
-                    {{ if and (ge $wkAll2 $firstWeekY) (le $wkAll2 (add $firstWeekY 52)) }}
-                    {{ $wk := (index $weeksArr $i).Int "" }}
-                    {{ $wd := (index $weekdays $i).Int "" }}
-                    {{ $count := (index $counts $i).Int "" }}
-                    {{ $lb := (index $labels $i).String "" }}
-                    {{ $pop := "" }}
-                    {{ if gt $count 0 }}{{ $pop = printf "%s · %d\n" $date $count }}{{ if ne $lb "" }}{{ $pop = concat $pop $lb }}{{ end }}{{ else }}{{ $pop = printf "%s · 0" $date }}{{ end }}
-                    {{ $x := add $labelOffset (mul (sub $wk $firstWeekY) (add $cellSize $cellGap)) }}
-                    {{ $y := add $topOffset (mul $wd (add $cellSize $cellGap)) }}
-                    {{ if or (eq $nSeries 0) (eq $count 0) }}
-                      {{ $fill := "#161b22" }}
-                      {{ if gt $count 0 }}
-                        {{ $level := div (sub (add (mul $count 4) $maxCount) 1) $maxCount }}
-                        {{ $fill = "#24472a" }}
-                        {{ if eq $level 2 }}{{ $fill = "#2f753a" }}{{ end }}
-                        {{ if eq $level 3 }}{{ $fill = "#32a446" }}{{ end }}
-                        {{ if ge $level 4 }}{{ $fill = "#39d353" }}{{ end }}
-                      {{ end }}
-                      <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="{{ $fill }}" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
-                      </rect>
-                    {{ else }}
-                      {{ $sumW := 0.0 }}
-                      {{ range $s := $nSeries }}{{ $col := add 4 $s }}{{ $v := (index ($root.JSON.Array (printf "%s.data.values.%d" $framePath $col)) $i).Float "" }}{{ $sumW = add $sumW $v }}{{ end }}
-                      {{ if le $sumW 0.0 }}
-                        <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="#161b22" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
-                        </rect>
-                      {{ else }}
-                        <g class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
-                          {{ $clipId := printf "heatclip-%s" $date }}
-                          <clipPath id="{{ $clipId }}"><rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" rx="2" ry="2"/></clipPath>
-                          <g clip-path="url(#{{ $clipId }})">
-                            {{ $cursor := toFloat $x }}
-                                          {{ range $s := $nSeries }}
-                              {{ $col := add 4 $s }}
-                              {{ $vals := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}
-                              {{ $w := (index $vals $i).Float "" }}
-                              {{ if gt $w 0.0 }}
-                                {{ $segW := div (mul $w (toFloat $cellSize)) $sumW }}
-                                {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
-                                {{ $den := $maxCountF }}{{ if eq $s 0 }}{{ if gt $sMax0 0.0 }}{{ $den = $sMax0 }}{{ end }}{{ else if eq $s 1 }}{{ if gt $sMax1 0.0 }}{{ $den = $sMax1 }}{{ end }}{{ else if eq $s 2 }}{{ if gt $sMax2 0.0 }}{{ $den = $sMax2 }}{{ end }}{{ else if eq $s 3 }}{{ if gt $sMax3 0.0 }}{{ $den = $sMax3 }}{{ end }}{{ end }}{{ $op := div (add (mul $w 3.0) 1.0) (add $den 3.0) }}{{ if lt $op 0.3 }}{{ $op = 0.3 }}{{ end }}{{ if gt $op 1.0 }}{{ $op = 1.0 }}{{ end }}<rect x="{{ printf "%.2f" $cursor }}" y="{{ $y }}" width="{{ printf "%.2f" $segW }}" height="{{ $cellSize }}" fill="{{ $color }}" fill-opacity="{{ printf "%.2f" $op }}"/>
-                                {{ $cursor = add $cursor $segW }}
-                              {{ end }}
-                            {{ end }}
-                          </g>
-                        </g>
-                      {{ end }}
-                    {{ end }}
-                    {{ end }}
-                  {{ end }}
-                </svg>
-                    </div>
-                    </div><!-- /lifelog-heat-scroll -->
-                  </div>
-                {{ end }}
-              </div><!-- /lifelog-years -->
-
-# glance-line · 周时长折线（示例：Grafana 数据源版）
-# 数据源: Grafana /api/ds/query (neon-lifelog), 帧列 x/s0/lb
-# 依赖: 环境变量 GRAFANA_VIEWER_TOKEN (Viewer 权限)
-# 悬停: Glance 原生 popover (data-popover-type="text")
-
-          - type: custom-api
-            title: 周训练量
-            title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-            url: https://lifelog-grafana.vercel.app/api/ds/query
-            method: POST
-            cache: 15m
-            headers:
-              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
-              Content-Type: application/json
-            body-type: json
-            body:
-              queries:
-                - refId: lineDays
-                  datasource:
-                    uid: neon-lifelog
-                    type: postgres
-                  rawQuery: true
-                  format: table
-                  rawSql: "SELECT to_char(date_trunc('week', local_date::timestamp), 'YYYY-MM-DD') AS x, round(sum(duration_s) / 3600.0, 1) AS s0, (round(sum(duration_s) / 3600.0, 1)::text || ' 小时 · ' || count(*)::text || ' 场') AS lb FROM activity.session GROUP BY x ORDER BY x;"
-            options:
-              refId: lineDays
-              unit: " 小时"
-              legend: "周时长（小时）"
-            template: |
-              {{ $refId := .Options.StringOr "refId" "lineDays" }}
-              {{ $root := . }}
-              {{ $framePath := printf "results.%s.frames.0" $refId }}
-              {{ $values := .JSON.Array (printf "%s.data.values" $framePath) }}
-              {{ $xs := .JSON.Array (printf "%s.data.values.0" $framePath) }}
-              {{ $nCols := len $values }}
-              {{ $labels := .JSON.Array (printf "%s.data.values.%d" $framePath (sub $nCols 1)) }}
-              {{ $nSeries := sub $nCols 2 }}
-              {{ $unit := .Options.StringOr "unit" "" }}
-              {{ $legendOpt := .Options.StringOr "legend" "" }}
-              {{ $height := .Options.IntOr "height" 150 }}
-              {{ $width := 720 }}{{ $padL := 28 }}{{ $padR := 8 }}{{ $padT := 16 }}{{ $padB := 22 }}
-              {{ $plotW := sub $width (add $padL $padR) }}{{ $plotH := sub $height (add $padT $padB) }}
-              {{ $n := len $xs }}
-              {{ $minY := 0.0 }}{{ $maxY := 0.0 }}{{ $first := true }}
-              {{ range $s := $nSeries }}
-                {{ $col := add 1 $s }}
-                {{ $valsS := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}
-                {{ range $valsS }}{{ $v := .Float "" }}{{ if $first }}{{ $minY = $v }}{{ $maxY = $v }}{{ $first = false }}{{ else }}{{ if lt $v $minY }}{{ $minY = $v }}{{ end }}{{ if gt $v $maxY }}{{ $maxY = $v }}{{ end }}{{ end }}{{ end }}
-              {{ end }}
-              {{ if le $maxY $minY }}{{ $maxY = add $minY 1.0 }}{{ end }}
-              {{ $spanY := sub $maxY $minY }}
-              <div class="lifelog-line-scroll"><div class="lifelog-line-wrap">
-                <svg class="lifelog-line-svg" viewBox="0 0 {{ $width }} {{ $height }}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
-                  {{ range $i, $x := $xs }}
-                    {{ $px := 0.0 }}{{ if gt $n 1 }}{{ $px = add (toFloat $padL) (div (mul (toFloat $i) (toFloat $plotW)) (toFloat (sub $n 1))) }}{{ else }}{{ $px = toFloat $padL }}{{ end }}
-                    {{ if eq (mod $i 6) 0 }}<text x="{{ printf "%.1f" $px }}" y="{{ sub $height 2 }}" text-anchor="middle" font-size="9" fill="var(--color-text-subdue)">{{ $x.String "" }}</text>{{ end }}
-                  {{ end }}
-                  <text x="0" y="12" font-size="9" fill="var(--color-text-subdue)">{{ printf "%.1f" $maxY }}{{ $unit }}</text>
-                  <text x="0" y="{{ sub $height $padB }}" font-size="9" fill="var(--color-text-subdue)">{{ printf "%.1f" $minY }}{{ $unit }}</text>
-                  {{ range $s := $nSeries }}
-                    {{ $col := add 1 $s }}
-                    {{ $valsS := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}
-                    {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
-                    {{ $path := "" }}{{ $started := false }}
-                    {{ range $i, $vObj := $valsS }}
-                      {{ $exists := $vObj.Exists "" }}
-                      {{ $raw := $vObj.String "" }}
-                      {{ if ne $raw "" }}
-                        {{ $v := $vObj.Float "" }}
-                        {{ $px := 0.0 }}{{ if gt $n 1 }}{{ $px = add (toFloat $padL) (div (mul (toFloat $i) (toFloat $plotW)) (toFloat (sub $n 1))) }}{{ else }}{{ $px = toFloat $padL }}{{ end }}
-                        {{ $py := sub (toFloat (add $padT $plotH)) (div (mul (sub $v $minY) (toFloat $plotH)) $spanY) }}
-                        {{ if not $started }}{{ $path = printf "M%.1f,%.1f" $px $py }}{{ $started = true }}{{ else }}{{ $path = concat $path (printf " L%.1f,%.1f" $px $py) }}{{ end }}
-                      {{ end }}
-                    {{ end }}
-                    {{ if ne $path "" }}<path d="{{ $path }}" fill="none" stroke="{{ $color }}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>{{ end }}
-                  {{ end }}
-                  {{ range $i, $x := $xs }}
-                    {{ $px := 0.0 }}{{ if gt $n 1 }}{{ $px = add (toFloat $padL) (div (mul (toFloat $i) (toFloat $plotW)) (toFloat (sub $n 1))) }}{{ else }}{{ $px = toFloat $padL }}{{ end }}
-                    {{ $lb := "" }}{{ if lt $i (len $labels) }}{{ $lb = (index $labels $i).String "" }}{{ end }}
-                    {{ $pop := printf "%s" ($x.String "") }}{{ if ne $lb "" }}{{ $pop = concat $pop "\n" $lb }}{{ end }}
-                    <rect x="{{ printf "%.1f" (sub $px 4.0) }}" y="{{ $padT }}" width="8" height="{{ $plotH }}" fill="transparent" class="lifelog-line-hit" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"><title>{{ $pop }}</title></rect>
-                  {{ end }}
-                </svg>
-              </div></div>
-              {{ if ne $legendOpt "" }}<div class="size-h6 color-subdue lifelog-line-legend">{{ $legendOpt }}</div>{{ end }}
-
-# glance-stackbar · 睡眠分期示例改法见 README（此处为占位周构成示例）
-# 数据源: Grafana /api/ds/query (neon-lifelog), 帧列 x/s0/s1/lb
-# 依赖: 环境变量 GRAFANA_VIEWER_TOKEN (Viewer 权限)
-
-          - type: custom-api
-            title: 睡眠分期
-            title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-            url: https://lifelog-grafana.vercel.app/api/ds/query
-            method: POST
-            cache: 15m
-            headers:
-              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
-              Content-Type: application/json
-            body-type: json
-            body:
-              queries:
-                - refId: stackDays
-                  datasource:
-                    uid: neon-lifelog
-                    type: postgres
-                  rawQuery: true
-                  format: table
-                  rawSql: "WITH s AS ( SELECT (payload->'rows') AS rows FROM raw.external_event WHERE source = 'zepp' AND kind = 'sleep' ), r AS ( SELECT (value->>'date')::date AS d, coalesce(nullif(value->>'deepSleepTime','')::numeric, 0) AS deep_m, coalesce(nullif(value->>'shallowSleepTime','')::numeric, 0) AS shal_m, coalesce(nullif(value->>'REMTime','')::numeric, 0) AS rem_m FROM s, jsonb_array_elements(s.rows) AS value ) SELECT d::text AS x, deep_m AS s0, shal_m AS s1, rem_m AS s2, ('深 ' || deep_m::int::text || ' · 浅 ' || shal_m::int::text || ' · REM ' || rem_m::int::text || ' · 合计 ' || (deep_m+shal_m+rem_m)::int::text || ' 分钟') AS lb FROM r WHERE deep_m + shal_m + rem_m > 0 ORDER BY d;"
-            options:
-              refId: stackDays
-              unit: " 分钟"
-              legend: "深睡 | 浅睡 | REM"
-            template: |
-              {{ $refId := .Options.StringOr "refId" "stackDays" }}
-              {{ $root := . }}
-              {{ $framePath := printf "results.%s.frames.0" $refId }}
-              {{ $values := .JSON.Array (printf "%s.data.values" $framePath) }}
-              {{ $xs := .JSON.Array (printf "%s.data.values.0" $framePath) }}
-              {{ $nCols := len $values }}
-              {{ $labels := .JSON.Array (printf "%s.data.values.%d" $framePath (sub $nCols 1)) }}
-              {{ $nSeries := sub $nCols 2 }}
-              {{ $unit := .Options.StringOr "unit" "" }}
-              {{ $legendOpt := .Options.StringOr "legend" "" }}
-              {{ $height := .Options.IntOr "height" 150 }}
-              {{ $width := 720 }}{{ $padL := 28 }}{{ $padR := 8 }}{{ $padT := 16 }}{{ $padB := 22 }}
-              {{ $plotW := sub $width (add $padL $padR) }}{{ $plotH := sub $height (add $padT $padB) }}
-              {{ $n := len $xs }}
-              {{ $maxTotal := 0.0 }}
-              {{ range $i, $x := $xs }}
-                {{ $tot := 0.0 }}
-                {{ range $s := $nSeries }}{{ $col := add 1 $s }}{{ $tot = add $tot ((index ($root.JSON.Array (printf "%s.data.values.%d" $framePath $col)) $i).Float "") }}{{ end }}
-                {{ if gt $tot $maxTotal }}{{ $maxTotal = $tot }}{{ end }}
-              {{ end }}
-              {{ if le $maxTotal 0.0 }}{{ $maxTotal = 1.0 }}{{ end }}
-              <div class="lifelog-stack-scroll"><div class="lifelog-stack-wrap">
-                <svg class="lifelog-stack-svg" viewBox="0 0 {{ $width }} {{ $height }}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
-                  <text x="0" y="12" font-size="9" fill="var(--color-text-subdue)">{{ printf "%.1f" $maxTotal }}{{ $unit }}</text>
-                  {{ range $i, $x := $xs }}
-                    {{ $slotW := 0.0 }}{{ if gt $n 0 }}{{ $slotW = div (toFloat $plotW) (toFloat $n) }}{{ end }}
-                    {{ $barW := mul $slotW 0.72 }}{{ $bx := add (toFloat $padL) (add (mul (toFloat $i) $slotW) (div (sub $slotW $barW) 2.0)) }}
-                    {{ $tot := 0.0 }}
-                    {{ range $s := $nSeries }}{{ $col := add 1 $s }}{{ $tot = add $tot ((index ($root.JSON.Array (printf "%s.data.values.%d" $framePath $col)) $i).Float "") }}{{ end }}
-                    {{ $lb := "" }}{{ if lt $i (len $labels) }}{{ $lb = (index $labels $i).String "" }}{{ end }}
-                    {{ $pop := printf "%s" ($x.String "") }}{{ if ne $lb "" }}{{ $pop = concat $pop "\n" $lb }}{{ end }}
-                    {{ $baseY := toFloat (add $padT $plotH) }}
-                    <g class="lifelog-stack-hit" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"><title>{{ $pop }}</title>
-                    {{ if le $tot 0.0 }}
-                      <rect x="{{ printf "%.1f" $bx }}" y="{{ printf "%.1f" (sub $baseY 1.0) }}" width="{{ printf "%.1f" $barW }}" height="1" fill="#161b22"/>
-                    {{ else }}
-                      {{ $cursorY := $baseY }}
-                      {{ range $s := $nSeries }}
-                        {{ $col := add 1 $s }}
-                        {{ $vals := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}
-                        {{ $w := (index $vals $i).Float "" }}
-                        {{ if gt $w 0.0 }}
-                          {{ $segH := div (mul $w (toFloat $plotH)) $maxTotal }}
-                          {{ $y := sub $cursorY $segH }}
-                          {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
-                          <rect x="{{ printf "%.1f" $bx }}" y="{{ printf "%.1f" $y }}" width="{{ printf "%.1f" $barW }}" height="{{ printf "%.1f" $segH }}" fill="{{ $color }}"/>
-                          {{ $cursorY = $y }}
-                        {{ end }}
-                      {{ end }}
-                    {{ end }}
-                    </g>
-                    {{ if eq (mod $i 6) 0 }}<text x="{{ printf "%.1f" (add $bx (div $barW 2.0)) }}" y="{{ sub $height 2 }}" text-anchor="middle" font-size="9" fill="var(--color-text-subdue)">{{ $x.String "" }}</text>{{ end }}
-                  {{ end }}
-                </svg>
-              </div></div>
-              {{ if ne $legendOpt "" }}<div class="size-h6 color-subdue lifelog-stack-legend">{{ $legendOpt }}</div>{{ end }}

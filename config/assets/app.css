@@ -322,10 +322,10 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
   pointer-events: none;
   z-index: 1;
 }
-@media (hover: hover) and (pointer: fine) {
-  .lifelog-poster-cover:hover::before { background: rgba(0, 0, 0, 0.28); }
-  .lifelog-poster-cover:focus-visible::before { background: rgba(0, 0, 0, 0.28); }
-}
+/* 不按 (hover:hover) 门控：真机 Chrome/无头默认报 hover:none 会误杀桌面悬停；
+       触屏没有 hover 指针，自然不会误触发，反而安全。 */
+.lifelog-poster-cover:hover::before { background: rgba(0, 0, 0, 0.28); }
+.lifelog-poster-cover:focus-visible::before { background: rgba(0, 0, 0, 0.28); }
 .lifelog-poster-meta {
   display: flex;
   flex-direction: column;

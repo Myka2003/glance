@@ -933,6 +933,7 @@ pages:
               {{ $W := .Options.IntOr "width" 252 }}{{ $H := .Options.IntOr "height" 168 }}
               {{ $pad := 14 }}
               {{ $n := len $v0 }}
+              <div>DEBUG n={{ $n }} cols={{ len (.JSON.Array (printf "%s.data.values" $framePath)) }}</div>
               {{ if eq $mode "gps" }}
                 {{ if ge $n 2 }}
                   {{ $minLo := 1e9 }}{{ $maxLo := -1e9 }}{{ $minLa := 1e9 }}{{ $maxLa := -1e9 }}

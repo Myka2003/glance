@@ -893,7 +893,7 @@ pages:
               {{ $cals := .JSON.Array "results.actList.frames.0.data.values.8" }}
               <ul class="lifelog-act-list">
               {{ range $i, $sidObj := $sids }}
-                <li><a class="lifelog-act-row" href="?session={{ $sid }}" target="_self">
+                <li><a class="lifelog-act-row" href="?session={{ (index $sids $i).Int "" }}" target="_self">
                   <span class="lifelog-act-meta">
                     <span class="lifelog-act-title size-h4 color-highlight">{{ (index $names $i).String "" }}</span>
                     <span class="size-h6 color-subdue">{{ (index $types $i).String "" }} · {{ (index $dates $i).String "" }}</span>

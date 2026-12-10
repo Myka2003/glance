@@ -477,3 +477,14 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
 .lifelog-detail-track { display: block; width: 100%; height: auto; }
 .lifelog-detail-curve { margin-top: 8px; }
 .lifelog-detail-curve-svg { display: block; width: 100%; height: auto; }
+
+/* 活动详情（通用版）: KPI 条 + 心率主图(视觉重心) + 配速/海拔子带; 无地图模块 */
+.lifelog-detail-titlebar { margin-bottom: 6px; }
+.lifelog-detail-name { margin-bottom: 2px; }
+.lifelog-detail-kpis { display: flex; flex-wrap: wrap; gap: 18px 28px; margin: 6px 0 10px; }
+.lifelog-detail-kpi-v { line-height: 1.1; }
+.lifelog-detail-caption { margin: 2px 0 2px; }
+.lifelog-detail-subcaption { margin: 8px 0 2px; }
+.lifelog-detail-main { display: block; width: 100%; height: auto; }
+.lifelog-detail-sub { display: block; width: 100%; height: auto; }
+.lifelog-detail-hit { cursor: pointer; }

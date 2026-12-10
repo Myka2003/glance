@@ -854,11 +854,11 @@ pages:
                     {{ $col := add 1 $s }}
                     {{ $valsS := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}
                     {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
-                    {{ $path := "" }}
+                    {{ $path := "" }}{{ $started := false }}
                     {{ range $i, $vObj := $valsS }}
                       {{ $exists := $vObj.Exists "" }}
                       {{ $raw := $vObj.String "" }}
-                      {{ if and $exists (ne $raw "") }}
+                      {{ if ne $raw "" }}
                         {{ $v := $vObj.Float "" }}
                         {{ $px := 0.0 }}{{ if gt $n 1 }}{{ $px = add (toFloat $padL) (div (mul (toFloat $i) (toFloat $plotW)) (toFloat (sub $n 1))) }}{{ else }}{{ $px = toFloat $padL }}{{ end }}
                         {{ $py := sub (toFloat (add $padT $plotH)) (div (mul (sub $v $minY) (toFloat $plotH)) $spanY) }}

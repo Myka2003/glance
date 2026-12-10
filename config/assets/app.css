@@ -591,8 +591,9 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
 .lifelog-detail-titlebar { margin-bottom: 0.6rem; } /* §三: 卡头下边距同级(0.9rem为原生widget-header, 此为卡内标题块用相对尺) */
 .lifelog-detail-subline { margin-top: 0.2rem; }
 .lifelog-detail-name { margin-bottom: 2px; }
-.lifelog-detail-kpis { display: flex; flex-wrap: wrap; gap: 18px 28px; margin: 6px 0 10px; }
-.lifelog-detail-kpi-v { line-height: 1.1; }
+.lifelog-detail-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 0.9rem 1.8rem; margin: 0.8rem 0 1rem; }
+.lifelog-detail-kpi-v { font-weight: 400; line-height: 1.1; }
+.lifelog-detail-kpi-u { font-weight: 400; }
 .lifelog-detail-hit { cursor: pointer; }
 
 /* 活动详情·Intervals式纵叠带: 单图多带(配速/心率/海拔有则出), 带底填充, 同步悬停 */
@@ -651,9 +652,7 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
   box-shadow: inset 0 0 0 1px var(--color-widget-content-border);
 }
 
-/* 活动详情·网格+分段卡+悬停竖线(Intervals式): 每公里竖格线绘在SVG内; 命中区悬停时其后竖线点亮 */
-.lifelog-detail-segs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
-.lifelog-detail-seg { border: 1px solid var(--color-widget-content-border); border-radius: 5px; padding: 4px 8px; background: var(--color-widget-background); }
+/* 活动详情·网格+悬停竖线(Intervals式): 每公里竖格线绘在SVG内; 命中区悬停时其后竖线点亮 */
 .lifelog-detail-stack .lifelog-detail-cursor { opacity: 0; transition: opacity .12s ease; pointer-events: none; }
 .lifelog-detail-stack .lifelog-detail-hit:hover + .lifelog-detail-cursor { opacity: .65; }
 .lifelog-detail-hit:hover { fill: var(--color-text-base); fill-opacity: .08; }
@@ -684,7 +683,28 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
     color: var(--color-text-subdue); text-decoration: none; cursor: pointer;
   }
   .lifelog-list-covers a.lifelog-list-tail .lifelog-list-tail-n { font-size: var(--font-size-h2); color: var(--color-text-highlight); line-height: 1.2; }
-  .lifelog-list-covers a.lifelog-list-tail .lifelog-list-tail-t { font-size: var(--font-size-h6); line-height: 1.4; text-align: center; padding-inline: 12px; }
 }
 /* 小列/手机不显示尾卡（容器 ≤420px 无 flex 规则，尾卡走默认行内会破版） */
 @container list-strip (max-width: 420px) { .lifelog-list-covers a.lifelog-list-tail { display: none; } }
+
+/* 尾卡（Apple 式）：最后一张封面作模糊背景 + 暗veil + 只显示 +N，不放解释文字 */
+.lifelog-list-covers a.lifelog-list-tail {
+  background: var(--color-widget-background-highlight);
+}
+.lifelog-list-covers a.lifelog-list-tail .lifelog-list-tail-bg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; filter: blur(6px) brightness(0.55) saturate(1.1);
+  transform: scale(1.08);
+}
+.lifelog-list-covers a.lifelog-list-tail .lifelog-list-tail-n {
+  position: relative; z-index: 1;
+  font-size: var(--font-size-h2) !important;
+  color: #fff; font-weight: 600; line-height: 1.2;
+  text-shadow: 0 1px 6px rgba(0,0,0,0.45);
+}
+:root[data-scheme="light"] .lifelog-list-covers a.lifelog-list-tail .lifelog-list-tail-bg {
+  filter: blur(6px) brightness(0.85) saturate(1.05);
+}
+:root[data-scheme="light"] .lifelog-list-covers a.lifelog-list-tail .lifelog-list-tail-n {
+  color: var(--color-text-highlight); text-shadow: none;
+}

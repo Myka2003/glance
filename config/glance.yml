@@ -534,7 +534,7 @@ pages:
                       {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="#pw-wall" data-pw-tab="0" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="#pw-wall" data-pw-tab="0" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="#pw-wall" data-pw-tab="0" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
-                                            {{ if gt $n 5 }}<a class="lifelog-list-tail" href="#pw-wall" data-pw-tab="0" target="_blank" rel="noreferrer"><span class="lifelog-list-tail-n">+{{ sub $n 5 }}</span><span class="lifelog-list-tail-t">还有后面 {{ sub $n 5 }} 个</span></a>{{ end }}
+                                            {{ if gt $n 5 }}<a class="lifelog-list-tail" href="#pw-wall" data-pw-tab="0" target="_blank" rel="noreferrer">{{ if ne ($c4.String "") "" }}<img class="lifelog-list-tail-bg" src="{{ $c4.String "" }}" alt="" loading="lazy">{{ end }}<span class="lifelog-list-tail-n">+{{ sub $n 5 }}</span></a>{{ end }}
                     </div>
                   </li>
                 {{ end }}
@@ -582,7 +582,7 @@ pages:
                       {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="#pw-wall" data-pw-tab="1" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="#pw-wall" data-pw-tab="1" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="#pw-wall" data-pw-tab="1" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
-                                            {{ if gt $n 5 }}<a class="lifelog-list-tail" href="#pw-wall" data-pw-tab="1" target="_blank" rel="noreferrer"><span class="lifelog-list-tail-n">+{{ sub $n 5 }}</span><span class="lifelog-list-tail-t">还有后面 {{ sub $n 5 }} 个</span></a>{{ end }}
+                                            {{ if gt $n 5 }}<a class="lifelog-list-tail" href="#pw-wall" data-pw-tab="1" target="_blank" rel="noreferrer">{{ if ne ($c4.String "") "" }}<img class="lifelog-list-tail-bg" src="{{ $c4.String "" }}" alt="" loading="lazy">{{ end }}<span class="lifelog-list-tail-n">+{{ sub $n 5 }}</span></a>{{ end }}
                     </div>
                   </li>
                 {{ end }}
@@ -630,7 +630,7 @@ pages:
                       {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="#pw-wall" data-pw-tab="2" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="#pw-wall" data-pw-tab="2" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="#pw-wall" data-pw-tab="2" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
-                                            {{ if gt $n 5 }}<a class="lifelog-list-tail" href="#pw-wall" data-pw-tab="2" target="_blank" rel="noreferrer"><span class="lifelog-list-tail-n">+{{ sub $n 5 }}</span><span class="lifelog-list-tail-t">还有后面 {{ sub $n 5 }} 个</span></a>{{ end }}
+                                            {{ if gt $n 5 }}<a class="lifelog-list-tail" href="#pw-wall" data-pw-tab="2" target="_blank" rel="noreferrer">{{ if ne ($c4.String "") "" }}<img class="lifelog-list-tail-bg" src="{{ $c4.String "" }}" alt="" loading="lazy">{{ end }}<span class="lifelog-list-tail-n">+{{ sub $n 5 }}</span></a>{{ end }}
                     </div>
                   </li>
                 {{ end }}
@@ -678,7 +678,7 @@ pages:
                       {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="#pw-wall" data-pw-tab="3" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="#pw-wall" data-pw-tab="3" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
                       {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="#pw-wall" data-pw-tab="3" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
-                                            {{ if gt $n 5 }}<a class="lifelog-list-tail" href="#pw-wall" data-pw-tab="3" target="_blank" rel="noreferrer"><span class="lifelog-list-tail-n">+{{ sub $n 5 }}</span><span class="lifelog-list-tail-t">还有后面 {{ sub $n 5 }} 个</span></a>{{ end }}
+                                            {{ if gt $n 5 }}<a class="lifelog-list-tail" href="#pw-wall" data-pw-tab="3" target="_blank" rel="noreferrer">{{ if ne ($c4.String "") "" }}<img class="lifelog-list-tail-bg" src="{{ $c4.String "" }}" alt="" loading="lazy">{{ end }}<span class="lifelog-list-tail-n">+{{ sub $n 5 }}</span></a>{{ end }}
                     </div>
                   </li>
                 {{ end }}
@@ -1426,16 +1426,18 @@ pages:
                 {{ $hmax = (index ($head.Array "results.detailHead.frames.0.data.values.6") 0).Float "" }}
                 {{ $hcal = (index ($head.Array "results.detailHead.frames.0.data.values.7") 0).Float "" }}
                 {{ $paceAvg := 0.0 }}{{ if gt $hdist 1.0 }}{{ $paceAvg = div (div $hdur 60.0) (div $hdist 1000.0) }}{{ end }}
+                {{ $durTot := toInt $hdur }}{{ $durH := div $durTot 3600 }}{{ $durM := div (mod $durTot 3600) 60 }}{{ $durRest := mod $durTot 60 }}
+                {{ $paceM := toInt $paceAvg }}{{ $paceS := toInt (mul (sub $paceAvg (toFloat $paceM)) 60.0) }}
                 <div class="lifelog-detail-titlebar">
                   <div class="lifelog-detail-name size-h3 color-highlight">{{ $ht }}</div>
                   <div class="list-horizontal-text size-h6 color-subdue lifelog-detail-subline">{{ if ne $ho "" }}<span>{{ $ho }}</span>{{ end }}{{ if ne $hy "" }}<span>{{ $hy }}</span>{{ end }}</div>
                 </div>
                 <div class="lifelog-detail-kpis">
-                  <div class="lifelog-detail-kpi"><div class="lifelog-detail-kpi-v size-h2 color-highlight">{{ printf "%.2f" (div $hdist 1000.0) }}</div><div class="size-h6 color-subdue">公里</div></div>
-                  <div class="lifelog-detail-kpi"><div class="lifelog-detail-kpi-v size-h2 color-highlight">{{ printf "%.0f" (div $hdur 60.0) }}</div><div class="size-h6 color-subdue">分钟</div></div>
-                  {{ if gt $paceAvg 0.0 }}<div class="lifelog-detail-kpi"><div class="lifelog-detail-kpi-v size-h2 color-highlight">{{ printf "%.2f" $paceAvg }}</div><div class="size-h6 color-subdue">平均配速 分钟/公里</div></div>{{ end }}
-                  <div class="lifelog-detail-kpi"><div class="lifelog-detail-kpi-v size-h2 color-highlight">{{ printf "❤️%.0f" $havg }}</div><div class="size-h6 color-subdue">平均心率 · 最大 {{ printf "%.0f" $hmax }}</div></div>
-                  {{ if gt $hcal 0.0 }}<div class="lifelog-detail-kpi"><div class="lifelog-detail-kpi-v size-h2 color-highlight">{{ printf "%.0f" $hcal }}</div><div class="size-h6 color-subdue">千卡</div></div>{{ end }}
+                  {{ if gt $hdist 0.0 }}<div class="lifelog-detail-kpi"><div><span class="lifelog-detail-kpi-v size-h2">{{ printf "%.2f" (div $hdist 1000.0) }}</span><span class="lifelog-detail-kpi-u size-h5"> 公里</span></div><div class="size-h6 color-subdue">距离</div></div>{{ end }}
+                  {{ if gt $hdur 0.0 }}<div class="lifelog-detail-kpi"><div><span class="lifelog-detail-kpi-v size-h2">{{ if gt $durH 0 }}{{ printf "%d:%02d:%02d" $durH $durM $durRest }}{{ else }}{{ printf "%d:%02d" $durM $durRest }}{{ end }}</span></div><div class="size-h6 color-subdue">时间</div></div>{{ end }}
+                  {{ if gt $paceAvg 0.0 }}<div class="lifelog-detail-kpi"><div><span class="lifelog-detail-kpi-v size-h2">{{ printf "%d:%02d" $paceM $paceS }}</span><span class="lifelog-detail-kpi-u size-h5"> /公里</span></div><div class="size-h6 color-subdue">平均配速</div></div>{{ end }}
+                  {{ if gt $havg 0.0 }}<div class="lifelog-detail-kpi"><div><span class="lifelog-detail-kpi-v size-h2">❤️{{ printf "%.0f" $havg }}</span><span class="lifelog-detail-kpi-u size-h5"> bpm</span></div><div class="size-h6 color-subdue">平均心率</div></div>{{ end }}
+                  {{ if gt $hcal 0.0 }}<div class="lifelog-detail-kpi"><div><span class="lifelog-detail-kpi-v size-h2">{{ printf "%.0f" $hcal }}</span></div><div class="size-h6 color-subdue">热量消耗</div></div>{{ end }}
                 </div>
               {{ end }}
               {{ if ge $n 2 }}
@@ -1447,24 +1449,6 @@ pages:
                 {{ $pSum := 0.0 }}{{ range $paces }}{{ $raw := .String "" }}{{ if ne $raw "" }}{{ $v := .Float "" }}{{ if gt $v 0.0 }}{{ $pSum = add $pSum $v }}{{ end }}{{ end }}{{ end }}{{ $pAvg := 0.0 }}{{ if gt $pN 0 }}{{ $pAvg = div $pSum (toFloat $pN) }}{{ end }}{{ $pLo := $pMin }}{{ $pHi := $pMax }}{{ if gt $pAvg 0.0 }}{{ $lo := mul $pAvg 0.68 }}{{ if lt $pLo $lo }}{{ $pLo = $lo }}{{ end }}{{ $hi := mul $pAvg 1.65 }}{{ $pHi = $hi }}{{ end }}{{ $hrLo := mul $hrMin 0.55 }}{{ $hrHi := add $hrMax 2.0 }}{{ $eLo := sub $eMin (mul (sub $eMax $eMin) 0.5) }}{{ if lt $eLo 0.0 }}{{ $eLo = sub $eMin 2.0 }}{{ end }}{{ $eHi := add $eMax (mul (sub $eMax $eMin) 0.08) }}
                 {{ $hasPace := ge $pN 2 }}{{ $hasHR := ge $hrN 2 }}{{ $hasElev := ge $eN 2 }}
                 {{ $H := 52 }}{{ if $hasPace }}{{ $H = add $H 78 }}{{ end }}{{ if $hasHR }}{{ $H = add $H 78 }}{{ end }}{{ if $hasElev }}{{ $H = add $H 78 }}{{ end }}
-                {{ $nKm := toInt $dMax }}{{ if gt $nKm 0 }}
-                  <div class="lifelog-detail-segs">
-                  {{ $segEnd := 1.0 }}{{ $segT0 := 0.0 }}{{ $segP0 := 0.0 }}{{ $segH0 := 0.0 }}{{ $segHas := false }}
-                  {{ range $i, $ttObj := $ts }}
-                    {{ $dd := (index $dists $i).Float "" }}
-                    {{ $rr := (index $hrs $i).String "" }}{{ $pr := (index $paces $i).String "" }}
-                    {{ if ge $dd $segEnd }}
-                      {{ if $segHas }}
-                        {{ $pdur := sub ((index $ts $i).Float "") $segT0 }}{{ $pavg := 0.0 }}{{ if gt $pdur 0.0 }}{{ $pavg = div $pdur 60.0 }}{{ end }}
-                        <div class="lifelog-detail-seg"><div class="size-h6 color-highlight">{{ printf "%.0f km" $segEnd }}</div><div class="size-h6 color-subdue">{{ $pr }} 分钟/公里</div><div class="size-h6 color-subdue">❤️{{ $rr }} bpm</div></div>
-                      {{ end }}
-                      {{ $segEnd = add $segEnd 1.0 }}{{ $segT0 = (index $ts $i).Float "" }}{{ $segHas = true }}
-                    {{ else }}
-                      {{ if not $segHas }}{{ $segHas = true }}{{ $segT0 = (index $ts $i).Float "" }}{{ end }}
-                    {{ end }}
-                  {{ end }}
-                  </div>
-                {{ end }}
                 <svg class="lifelog-detail-stack" viewBox="0 0 720 {{ $H }}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
                   {{ $plotW := 676.0 }}{{ $bandH := 64.0 }}{{ $gap := 14.0 }}{{ $x0 := 44.0 }}{{ $x1 := 710.0 }}{{ $y := 8.0 }}
                   {{ $kmN := toInt $dMax }}

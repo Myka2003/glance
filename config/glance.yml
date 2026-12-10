@@ -76,7 +76,6 @@ pages:
       - size: full
         widgets:
           - type: custom-api
-          - type: custom-api
             title: 最爱排行
             title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
             url: https://lifelog-grafana.vercel.app/api/ds/query
@@ -110,42 +109,101 @@ pages:
                   format: table
                   rawSql: "SELECT r.rank AS rk, e.title AS t, coalesce(e.original_title,'') AS o, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, coalesce(rv.rating,0) AS s, coalesce(w.cover_url,'') AS cov, e.url AS u FROM core.ranking r JOIN core.entity e ON e.id=r.entity_id LEFT JOIN serving.work_cover w ON w.entity_id=e.id LEFT JOIN media.review rv ON rv.subject_id=e.id AND rv.source='douban' WHERE r.doulist_id='145496269' ORDER BY r.rank LIMIT 3;"
             template: |
-              {{ $groups := slice (dict "name" "影视" "ref" "favFilm") (dict "name" "音乐" "ref" "favMusic") (dict "name" "游戏" "ref" "favGame") }}
-              {{ range $g := $groups }}
-                {{ $ref := $g.ref }}
-                {{ $ranks := .JSON.Array (printf "results.%s.frames.0.data.values.0" $ref) }}
-                {{ $titles := .JSON.Array (printf "results.%s.frames.0.data.values.1" $ref) }}
-                {{ $originals := .JSON.Array (printf "results.%s.frames.0.data.values.2" $ref) }}
-                {{ $creators := .JSON.Array (printf "results.%s.frames.0.data.values.3" $ref) }}
-                {{ $platforms := .JSON.Array (printf "results.%s.frames.0.data.values.4" $ref) }}
-                {{ $ratings := .JSON.Array (printf "results.%s.frames.0.data.values.5" $ref) }}
-                {{ $covers := .JSON.Array (printf "results.%s.frames.0.data.values.6" $ref) }}
-                {{ $urls := .JSON.Array (printf "results.%s.frames.0.data.values.7" $ref) }}
-                <div class="lifelog-work" style="margin-bottom:12px;">
-                  <div class="lifelog-work-head"><span class="size-h3 color-highlight">{{ $g.name }}最爱</span><span class="size-h6 color-subdue">个人排行 · 前 3</span></div>
-                  <ul class="lifelog-work-list">
-                    {{ range $i, $title := $titles }}
-                      {{ $rk := index $ranks $i }}{{ $orig := index $originals $i }}{{ $cr := index $creators $i }}{{ $pf := index $platforms $i }}{{ $rt := index $ratings $i }}{{ $cov := index $covers $i }}{{ $url := index $urls $i }}
-                      <li class="lifelog-work-row">
-                        <a class="lifelog-work-cover" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}</a>
-                        <div class="lifelog-work-meta">
-                          <a class="lifelog-work-title size-h3 color-highlight" href="{{ $url.String "" }}" target="_blank" rel="noreferrer"><span class="size-h6 color-subdue">#{{ $rk.Int "" }}</span> {{ $title.String "" }}</a>
-                          <ul class="lifelog-work-sub list-horizontal-text size-h6 color-subdue">
-                            {{ if ne ($orig.String "") ($title.String "") }}<li>{{ $orig.String "" }}</li>{{ end }}
-                            {{ if ne ($cr.String "") "" }}<li>{{ $cr.String "" }}</li>{{ end }}
-                            {{ if ne ($pf.String "") "" }}<li>{{ $pf.String "" }}</li>{{ end }}
-                          </ul>
-                          <div class="lifelog-work-review">
-                            <span class="lifelog-work-comment size-h5 lifelog-work-empty">&nbsp;</span>
-                            <span class="lifelog-work-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ if ge ($rt.Int "") 1 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 2 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 3 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 4 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 5 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}</span>
-                          </div>
+              <div class="lifelog-work" style="margin-bottom:12px;">
+                <div class="lifelog-work-head"><span class="size-h3 color-highlight">影视最爱</span><span class="size-h6 color-subdue">个人排行 · 前 3</span></div>
+                {{ $ranks := .JSON.Array "results.favFilm.frames.0.data.values.0" }}
+                {{ $titles := .JSON.Array "results.favFilm.frames.0.data.values.1" }}
+                {{ $originals := .JSON.Array "results.favFilm.frames.0.data.values.2" }}
+                {{ $creators := .JSON.Array "results.favFilm.frames.0.data.values.3" }}
+                {{ $platforms := .JSON.Array "results.favFilm.frames.0.data.values.4" }}
+                {{ $ratings := .JSON.Array "results.favFilm.frames.0.data.values.5" }}
+                {{ $covers := .JSON.Array "results.favFilm.frames.0.data.values.6" }}
+                {{ $urls := .JSON.Array "results.favFilm.frames.0.data.values.7" }}
+                <ul class="lifelog-work-list">
+                  {{ range $i, $title := $titles }}
+                    {{ $rk := index $ranks $i }}{{ $orig := index $originals $i }}{{ $cr := index $creators $i }}{{ $pf := index $platforms $i }}{{ $rt := index $ratings $i }}{{ $cov := index $covers $i }}{{ $url := index $urls $i }}
+                    <li class="lifelog-work-row">
+                      <a class="lifelog-work-cover" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}</a>
+                      <div class="lifelog-work-meta">
+                        <a class="lifelog-work-title size-h3 color-highlight" href="{{ $url.String "" }}" target="_blank" rel="noreferrer"><span class="size-h6 color-subdue">#{{ $rk.Int "" }}</span> {{ $title.String "" }}</a>
+                        <ul class="lifelog-work-sub list-horizontal-text size-h6 color-subdue">
+                          {{ if ne ($orig.String "") ($title.String "") }}<li>{{ $orig.String "" }}</li>{{ end }}
+                          {{ if ne ($cr.String "") "" }}<li>{{ $cr.String "" }}</li>{{ end }}
+                          {{ if ne ($pf.String "") "" }}<li>{{ $pf.String "" }}</li>{{ end }}
+                        </ul>
+                        <div class="lifelog-work-review">
+                          <span class="lifelog-work-comment size-h5 lifelog-work-empty">&nbsp;</span>
+                          <span class="lifelog-work-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ if ge ($rt.Int "") 1 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 2 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 3 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 4 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 5 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}</span>
                         </div>
-                      </li>
-                    {{ end }}
-                  </ul>
-                </div>
-              {{ end }}
+                      </div>
+                    </li>
+                  {{ end }}
+                </ul>
+              </div>
+              <div class="lifelog-work" style="margin-bottom:12px;">
+                <div class="lifelog-work-head"><span class="size-h3 color-highlight">音乐最爱</span><span class="size-h6 color-subdue">个人排行 · 前 3</span></div>
+                {{ $ranks := .JSON.Array "results.favMusic.frames.0.data.values.0" }}
+                {{ $titles := .JSON.Array "results.favMusic.frames.0.data.values.1" }}
+                {{ $originals := .JSON.Array "results.favMusic.frames.0.data.values.2" }}
+                {{ $creators := .JSON.Array "results.favMusic.frames.0.data.values.3" }}
+                {{ $platforms := .JSON.Array "results.favMusic.frames.0.data.values.4" }}
+                {{ $ratings := .JSON.Array "results.favMusic.frames.0.data.values.5" }}
+                {{ $covers := .JSON.Array "results.favMusic.frames.0.data.values.6" }}
+                {{ $urls := .JSON.Array "results.favMusic.frames.0.data.values.7" }}
+                <ul class="lifelog-work-list">
+                  {{ range $i, $title := $titles }}
+                    {{ $rk := index $ranks $i }}{{ $orig := index $originals $i }}{{ $cr := index $creators $i }}{{ $pf := index $platforms $i }}{{ $rt := index $ratings $i }}{{ $cov := index $covers $i }}{{ $url := index $urls $i }}
+                    <li class="lifelog-work-row">
+                      <a class="lifelog-work-cover" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}</a>
+                      <div class="lifelog-work-meta">
+                        <a class="lifelog-work-title size-h3 color-highlight" href="{{ $url.String "" }}" target="_blank" rel="noreferrer"><span class="size-h6 color-subdue">#{{ $rk.Int "" }}</span> {{ $title.String "" }}</a>
+                        <ul class="lifelog-work-sub list-horizontal-text size-h6 color-subdue">
+                          {{ if ne ($orig.String "") ($title.String "") }}<li>{{ $orig.String "" }}</li>{{ end }}
+                          {{ if ne ($cr.String "") "" }}<li>{{ $cr.String "" }}</li>{{ end }}
+                          {{ if ne ($pf.String "") "" }}<li>{{ $pf.String "" }}</li>{{ end }}
+                        </ul>
+                        <div class="lifelog-work-review">
+                          <span class="lifelog-work-comment size-h5 lifelog-work-empty">&nbsp;</span>
+                          <span class="lifelog-work-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ if ge ($rt.Int "") 1 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 2 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 3 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 4 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 5 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}</span>
+                        </div>
+                      </div>
+                    </li>
+                  {{ end }}
+                </ul>
+              </div>
+              <div class="lifelog-work" style="margin-bottom:12px;">
+                <div class="lifelog-work-head"><span class="size-h3 color-highlight">游戏最爱</span><span class="size-h6 color-subdue">个人排行 · 前 3</span></div>
+                {{ $ranks := .JSON.Array "results.favGame.frames.0.data.values.0" }}
+                {{ $titles := .JSON.Array "results.favGame.frames.0.data.values.1" }}
+                {{ $originals := .JSON.Array "results.favGame.frames.0.data.values.2" }}
+                {{ $creators := .JSON.Array "results.favGame.frames.0.data.values.3" }}
+                {{ $platforms := .JSON.Array "results.favGame.frames.0.data.values.4" }}
+                {{ $ratings := .JSON.Array "results.favGame.frames.0.data.values.5" }}
+                {{ $covers := .JSON.Array "results.favGame.frames.0.data.values.6" }}
+                {{ $urls := .JSON.Array "results.favGame.frames.0.data.values.7" }}
+                <ul class="lifelog-work-list">
+                  {{ range $i, $title := $titles }}
+                    {{ $rk := index $ranks $i }}{{ $orig := index $originals $i }}{{ $cr := index $creators $i }}{{ $pf := index $platforms $i }}{{ $rt := index $ratings $i }}{{ $cov := index $covers $i }}{{ $url := index $urls $i }}
+                    <li class="lifelog-work-row">
+                      <a class="lifelog-work-cover" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}</a>
+                      <div class="lifelog-work-meta">
+                        <a class="lifelog-work-title size-h3 color-highlight" href="{{ $url.String "" }}" target="_blank" rel="noreferrer"><span class="size-h6 color-subdue">#{{ $rk.Int "" }}</span> {{ $title.String "" }}</a>
+                        <ul class="lifelog-work-sub list-horizontal-text size-h6 color-subdue">
+                          {{ if ne ($orig.String "") ($title.String "") }}<li>{{ $orig.String "" }}</li>{{ end }}
+                          {{ if ne ($cr.String "") "" }}<li>{{ $cr.String "" }}</li>{{ end }}
+                          {{ if ne ($pf.String "") "" }}<li>{{ $pf.String "" }}</li>{{ end }}
+                        </ul>
+                        <div class="lifelog-work-review">
+                          <span class="lifelog-work-comment size-h5 lifelog-work-empty">&nbsp;</span>
+                          <span class="lifelog-work-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ if ge ($rt.Int "") 1 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 2 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 3 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 4 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 5 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}</span>
+                        </div>
+                      </div>
+                    </li>
+                  {{ end }}
+                </ul>
+              </div>
 
+          - type: custom-api
             title: 文娱热力
             title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
             url: https://lifelog-grafana.vercel.app/api/ds/query

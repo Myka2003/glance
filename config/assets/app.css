@@ -577,3 +577,6 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
 .lifelog-detail-main { display: block; width: 100%; height: auto; }
 .lifelog-detail-sub { display: block; width: 100%; height: auto; }
 .lifelog-detail-hit { cursor: pointer; }
+
+/* 活动详情·Intervals式纵叠带: 单图多带(配速/心率/海拔有则出), 带底填充, 同步悬停 */
+.lifelog-detail-stack { display: block; width: 100%; height: auto; }

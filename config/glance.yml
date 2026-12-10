@@ -1145,7 +1145,7 @@ pages:
                   <div class="lifelog-detail-kpi"><div class="lifelog-detail-kpi-v size-h2 color-highlight">{{ printf "%.2f" (div $hdist 1000.0) }}</div><div class="size-h6 color-subdue">公里</div></div>
                   <div class="lifelog-detail-kpi"><div class="lifelog-detail-kpi-v size-h2 color-highlight">{{ printf "%.0f" (div $hdur 60.0) }}</div><div class="size-h6 color-subdue">分钟</div></div>
                   {{ if gt $paceAvg 0.0 }}<div class="lifelog-detail-kpi"><div class="lifelog-detail-kpi-v size-h2 color-highlight">{{ printf "%.2f" $paceAvg }}</div><div class="size-h6 color-subdue">平均配速 分钟/公里</div></div>{{ end }}
-                  <div class="lifelog-detail-kpi"><div class="lifelog-detail-kpi-v size-h2 color-highlight">{{ printf "♥%.0f" $havg }}</div><div class="size-h6 color-subdue">平均心率 · 最大 {{ printf "%.0f" $hmax }}</div></div>
+                  <div class="lifelog-detail-kpi"><div class="lifelog-detail-kpi-v size-h2 color-highlight">{{ printf "%.0f" $havg }}</div><div class="size-h6 color-subdue">平均心率 · 最大 {{ printf "%.0f" $hmax }}</div></div>
                   {{ if gt $hcal 0.0 }}<div class="lifelog-detail-kpi"><div class="lifelog-detail-kpi-v size-h2 color-highlight">{{ printf "%.0f" $hcal }}</div><div class="size-h6 color-subdue">千卡</div></div>{{ end }}
                 </div>
               {{ end }}
@@ -1167,7 +1167,7 @@ pages:
                     {{ if ge $dd $segEnd }}
                       {{ if $segHas }}
                         {{ $pdur := sub ((index $ts $i).Float "") $segT0 }}{{ $pavg := 0.0 }}{{ if gt $pdur 0.0 }}{{ $pavg = div $pdur 60.0 }}{{ end }}
-                        <div class="lifelog-detail-seg"><div class="size-h6 color-highlight">{{ printf "%.0f km" $segEnd }}</div><div class="size-h6 color-subdue">{{ $pr }} 分钟/公里</div><div class="size-h6 color-subdue">♥{{ $rr }}</div></div>
+                        <div class="lifelog-detail-seg"><div class="size-h6 color-highlight">{{ printf "%.0f km" $segEnd }}</div><div class="size-h6 color-subdue">{{ $pr }} 分钟/公里</div><div class="size-h6 color-subdue">{{ $rr }} bpm</div></div>
                       {{ end }}
                       {{ $segEnd = add $segEnd 1.0 }}{{ $segT0 = (index $ts $i).Float "" }}{{ $segHas = true }}
                     {{ else }}

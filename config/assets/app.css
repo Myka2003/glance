@@ -227,7 +227,6 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
   border-color: var(--color-primary);
   background: var(--color-widget-background-highlight);
 }
-.lifelog-years { width: 100%; }
 .lifelog-year-panel { display: none; }
 .lifelog-years:has(> input#mh-2026:checked) .panel-2026,
 .lifelog-years:has(> input#mh-2025:checked) .panel-2025,

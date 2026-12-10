@@ -180,3 +180,15 @@ iOS 加主屏本来就不强依赖 SW，日常用差别不大。
 文娱页每个媒介标签内，海报墙上方有一行 List 总览（Letterboxd 式横排拼条），
 由 `Myka2003/glance-list-strip` 提供（独立仓库：模板/CSS/五列契约 c0..c4）。
 点某条展开即复用同媒介海报墙。改总览版式改该仓库，再同步回 `config/glance.yml`。
+
+## 本地开发（无状态）
+
+```bash
+./dev.sh        # 默认 18080 端口，直读 config/glance.yml
+./dev.sh 8080   # 指定端口
+```
+
+- 二进制来自 nix 缓存（`nix run nixpkgs#glance` 0.8.5，与线上 0.8.8 同大版本）；
+  仓库配置本身不动（`assets-path: /app/config/assets` 是容器路径，dev.sh 临时改写）。
+- 数据仍走 Grafana Viewer Token（`~/.config/glance/grafana-viewer.token` 注入环境变量，不进仓库）。
+- 改 `config/glance.yml` 或 `config/assets/app.css` 后重启 dev.sh；上线仍走原 Vercel 部署。

@@ -451,3 +451,4 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
 /* 活动列表行: 整行可点(a 标签, 非装饰 span) */
 a.lifelog-act-row { display: flex; text-decoration: none; cursor: pointer; }
 a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--color-primary); outline: none; }
+.lifelog-thumb { width: 100%; height: auto; display: block; }

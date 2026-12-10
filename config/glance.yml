@@ -933,7 +933,6 @@ pages:
               {{ $W := .Options.IntOr "width" 252 }}{{ $H := .Options.IntOr "height" 168 }}
               {{ $pad := 14 }}
               {{ $n := len $v0 }}
-              <div>DEBUG n={{ $n }} cols={{ len (.JSON.Array (printf "%s.data.values" $framePath)) }}</div>
               {{ if eq $mode "gps" }}
                 {{ if ge $n 2 }}
                   {{ $minLo := 1e9 }}{{ $maxLo := -1e9 }}{{ $minLa := 1e9 }}{{ $maxLa := -1e9 }}
@@ -948,8 +947,7 @@ pages:
                   {{ $usedW := mul $spanLo $scale }}{{ $usedH := mul $spanLa $scale }}
                   {{ $ox := sub (div (toFloat $W) 2.0) (div $usedW 2.0) }}{{ $oy := sub (div (toFloat $H) 2.0) (div $usedH 2.0) }}
                   {{ $nCols := len (.JSON.Array (printf "%s.data.values" $framePath)) }}
-                  <div>DEBUG2 scale={{ $scale }} ox={{ $ox }} oy={{ $oy }} used={{ $usedW }}x{{ $usedH }}</div>
-                  {{ $hasPerPoint := ge $nCols 4 }}
+                      {{ $hasPerPoint := ge $nCols 4 }}
                   {{ $cols := $v1 }}{{ if $hasPerPoint }}{{ $cols = $root.JSON.Array (printf "%s.data.values.3" $framePath) }}{{ end }}
                   {{ $curD := "" }}{{ $curC := "" }}
                   {{ $svgOpen := printf "<svg class=\"lifelog-thumb\" viewBox=\"0 0 %d %d\" preserveAspectRatio=\"xMidYMid meet\" xmlns=\"http://www.w3.org/2000/svg\">" $W $H }}
@@ -969,8 +967,7 @@ pages:
                   {{ end }}
                   {{ if ne $curD "" }}{{ $svgInner = concat $svgInner (printf "<path d=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>" $curD $curC) }}{{ end }}
                   {{ $svgInner = concat $svgInner "</svg>" }}
-                  <div>DEBUG3 innerlen={{ len $svgInner }} curC={{ $curC }}</div>
-                  {{ $svgInner | safeHTML }}
+                      {{ $svgInner | safeHTML }}
                 {{ else }}
                   <div class="lifelog-thumb-box"><span class="lifelog-thumb-empty">无轨迹</span></div>
                 {{ end }}

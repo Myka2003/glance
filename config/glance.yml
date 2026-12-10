@@ -997,13 +997,10 @@ pages:
                 {{ if ne $curD "" }}<path d="{{ $curD }}" fill="none" stroke="{{ $curC }}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>{{ end }}
                 </svg>
                 {{ $tMax := 1.0 }}{{ range $ts }}{{ $tv := .Float "" }}{{ if gt $tv $tMax }}{{ $tMax = $tv }}{{ end }}{{ end }}
-                {{ $sNames := slice "心率" "配速" "海拔" }}
-                {{ $sUnits := slice " bpm" " min/km" " m" }}
-                {{ $sColors := slice "#ff7b72" "#58a6ff" "#d29922" }}
-                {{ $sInverts := slice false true false }}
-                {{ $sVals := slice $hrs $paces $elevs }}
-                {{ range $si, $s := $sVals }}
-                  {{ $vals := $s }}
+                { $sName := "心率" }{ $sUnit := " bpm" }{ $sColor := "#ff7b72" }{ $sInvert := false }{ $vals := $hrs }
+                { $sName := "配速" }{ $sUnit := " min/km" }{ $sColor := "#58a6ff" }{ $sInvert := true }{ $vals := $paces }
+                { $sName := "海拔" }{ $sUnit := " m" }{ $sColor := "#d29922" }{ $sInvert := false }{ $vals := $elevs }
+
                   {{ $sMin := 1e9 }}{{ $sMax := -1e9 }}{{ $sN := 0 }}
                   {{ range $vals }}{{ $raw := .String "" }}{{ if ne $raw "" }}{{ $v := .Float "" }}{{ if lt $v $sMin }}{{ $sMin = $v }}{{ end }}{{ if gt $v $sMax }}{{ $sMax = $v }}{{ end }}{{ $sN = add $sN 1 }}{{ end }}{{ end }}
                   {{ if ge $sN 2 }}
@@ -1012,7 +1009,7 @@ pages:
                     {{ $CW := 720 }}{{ $CH := 120 }}{{ $cPadL := 8 }}{{ $cPadR := 8 }}{{ $cPadT := 18 }}{{ $cPadB := 16 }}
                     {{ $plotW := sub $CW (add $cPadL $cPadR) }}{{ $plotH := sub $CH (add $cPadT $cPadB) }}
                     <div class="lifelog-detail-curve">
-                      <div class="size-h6 color-subdue">{{ (index $sNames $si) }}{{ (index $sUnits $si) }} · {{ printf "%.0f" $sMin }} – {{ printf "%.0f" $sMax }}</div>
+                      <div class="size-h6 color-subdue">{{ $sName }}{{ $sUnit }} · {{ printf "%.0f" $sMin }} – {{ printf "%.0f" $sMax }}</div>
                       <svg class="lifelog-detail-curve-svg" viewBox="0 0 {{ $CW }} {{ $CH }}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
                         {{ $d := "" }}{{ $started := false }}
                         {{ range $i, $vObj := $vals }}
@@ -1022,17 +1019,16 @@ pages:
                           {{ if ne $raw "" }}
                             {{ $v := $vObj.Float "" }}
                             {{ $py := 0.0 }}
-                            {{ if (index $sInverts $si) }}{{ $py = add (toFloat $cPadT) (div (mul (sub $v $sMin) (toFloat $plotH)) $span) }}{{ else }}{{ $py = sub (toFloat (add $cPadT $plotH)) (div (mul (sub $v $sMin) (toFloat $plotH)) $span) }}{{ end }}
+                            {{ if $sInvert }}{{ $py = add (toFloat $cPadT) (div (mul (sub $v $sMin) (toFloat $plotH)) $span) }}{{ else }}{{ $py = sub (toFloat (add $cPadT $plotH)) (div (mul (sub $v $sMin) (toFloat $plotH)) $span) }}{{ end }}
                             {{ if not $started }}{{ $d = printf "M%.1f,%.1f" $px $py }}{{ $started = true }}{{ else }}{{ $d = concat $d (printf " L%.1f,%.1f" $px $py) }}{{ end }}
                           {{ else }}
                             {{ $started = false }}
                           {{ end }}
                         {{ end }}
-                        <path d="{{ $d }}" fill="none" stroke="{{ (index $sColors $si) }}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+                        <path d="{{ $d }}" fill="none" stroke="{{ $sColor }}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
                         <text x="{{ $cPadL }}" y="{{ $cPadT }}" font-size="9" fill="var(--color-text-subdue)">{{ printf "%.1f" $tMax }} 分钟</text>
                       </svg>
                     </div>
-                  {{ end }}
                 {{ end }}
               {{ else }}
                 <div class="lifelog-thumb-box"><span class="lifelog-thumb-empty">无轨迹</span></div>

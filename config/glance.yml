@@ -969,6 +969,7 @@ pages:
                   {{ end }}
                   {{ if ne $curD "" }}{{ $svgInner = concat $svgInner (printf "<path d=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>" $curD $curC) }}{{ end }}
                   {{ $svgInner = concat $svgInner "</svg>" }}
+                  <div>DEBUG3 innerlen={{ len $svgInner }} curC={{ $curC }}</div>
                   {{ $svgInner | safeHTML }}
                 {{ else }}
                   <div class="lifelog-thumb-box"><span class="lifelog-thumb-empty">无轨迹</span></div>

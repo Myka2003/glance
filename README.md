@@ -174,3 +174,9 @@ iOS 加主屏本来就不强依赖 SW，日常用差别不大。
 文娱页四面海报墙（影视/音乐/游戏/读书 group 标签页）共用 `Myka2003/glance-poster-wall`
 （通用海报墙：同一套模板复制四份，只改 `medium`）。改版式先改该仓库的模板/CSS，
 再同步回 `config/glance.yml` / `config/assets/app.css`，不要四面墙各改各的。
+
+### List 总览条组件
+
+文娱页每个媒介标签内，海报墙上方有一行 List 总览（Letterboxd 式横排拼条），
+由 `Myka2003/glance-list-strip` 提供（独立仓库：模板/CSS/五列契约 c0..c4）。
+点某条展开即复用同媒介海报墙。改总览版式改该仓库，再同步回 `config/glance.yml`。

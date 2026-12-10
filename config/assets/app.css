@@ -384,7 +384,9 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
 .lifelog-list-strip {
   list-style: none;
   margin: 0;
-  padding: 0;
+  /* bleed 安全区（外层）：frameless 去掉了 widget 内边距，这里在 strip 上补回透明留白，
+     横向对齐卡片内边距 17px，使首张海报与标题文字、与上方卡片框线同一 x。 */
+  padding-inline: var(--widget-content-horizontal-padding, 17px);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -396,10 +398,7 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
   overflow: hidden;
   border-radius: 2px;
   container: list-strip / inline-size;
-  /* bleed 安全区：frameless 去掉了 widget 内边距，这里补回透明留白（不恢复边框/底色）。
-     横向贴齐卡片内边距 17px，纵向 4px（标题行已隔开）；阴影在留白内不被裁。 */
-  padding: 4px 17px;
-  margin-inline: -17px;
+  padding-block: 4px; /* 纵向留白：让海报阴影不贴标题行；横向 bleed 在 .lifelog-list-strip 上 */
 }
 .lifelog-list-covers a {
   position: relative;

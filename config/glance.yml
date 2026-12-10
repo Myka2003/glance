@@ -429,7 +429,10 @@ pages:
                       type: postgres
                     rawQuery: true
                     format: table
-                    rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(w.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id LEFT JOIN serving.work_cover w ON w.entity_id=e.id WHERE c.deleted_at IS NULL AND c.medium='film' ORDER BY c.local_date DESC, c.id DESC LIMIT 36;"
+                    rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(w.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id LEFT JOIN serving.work_cover w ON w.entity_id=e.id WHERE c.deleted_at IS NULL AND c.medium='film' ORDER BY c.local_date DESC, c.id DESC LIMIT 72;"
+              options:
+                pwId: pw-film
+                pwName: pw-film-pager
               template: |
                 {{ $total := .JSON.Int "results.filmStats.frames.0.data.values.0.0" }}
                 {{ $avg := .JSON.Float "results.filmStats.frames.0.data.values.1.0" }}
@@ -442,10 +445,28 @@ pages:
                 {{ $comments := .JSON.Array "results.filmRecent.frames.0.data.values.6" }}
                 {{ $urls := .JSON.Array "results.filmRecent.frames.0.data.values.7" }}
                 {{ $covers := .JSON.Array "results.filmRecent.frames.0.data.values.8" }}
-                <div class="lifelog-work">
+                {{ $pwId := .Options.StringOr "pwId" "pw" }}
+                {{ $pwName := .Options.StringOr "pwName" "pw-pager" }}
+                {{ $n := len $titles }}
+                {{ $pagesMobile := 0 }}{{ if gt $n 0 }}{{ $pagesMobile = add (div (sub $n 1) 6) 1 }}{{ end }}
+                {{ $pagesDesktop := 0 }}{{ if gt $n 0 }}{{ $pagesDesktop = add (div (sub $n 1) 24) 1 }}{{ end }}
+                {{ $pages := $pagesMobile }}{{ if gt $pagesDesktop $pages }}{{ $pages = $pagesDesktop }}{{ end }}
+                <div class="lifelog-work lifelog-poster-pager">
+                  <input type="radio" class="pw-p1" name="{{ $pwName }}" id="{{ $pwId }}-p1" checked>
+                  {{ if ge $pages 2 }}<input type="radio" class="pw-p2" name="{{ $pwName }}" id="{{ $pwId }}-p2">{{ end }}
+                  {{ if ge $pages 3 }}<input type="radio" class="pw-p3" name="{{ $pwName }}" id="{{ $pwId }}-p3">{{ end }}
+                  {{ if ge $pages 4 }}<input type="radio" class="pw-p4" name="{{ $pwName }}" id="{{ $pwId }}-p4">{{ end }}
+                  {{ if ge $pages 5 }}<input type="radio" class="pw-p5" name="{{ $pwName }}" id="{{ $pwId }}-p5">{{ end }}
+                  {{ if ge $pages 6 }}<input type="radio" class="pw-p6" name="{{ $pwName }}" id="{{ $pwId }}-p6">{{ end }}
+                  {{ if ge $pages 7 }}<input type="radio" class="pw-p7" name="{{ $pwName }}" id="{{ $pwId }}-p7">{{ end }}
+                  {{ if ge $pages 8 }}<input type="radio" class="pw-p8" name="{{ $pwName }}" id="{{ $pwId }}-p8">{{ end }}
+                  {{ if ge $pages 9 }}<input type="radio" class="pw-p9" name="{{ $pwName }}" id="{{ $pwId }}-p9">{{ end }}
+                  {{ if ge $pages 10 }}<input type="radio" class="pw-p10" name="{{ $pwName }}" id="{{ $pwId }}-p10">{{ end }}
+                  {{ if ge $pages 11 }}<input type="radio" class="pw-p11" name="{{ $pwName }}" id="{{ $pwId }}-p11">{{ end }}
+                  {{ if ge $pages 12 }}<input type="radio" class="pw-p12" name="{{ $pwName }}" id="{{ $pwId }}-p12">{{ end }}
                   <div class="lifelog-work-head">
                     <span class="size-h2 color-highlight">{{ printf "%.2f" $avg }}<span class="lifelog-work-starunit">★</span></span>
-                    <span class="size-h6 color-subdue">共 {{ $total }} 部</span>
+                    <span class="size-h6 color-subdue">共 {{ $total }} UNIT</span>
                   </div>
                   <ul class="lifelog-poster-wall">
                     {{ range $i, $title := $titles }}
@@ -472,6 +493,32 @@ pages:
                       </li>
                     {{ end }}
                   </ul>
+                  <div class="lifelog-poster-pager-btns">
+                    {{ if ge $pages 1 }}{{ if gt 1 1 }}<label class="lifelog-poster-nav pw-nav-p1" for="{{ $pwId }}-p0">‹ 上一页</label>{{ end }}{{ if lt 1 $pages }}<label class="lifelog-poster-nav pw-nav-p1" for="{{ $pwId }}-p2">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 2 }}{{ if gt 2 1 }}<label class="lifelog-poster-nav pw-nav-p2" for="{{ $pwId }}-p1">‹ 上一页</label>{{ end }}{{ if lt 2 $pages }}<label class="lifelog-poster-nav pw-nav-p2" for="{{ $pwId }}-p3">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 3 }}{{ if gt 3 1 }}<label class="lifelog-poster-nav pw-nav-p3" for="{{ $pwId }}-p2">‹ 上一页</label>{{ end }}{{ if lt 3 $pages }}<label class="lifelog-poster-nav pw-nav-p3" for="{{ $pwId }}-p4">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 4 }}{{ if gt 4 1 }}<label class="lifelog-poster-nav pw-nav-p4" for="{{ $pwId }}-p3">‹ 上一页</label>{{ end }}{{ if lt 4 $pages }}<label class="lifelog-poster-nav pw-nav-p4" for="{{ $pwId }}-p5">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 5 }}{{ if gt 5 1 }}<label class="lifelog-poster-nav pw-nav-p5" for="{{ $pwId }}-p4">‹ 上一页</label>{{ end }}{{ if lt 5 $pages }}<label class="lifelog-poster-nav pw-nav-p5" for="{{ $pwId }}-p6">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 6 }}{{ if gt 6 1 }}<label class="lifelog-poster-nav pw-nav-p6" for="{{ $pwId }}-p5">‹ 上一页</label>{{ end }}{{ if lt 6 $pages }}<label class="lifelog-poster-nav pw-nav-p6" for="{{ $pwId }}-p7">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 7 }}{{ if gt 7 1 }}<label class="lifelog-poster-nav pw-nav-p7" for="{{ $pwId }}-p6">‹ 上一页</label>{{ end }}{{ if lt 7 $pages }}<label class="lifelog-poster-nav pw-nav-p7" for="{{ $pwId }}-p8">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 8 }}{{ if gt 8 1 }}<label class="lifelog-poster-nav pw-nav-p8" for="{{ $pwId }}-p7">‹ 上一页</label>{{ end }}{{ if lt 8 $pages }}<label class="lifelog-poster-nav pw-nav-p8" for="{{ $pwId }}-p9">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 9 }}{{ if gt 9 1 }}<label class="lifelog-poster-nav pw-nav-p9" for="{{ $pwId }}-p8">‹ 上一页</label>{{ end }}{{ if lt 9 $pages }}<label class="lifelog-poster-nav pw-nav-p9" for="{{ $pwId }}-p10">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 10 }}{{ if gt 10 1 }}<label class="lifelog-poster-nav pw-nav-p10" for="{{ $pwId }}-p9">‹ 上一页</label>{{ end }}{{ if lt 10 $pages }}<label class="lifelog-poster-nav pw-nav-p10" for="{{ $pwId }}-p11">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 11 }}{{ if gt 11 1 }}<label class="lifelog-poster-nav pw-nav-p11" for="{{ $pwId }}-p10">‹ 上一页</label>{{ end }}{{ if lt 11 $pages }}<label class="lifelog-poster-nav pw-nav-p11" for="{{ $pwId }}-p12">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 12 }}{{ if gt 12 1 }}<label class="lifelog-poster-nav pw-nav-p12" for="{{ $pwId }}-p11">‹ 上一页</label>{{ end }}{{ if lt 12 $pages }}<label class="lifelog-poster-nav pw-nav-p12" for="{{ $pwId }}-p13">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 1 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="1" for="{{ $pwId }}-p1">1</label>{{ end }}
+                    {{ if ge $pages 2 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="2" for="{{ $pwId }}-p2">2</label>{{ end }}
+                    {{ if ge $pages 3 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="3" for="{{ $pwId }}-p3">3</label>{{ end }}
+                    {{ if ge $pages 4 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="4" for="{{ $pwId }}-p4">4</label>{{ end }}
+                    {{ if ge $pages 5 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="5" for="{{ $pwId }}-p5">5</label>{{ end }}
+                    {{ if ge $pages 6 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="6" for="{{ $pwId }}-p6">6</label>{{ end }}
+                    {{ if ge $pages 7 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="7" for="{{ $pwId }}-p7">7</label>{{ end }}
+                    {{ if ge $pages 8 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="8" for="{{ $pwId }}-p8">8</label>{{ end }}
+                    {{ if ge $pages 9 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="9" for="{{ $pwId }}-p9">9</label>{{ end }}
+                    {{ if ge $pages 10 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="10" for="{{ $pwId }}-p10">10</label>{{ end }}
+                    {{ if ge $pages 11 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="11" for="{{ $pwId }}-p11">11</label>{{ end }}
+                    {{ if ge $pages 12 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="12" for="{{ $pwId }}-p12">12</label>{{ end }}
+                  </div>
                 </div>
 
             - type: custom-api
@@ -499,7 +546,10 @@ pages:
                       type: postgres
                     rawQuery: true
                     format: table
-                    rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(w.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id LEFT JOIN serving.work_cover w ON w.entity_id=e.id WHERE c.deleted_at IS NULL AND c.medium='music' ORDER BY c.local_date DESC, c.id DESC LIMIT 36;"
+                    rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(w.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id LEFT JOIN serving.work_cover w ON w.entity_id=e.id WHERE c.deleted_at IS NULL AND c.medium='music' ORDER BY c.local_date DESC, c.id DESC LIMIT 72;"
+              options:
+                pwId: pw-music
+                pwName: pw-music-pager
               template: |
                 {{ $total := .JSON.Int "results.musicStats.frames.0.data.values.0.0" }}
                 {{ $avg := .JSON.Float "results.musicStats.frames.0.data.values.1.0" }}
@@ -512,10 +562,28 @@ pages:
                 {{ $comments := .JSON.Array "results.musicRecent.frames.0.data.values.6" }}
                 {{ $urls := .JSON.Array "results.musicRecent.frames.0.data.values.7" }}
                 {{ $covers := .JSON.Array "results.musicRecent.frames.0.data.values.8" }}
-                <div class="lifelog-work">
+                {{ $pwId := .Options.StringOr "pwId" "pw" }}
+                {{ $pwName := .Options.StringOr "pwName" "pw-pager" }}
+                {{ $n := len $titles }}
+                {{ $pagesMobile := 0 }}{{ if gt $n 0 }}{{ $pagesMobile = add (div (sub $n 1) 6) 1 }}{{ end }}
+                {{ $pagesDesktop := 0 }}{{ if gt $n 0 }}{{ $pagesDesktop = add (div (sub $n 1) 24) 1 }}{{ end }}
+                {{ $pages := $pagesMobile }}{{ if gt $pagesDesktop $pages }}{{ $pages = $pagesDesktop }}{{ end }}
+                <div class="lifelog-work lifelog-poster-pager">
+                  <input type="radio" class="pw-p1" name="{{ $pwName }}" id="{{ $pwId }}-p1" checked>
+                  {{ if ge $pages 2 }}<input type="radio" class="pw-p2" name="{{ $pwName }}" id="{{ $pwId }}-p2">{{ end }}
+                  {{ if ge $pages 3 }}<input type="radio" class="pw-p3" name="{{ $pwName }}" id="{{ $pwId }}-p3">{{ end }}
+                  {{ if ge $pages 4 }}<input type="radio" class="pw-p4" name="{{ $pwName }}" id="{{ $pwId }}-p4">{{ end }}
+                  {{ if ge $pages 5 }}<input type="radio" class="pw-p5" name="{{ $pwName }}" id="{{ $pwId }}-p5">{{ end }}
+                  {{ if ge $pages 6 }}<input type="radio" class="pw-p6" name="{{ $pwName }}" id="{{ $pwId }}-p6">{{ end }}
+                  {{ if ge $pages 7 }}<input type="radio" class="pw-p7" name="{{ $pwName }}" id="{{ $pwId }}-p7">{{ end }}
+                  {{ if ge $pages 8 }}<input type="radio" class="pw-p8" name="{{ $pwName }}" id="{{ $pwId }}-p8">{{ end }}
+                  {{ if ge $pages 9 }}<input type="radio" class="pw-p9" name="{{ $pwName }}" id="{{ $pwId }}-p9">{{ end }}
+                  {{ if ge $pages 10 }}<input type="radio" class="pw-p10" name="{{ $pwName }}" id="{{ $pwId }}-p10">{{ end }}
+                  {{ if ge $pages 11 }}<input type="radio" class="pw-p11" name="{{ $pwName }}" id="{{ $pwId }}-p11">{{ end }}
+                  {{ if ge $pages 12 }}<input type="radio" class="pw-p12" name="{{ $pwName }}" id="{{ $pwId }}-p12">{{ end }}
                   <div class="lifelog-work-head">
                     <span class="size-h2 color-highlight">{{ printf "%.2f" $avg }}<span class="lifelog-work-starunit">★</span></span>
-                    <span class="size-h6 color-subdue">共 {{ $total }} 部</span>
+                    <span class="size-h6 color-subdue">共 {{ $total }} UNIT</span>
                   </div>
                   <ul class="lifelog-poster-wall">
                     {{ range $i, $title := $titles }}
@@ -542,6 +610,32 @@ pages:
                       </li>
                     {{ end }}
                   </ul>
+                  <div class="lifelog-poster-pager-btns">
+                    {{ if ge $pages 1 }}{{ if gt 1 1 }}<label class="lifelog-poster-nav pw-nav-p1" for="{{ $pwId }}-p0">‹ 上一页</label>{{ end }}{{ if lt 1 $pages }}<label class="lifelog-poster-nav pw-nav-p1" for="{{ $pwId }}-p2">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 2 }}{{ if gt 2 1 }}<label class="lifelog-poster-nav pw-nav-p2" for="{{ $pwId }}-p1">‹ 上一页</label>{{ end }}{{ if lt 2 $pages }}<label class="lifelog-poster-nav pw-nav-p2" for="{{ $pwId }}-p3">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 3 }}{{ if gt 3 1 }}<label class="lifelog-poster-nav pw-nav-p3" for="{{ $pwId }}-p2">‹ 上一页</label>{{ end }}{{ if lt 3 $pages }}<label class="lifelog-poster-nav pw-nav-p3" for="{{ $pwId }}-p4">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 4 }}{{ if gt 4 1 }}<label class="lifelog-poster-nav pw-nav-p4" for="{{ $pwId }}-p3">‹ 上一页</label>{{ end }}{{ if lt 4 $pages }}<label class="lifelog-poster-nav pw-nav-p4" for="{{ $pwId }}-p5">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 5 }}{{ if gt 5 1 }}<label class="lifelog-poster-nav pw-nav-p5" for="{{ $pwId }}-p4">‹ 上一页</label>{{ end }}{{ if lt 5 $pages }}<label class="lifelog-poster-nav pw-nav-p5" for="{{ $pwId }}-p6">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 6 }}{{ if gt 6 1 }}<label class="lifelog-poster-nav pw-nav-p6" for="{{ $pwId }}-p5">‹ 上一页</label>{{ end }}{{ if lt 6 $pages }}<label class="lifelog-poster-nav pw-nav-p6" for="{{ $pwId }}-p7">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 7 }}{{ if gt 7 1 }}<label class="lifelog-poster-nav pw-nav-p7" for="{{ $pwId }}-p6">‹ 上一页</label>{{ end }}{{ if lt 7 $pages }}<label class="lifelog-poster-nav pw-nav-p7" for="{{ $pwId }}-p8">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 8 }}{{ if gt 8 1 }}<label class="lifelog-poster-nav pw-nav-p8" for="{{ $pwId }}-p7">‹ 上一页</label>{{ end }}{{ if lt 8 $pages }}<label class="lifelog-poster-nav pw-nav-p8" for="{{ $pwId }}-p9">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 9 }}{{ if gt 9 1 }}<label class="lifelog-poster-nav pw-nav-p9" for="{{ $pwId }}-p8">‹ 上一页</label>{{ end }}{{ if lt 9 $pages }}<label class="lifelog-poster-nav pw-nav-p9" for="{{ $pwId }}-p10">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 10 }}{{ if gt 10 1 }}<label class="lifelog-poster-nav pw-nav-p10" for="{{ $pwId }}-p9">‹ 上一页</label>{{ end }}{{ if lt 10 $pages }}<label class="lifelog-poster-nav pw-nav-p10" for="{{ $pwId }}-p11">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 11 }}{{ if gt 11 1 }}<label class="lifelog-poster-nav pw-nav-p11" for="{{ $pwId }}-p10">‹ 上一页</label>{{ end }}{{ if lt 11 $pages }}<label class="lifelog-poster-nav pw-nav-p11" for="{{ $pwId }}-p12">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 12 }}{{ if gt 12 1 }}<label class="lifelog-poster-nav pw-nav-p12" for="{{ $pwId }}-p11">‹ 上一页</label>{{ end }}{{ if lt 12 $pages }}<label class="lifelog-poster-nav pw-nav-p12" for="{{ $pwId }}-p13">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 1 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="1" for="{{ $pwId }}-p1">1</label>{{ end }}
+                    {{ if ge $pages 2 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="2" for="{{ $pwId }}-p2">2</label>{{ end }}
+                    {{ if ge $pages 3 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="3" for="{{ $pwId }}-p3">3</label>{{ end }}
+                    {{ if ge $pages 4 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="4" for="{{ $pwId }}-p4">4</label>{{ end }}
+                    {{ if ge $pages 5 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="5" for="{{ $pwId }}-p5">5</label>{{ end }}
+                    {{ if ge $pages 6 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="6" for="{{ $pwId }}-p6">6</label>{{ end }}
+                    {{ if ge $pages 7 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="7" for="{{ $pwId }}-p7">7</label>{{ end }}
+                    {{ if ge $pages 8 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="8" for="{{ $pwId }}-p8">8</label>{{ end }}
+                    {{ if ge $pages 9 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="9" for="{{ $pwId }}-p9">9</label>{{ end }}
+                    {{ if ge $pages 10 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="10" for="{{ $pwId }}-p10">10</label>{{ end }}
+                    {{ if ge $pages 11 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="11" for="{{ $pwId }}-p11">11</label>{{ end }}
+                    {{ if ge $pages 12 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="12" for="{{ $pwId }}-p12">12</label>{{ end }}
+                  </div>
                 </div>
 
             - type: custom-api
@@ -569,7 +663,10 @@ pages:
                       type: postgres
                     rawQuery: true
                     format: table
-                    rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(w.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id LEFT JOIN serving.work_cover w ON w.entity_id=e.id WHERE c.deleted_at IS NULL AND c.medium='game' ORDER BY c.local_date DESC, c.id DESC LIMIT 36;"
+                    rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(w.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id LEFT JOIN serving.work_cover w ON w.entity_id=e.id WHERE c.deleted_at IS NULL AND c.medium='game' ORDER BY c.local_date DESC, c.id DESC LIMIT 72;"
+              options:
+                pwId: pw-game
+                pwName: pw-game-pager
               template: |
                 {{ $total := .JSON.Int "results.gameStats.frames.0.data.values.0.0" }}
                 {{ $avg := .JSON.Float "results.gameStats.frames.0.data.values.1.0" }}
@@ -582,10 +679,28 @@ pages:
                 {{ $comments := .JSON.Array "results.gameRecent.frames.0.data.values.6" }}
                 {{ $urls := .JSON.Array "results.gameRecent.frames.0.data.values.7" }}
                 {{ $covers := .JSON.Array "results.gameRecent.frames.0.data.values.8" }}
-                <div class="lifelog-work">
+                {{ $pwId := .Options.StringOr "pwId" "pw" }}
+                {{ $pwName := .Options.StringOr "pwName" "pw-pager" }}
+                {{ $n := len $titles }}
+                {{ $pagesMobile := 0 }}{{ if gt $n 0 }}{{ $pagesMobile = add (div (sub $n 1) 6) 1 }}{{ end }}
+                {{ $pagesDesktop := 0 }}{{ if gt $n 0 }}{{ $pagesDesktop = add (div (sub $n 1) 24) 1 }}{{ end }}
+                {{ $pages := $pagesMobile }}{{ if gt $pagesDesktop $pages }}{{ $pages = $pagesDesktop }}{{ end }}
+                <div class="lifelog-work lifelog-poster-pager">
+                  <input type="radio" class="pw-p1" name="{{ $pwName }}" id="{{ $pwId }}-p1" checked>
+                  {{ if ge $pages 2 }}<input type="radio" class="pw-p2" name="{{ $pwName }}" id="{{ $pwId }}-p2">{{ end }}
+                  {{ if ge $pages 3 }}<input type="radio" class="pw-p3" name="{{ $pwName }}" id="{{ $pwId }}-p3">{{ end }}
+                  {{ if ge $pages 4 }}<input type="radio" class="pw-p4" name="{{ $pwName }}" id="{{ $pwId }}-p4">{{ end }}
+                  {{ if ge $pages 5 }}<input type="radio" class="pw-p5" name="{{ $pwName }}" id="{{ $pwId }}-p5">{{ end }}
+                  {{ if ge $pages 6 }}<input type="radio" class="pw-p6" name="{{ $pwName }}" id="{{ $pwId }}-p6">{{ end }}
+                  {{ if ge $pages 7 }}<input type="radio" class="pw-p7" name="{{ $pwName }}" id="{{ $pwId }}-p7">{{ end }}
+                  {{ if ge $pages 8 }}<input type="radio" class="pw-p8" name="{{ $pwName }}" id="{{ $pwId }}-p8">{{ end }}
+                  {{ if ge $pages 9 }}<input type="radio" class="pw-p9" name="{{ $pwName }}" id="{{ $pwId }}-p9">{{ end }}
+                  {{ if ge $pages 10 }}<input type="radio" class="pw-p10" name="{{ $pwName }}" id="{{ $pwId }}-p10">{{ end }}
+                  {{ if ge $pages 11 }}<input type="radio" class="pw-p11" name="{{ $pwName }}" id="{{ $pwId }}-p11">{{ end }}
+                  {{ if ge $pages 12 }}<input type="radio" class="pw-p12" name="{{ $pwName }}" id="{{ $pwId }}-p12">{{ end }}
                   <div class="lifelog-work-head">
                     <span class="size-h2 color-highlight">{{ printf "%.2f" $avg }}<span class="lifelog-work-starunit">★</span></span>
-                    <span class="size-h6 color-subdue">共 {{ $total }} 部</span>
+                    <span class="size-h6 color-subdue">共 {{ $total }} UNIT</span>
                   </div>
                   <ul class="lifelog-poster-wall">
                     {{ range $i, $title := $titles }}
@@ -612,6 +727,32 @@ pages:
                       </li>
                     {{ end }}
                   </ul>
+                  <div class="lifelog-poster-pager-btns">
+                    {{ if ge $pages 1 }}{{ if gt 1 1 }}<label class="lifelog-poster-nav pw-nav-p1" for="{{ $pwId }}-p0">‹ 上一页</label>{{ end }}{{ if lt 1 $pages }}<label class="lifelog-poster-nav pw-nav-p1" for="{{ $pwId }}-p2">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 2 }}{{ if gt 2 1 }}<label class="lifelog-poster-nav pw-nav-p2" for="{{ $pwId }}-p1">‹ 上一页</label>{{ end }}{{ if lt 2 $pages }}<label class="lifelog-poster-nav pw-nav-p2" for="{{ $pwId }}-p3">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 3 }}{{ if gt 3 1 }}<label class="lifelog-poster-nav pw-nav-p3" for="{{ $pwId }}-p2">‹ 上一页</label>{{ end }}{{ if lt 3 $pages }}<label class="lifelog-poster-nav pw-nav-p3" for="{{ $pwId }}-p4">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 4 }}{{ if gt 4 1 }}<label class="lifelog-poster-nav pw-nav-p4" for="{{ $pwId }}-p3">‹ 上一页</label>{{ end }}{{ if lt 4 $pages }}<label class="lifelog-poster-nav pw-nav-p4" for="{{ $pwId }}-p5">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 5 }}{{ if gt 5 1 }}<label class="lifelog-poster-nav pw-nav-p5" for="{{ $pwId }}-p4">‹ 上一页</label>{{ end }}{{ if lt 5 $pages }}<label class="lifelog-poster-nav pw-nav-p5" for="{{ $pwId }}-p6">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 6 }}{{ if gt 6 1 }}<label class="lifelog-poster-nav pw-nav-p6" for="{{ $pwId }}-p5">‹ 上一页</label>{{ end }}{{ if lt 6 $pages }}<label class="lifelog-poster-nav pw-nav-p6" for="{{ $pwId }}-p7">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 7 }}{{ if gt 7 1 }}<label class="lifelog-poster-nav pw-nav-p7" for="{{ $pwId }}-p6">‹ 上一页</label>{{ end }}{{ if lt 7 $pages }}<label class="lifelog-poster-nav pw-nav-p7" for="{{ $pwId }}-p8">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 8 }}{{ if gt 8 1 }}<label class="lifelog-poster-nav pw-nav-p8" for="{{ $pwId }}-p7">‹ 上一页</label>{{ end }}{{ if lt 8 $pages }}<label class="lifelog-poster-nav pw-nav-p8" for="{{ $pwId }}-p9">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 9 }}{{ if gt 9 1 }}<label class="lifelog-poster-nav pw-nav-p9" for="{{ $pwId }}-p8">‹ 上一页</label>{{ end }}{{ if lt 9 $pages }}<label class="lifelog-poster-nav pw-nav-p9" for="{{ $pwId }}-p10">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 10 }}{{ if gt 10 1 }}<label class="lifelog-poster-nav pw-nav-p10" for="{{ $pwId }}-p9">‹ 上一页</label>{{ end }}{{ if lt 10 $pages }}<label class="lifelog-poster-nav pw-nav-p10" for="{{ $pwId }}-p11">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 11 }}{{ if gt 11 1 }}<label class="lifelog-poster-nav pw-nav-p11" for="{{ $pwId }}-p10">‹ 上一页</label>{{ end }}{{ if lt 11 $pages }}<label class="lifelog-poster-nav pw-nav-p11" for="{{ $pwId }}-p12">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 12 }}{{ if gt 12 1 }}<label class="lifelog-poster-nav pw-nav-p12" for="{{ $pwId }}-p11">‹ 上一页</label>{{ end }}{{ if lt 12 $pages }}<label class="lifelog-poster-nav pw-nav-p12" for="{{ $pwId }}-p13">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 1 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="1" for="{{ $pwId }}-p1">1</label>{{ end }}
+                    {{ if ge $pages 2 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="2" for="{{ $pwId }}-p2">2</label>{{ end }}
+                    {{ if ge $pages 3 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="3" for="{{ $pwId }}-p3">3</label>{{ end }}
+                    {{ if ge $pages 4 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="4" for="{{ $pwId }}-p4">4</label>{{ end }}
+                    {{ if ge $pages 5 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="5" for="{{ $pwId }}-p5">5</label>{{ end }}
+                    {{ if ge $pages 6 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="6" for="{{ $pwId }}-p6">6</label>{{ end }}
+                    {{ if ge $pages 7 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="7" for="{{ $pwId }}-p7">7</label>{{ end }}
+                    {{ if ge $pages 8 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="8" for="{{ $pwId }}-p8">8</label>{{ end }}
+                    {{ if ge $pages 9 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="9" for="{{ $pwId }}-p9">9</label>{{ end }}
+                    {{ if ge $pages 10 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="10" for="{{ $pwId }}-p10">10</label>{{ end }}
+                    {{ if ge $pages 11 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="11" for="{{ $pwId }}-p11">11</label>{{ end }}
+                    {{ if ge $pages 12 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="12" for="{{ $pwId }}-p12">12</label>{{ end }}
+                  </div>
                 </div>
 
             - type: custom-api
@@ -639,7 +780,10 @@ pages:
                       type: postgres
                     rawQuery: true
                     format: table
-                    rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(w.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id LEFT JOIN serving.work_cover w ON w.entity_id=e.id WHERE c.deleted_at IS NULL AND c.medium='book' ORDER BY c.local_date DESC, c.id DESC LIMIT 36;"
+                    rawSql: "SELECT e.title AS t, coalesce(e.original_title,'') AS o, coalesce(extract(year from e.release_date)::text,'') AS y, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, r.rating AS s, coalesce(r.comment,'') AS cm, e.url AS u, coalesce(w.cover_url,'') AS cov FROM media.consume c JOIN core.entity e ON e.id=c.subject_id JOIN media.review r ON r.consume_id=c.id LEFT JOIN serving.work_cover w ON w.entity_id=e.id WHERE c.deleted_at IS NULL AND c.medium='book' ORDER BY c.local_date DESC, c.id DESC LIMIT 72;"
+              options:
+                pwId: pw-book
+                pwName: pw-book-pager
               template: |
                 {{ $total := .JSON.Int "results.bookStats.frames.0.data.values.0.0" }}
                 {{ $avg := .JSON.Float "results.bookStats.frames.0.data.values.1.0" }}
@@ -652,10 +796,28 @@ pages:
                 {{ $comments := .JSON.Array "results.bookRecent.frames.0.data.values.6" }}
                 {{ $urls := .JSON.Array "results.bookRecent.frames.0.data.values.7" }}
                 {{ $covers := .JSON.Array "results.bookRecent.frames.0.data.values.8" }}
-                <div class="lifelog-work">
+                {{ $pwId := .Options.StringOr "pwId" "pw" }}
+                {{ $pwName := .Options.StringOr "pwName" "pw-pager" }}
+                {{ $n := len $titles }}
+                {{ $pagesMobile := 0 }}{{ if gt $n 0 }}{{ $pagesMobile = add (div (sub $n 1) 6) 1 }}{{ end }}
+                {{ $pagesDesktop := 0 }}{{ if gt $n 0 }}{{ $pagesDesktop = add (div (sub $n 1) 24) 1 }}{{ end }}
+                {{ $pages := $pagesMobile }}{{ if gt $pagesDesktop $pages }}{{ $pages = $pagesDesktop }}{{ end }}
+                <div class="lifelog-work lifelog-poster-pager">
+                  <input type="radio" class="pw-p1" name="{{ $pwName }}" id="{{ $pwId }}-p1" checked>
+                  {{ if ge $pages 2 }}<input type="radio" class="pw-p2" name="{{ $pwName }}" id="{{ $pwId }}-p2">{{ end }}
+                  {{ if ge $pages 3 }}<input type="radio" class="pw-p3" name="{{ $pwName }}" id="{{ $pwId }}-p3">{{ end }}
+                  {{ if ge $pages 4 }}<input type="radio" class="pw-p4" name="{{ $pwName }}" id="{{ $pwId }}-p4">{{ end }}
+                  {{ if ge $pages 5 }}<input type="radio" class="pw-p5" name="{{ $pwName }}" id="{{ $pwId }}-p5">{{ end }}
+                  {{ if ge $pages 6 }}<input type="radio" class="pw-p6" name="{{ $pwName }}" id="{{ $pwId }}-p6">{{ end }}
+                  {{ if ge $pages 7 }}<input type="radio" class="pw-p7" name="{{ $pwName }}" id="{{ $pwId }}-p7">{{ end }}
+                  {{ if ge $pages 8 }}<input type="radio" class="pw-p8" name="{{ $pwName }}" id="{{ $pwId }}-p8">{{ end }}
+                  {{ if ge $pages 9 }}<input type="radio" class="pw-p9" name="{{ $pwName }}" id="{{ $pwId }}-p9">{{ end }}
+                  {{ if ge $pages 10 }}<input type="radio" class="pw-p10" name="{{ $pwName }}" id="{{ $pwId }}-p10">{{ end }}
+                  {{ if ge $pages 11 }}<input type="radio" class="pw-p11" name="{{ $pwName }}" id="{{ $pwId }}-p11">{{ end }}
+                  {{ if ge $pages 12 }}<input type="radio" class="pw-p12" name="{{ $pwName }}" id="{{ $pwId }}-p12">{{ end }}
                   <div class="lifelog-work-head">
                     <span class="size-h2 color-highlight">{{ printf "%.2f" $avg }}<span class="lifelog-work-starunit">★</span></span>
-                    <span class="size-h6 color-subdue">共 {{ $total }} 部</span>
+                    <span class="size-h6 color-subdue">共 {{ $total }} UNIT</span>
                   </div>
                   <ul class="lifelog-poster-wall">
                     {{ range $i, $title := $titles }}
@@ -682,10 +844,33 @@ pages:
                       </li>
                     {{ end }}
                   </ul>
+                  <div class="lifelog-poster-pager-btns">
+                    {{ if ge $pages 1 }}{{ if gt 1 1 }}<label class="lifelog-poster-nav pw-nav-p1" for="{{ $pwId }}-p0">‹ 上一页</label>{{ end }}{{ if lt 1 $pages }}<label class="lifelog-poster-nav pw-nav-p1" for="{{ $pwId }}-p2">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 2 }}{{ if gt 2 1 }}<label class="lifelog-poster-nav pw-nav-p2" for="{{ $pwId }}-p1">‹ 上一页</label>{{ end }}{{ if lt 2 $pages }}<label class="lifelog-poster-nav pw-nav-p2" for="{{ $pwId }}-p3">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 3 }}{{ if gt 3 1 }}<label class="lifelog-poster-nav pw-nav-p3" for="{{ $pwId }}-p2">‹ 上一页</label>{{ end }}{{ if lt 3 $pages }}<label class="lifelog-poster-nav pw-nav-p3" for="{{ $pwId }}-p4">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 4 }}{{ if gt 4 1 }}<label class="lifelog-poster-nav pw-nav-p4" for="{{ $pwId }}-p3">‹ 上一页</label>{{ end }}{{ if lt 4 $pages }}<label class="lifelog-poster-nav pw-nav-p4" for="{{ $pwId }}-p5">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 5 }}{{ if gt 5 1 }}<label class="lifelog-poster-nav pw-nav-p5" for="{{ $pwId }}-p4">‹ 上一页</label>{{ end }}{{ if lt 5 $pages }}<label class="lifelog-poster-nav pw-nav-p5" for="{{ $pwId }}-p6">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 6 }}{{ if gt 6 1 }}<label class="lifelog-poster-nav pw-nav-p6" for="{{ $pwId }}-p5">‹ 上一页</label>{{ end }}{{ if lt 6 $pages }}<label class="lifelog-poster-nav pw-nav-p6" for="{{ $pwId }}-p7">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 7 }}{{ if gt 7 1 }}<label class="lifelog-poster-nav pw-nav-p7" for="{{ $pwId }}-p6">‹ 上一页</label>{{ end }}{{ if lt 7 $pages }}<label class="lifelog-poster-nav pw-nav-p7" for="{{ $pwId }}-p8">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 8 }}{{ if gt 8 1 }}<label class="lifelog-poster-nav pw-nav-p8" for="{{ $pwId }}-p7">‹ 上一页</label>{{ end }}{{ if lt 8 $pages }}<label class="lifelog-poster-nav pw-nav-p8" for="{{ $pwId }}-p9">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 9 }}{{ if gt 9 1 }}<label class="lifelog-poster-nav pw-nav-p9" for="{{ $pwId }}-p8">‹ 上一页</label>{{ end }}{{ if lt 9 $pages }}<label class="lifelog-poster-nav pw-nav-p9" for="{{ $pwId }}-p10">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 10 }}{{ if gt 10 1 }}<label class="lifelog-poster-nav pw-nav-p10" for="{{ $pwId }}-p9">‹ 上一页</label>{{ end }}{{ if lt 10 $pages }}<label class="lifelog-poster-nav pw-nav-p10" for="{{ $pwId }}-p11">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 11 }}{{ if gt 11 1 }}<label class="lifelog-poster-nav pw-nav-p11" for="{{ $pwId }}-p10">‹ 上一页</label>{{ end }}{{ if lt 11 $pages }}<label class="lifelog-poster-nav pw-nav-p11" for="{{ $pwId }}-p12">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 12 }}{{ if gt 12 1 }}<label class="lifelog-poster-nav pw-nav-p12" for="{{ $pwId }}-p11">‹ 上一页</label>{{ end }}{{ if lt 12 $pages }}<label class="lifelog-poster-nav pw-nav-p12" for="{{ $pwId }}-p13">下一页 ›</label>{{ end }}{{ end }}
+                    {{ if ge $pages 1 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="1" for="{{ $pwId }}-p1">1</label>{{ end }}
+                    {{ if ge $pages 2 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="2" for="{{ $pwId }}-p2">2</label>{{ end }}
+                    {{ if ge $pages 3 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="3" for="{{ $pwId }}-p3">3</label>{{ end }}
+                    {{ if ge $pages 4 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="4" for="{{ $pwId }}-p4">4</label>{{ end }}
+                    {{ if ge $pages 5 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="5" for="{{ $pwId }}-p5">5</label>{{ end }}
+                    {{ if ge $pages 6 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="6" for="{{ $pwId }}-p6">6</label>{{ end }}
+                    {{ if ge $pages 7 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="7" for="{{ $pwId }}-p7">7</label>{{ end }}
+                    {{ if ge $pages 8 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="8" for="{{ $pwId }}-p8">8</label>{{ end }}
+                    {{ if ge $pages 9 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="9" for="{{ $pwId }}-p9">9</label>{{ end }}
+                    {{ if ge $pages 10 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="10" for="{{ $pwId }}-p10">10</label>{{ end }}
+                    {{ if ge $pages 11 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="11" for="{{ $pwId }}-p11">11</label>{{ end }}
+                    {{ if ge $pages 12 }}<label class="lifelog-poster-page-btn pw-page-btn" data-p="12" for="{{ $pwId }}-p12">12</label>{{ end }}
+                  </div>
                 </div>
-
-
-# redeploy trigger 1796804937
 
   - name: 健康体育
     width: wide

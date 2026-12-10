@@ -266,9 +266,20 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
 .lifelog-years:has(> input#hh-2020:checked) .panel-h-2020,
 .lifelog-years:has(> input#hh-2019:checked) .panel-h-2019 { display: block; }
 
-/* ── 海报墙（文娱 group 内四卡共用，Letterboxd 式网格）──
- * 桌面多列封面网格，手机自动收窄；每格：封面(2:3) + 标题/副行/评价三行恒高占位。
- * 字号走原生变量（h6=11px），颜色只用语义变量；横滑不适用本墙（纵向滚页面）。
+/* ── 海报墙 Poster Wall（Glance 原生容器断点 + 客户端分页）──
+ * 尺寸三档按 widget 容器宽（上游 .widget-content 是 container-type:inline-size，
+ * @container 在其后代生效；本墙在 group 的 custom-api 内，容器即该 widget 内容区）：
+ *   >1100px：8 列，海报约 150px（Letterboxd 标准宽），圆角 5px
+ *   651~1100px：auto-fill 约 118px，圆角 4px（列数浮动，分页切片以整页 24 条计）
+ *   ≤650px：2 列，圆角 5px（原生 cards-grid ≤650 同为 2 列）
+ * 分页：服务端一次取满（部署 SQL LIMIT 72），模板发一方式 radio 页码（单组 pw-*），
+ * CSS 用 :has() + nth-child 按断点切片：桌面 24 条/页（3 页），
+ * 手机 6 条/页（最多 12 页，仅渲染有条目的页码按钮）。每页墙体固定高
+ * （桌面 calc 三行 / 手机三行），末页不足以 min-height 补齐，切页不跳高。
+ * 字号：标题/副行/评价/页脚 h6、头部 h2/h6（原生七档，不新增字号）；
+ * ≤550px 根字号由上游收至 9.4px（h6≈10.3px，原生行为）。
+ * 上一页/下一页：每页一对 label（for 指向相邻 radio），CSS 只显示当前页的一对，
+ * 首页隐藏上一页、末页隐藏下一页；页码按钮在桌面只显示 1..3、手机显示全部有条目的页。
  */
 .lifelog-poster-wall {
   list-style: none;
@@ -277,12 +288,14 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
   gap: 14px 12px;
+  /* 标准页高（桌面 3 行）：海报高=宽×1.5，行高余量为 meta 三行(6+14.85+2+14.3+2+14.85≈54px) */
+  min-height: calc(3 * (150px * 1.5 + 54px) + 2 * 14px);
 }
-.lifelog-poster { min-width: 0; }
+.lifelog-poster { display: none; min-width: 0; }
 .lifelog-poster-cover {
   display: block;
   aspect-ratio: 2 / 3;
-  border-radius: var(--border-radius); /* 墙面海报 ~121px，用全局 5px 档；小图列表另用 3px */
+  border-radius: var(--border-radius);
   overflow: hidden;
   background: var(--color-widget-background);
   border: 1px solid var(--color-widget-content-border);
@@ -334,13 +347,89 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
 }
 .lifelog-poster-stars { font-size: var(--font-size-h6); letter-spacing: 0; }
 
-/* ── 海报墙手机档（PWA 窄屏）──
- * 桌面 minmax(118px,1fr) 在 370px 时自然 2 列（原生 cards-grid 于 ≤650px 为 2 列同口径）；
- * 320px 以下两列仍需容纳：下限收至 104px，避免横向溢出；不切横滑（纵向滚页面与原生一致）。 */
-@media (max-width: 550px) {
-  .lifelog-poster-wall { grid-template-columns: repeat(2, minmax(104px, 1fr)); }
+/* 分页控件（原生 radio，与年份切换同款；仅作用于 .lifelog-poster-pager） */
+.lifelog-poster-pager > input[type="radio"] {
+  position: absolute; opacity: 0; pointer-events: none;
 }
+.lifelog-poster-page-btn:link, .lifelog-poster-page-btn {
+  display: inline-block; padding: 2px 10px; margin: 0 4px 8px 0;
+  border-radius: var(--border-radius);
+  border: 1px solid var(--color-widget-content-border);
+  color: var(--color-text-subdue); cursor: pointer;
+  font-size: var(--font-size-h6); line-height: 1.8; user-select: none;
+}
+.lifelog-poster-pager > input[type="radio"]:checked + .lifelog-poster-page-btn {
+  color: var(--color-text-highlight);
+  border-color: var(--color-primary);
+  background: var(--color-widget-background-highlight);
+}
+.lifelog-poster-nav {
+  display: none; padding: 2px 10px; margin: 0 4px 8px 0;
+  border-radius: var(--border-radius);
+  border: 1px solid var(--color-widget-content-border);
+  color: var(--color-text-subdue);
+  font-size: var(--font-size-h6); line-height: 1.8;
+  cursor: pointer; user-select: none;
+}
+/* 分页切片：默认隐藏全部条目；桌面（>650px 容器）24 条/页，手机（≤650px）6 条/页 */
+@container widget (min-width: 651px) {
+  .lifelog-poster-pager:has(> input.pw-p1:checked) .lifelog-poster-wall .lifelog-poster:nth-child(n+1):nth-child(-n+24) { display: block; }
+  .lifelog-poster-pager:has(> input.pw-p2:checked) .lifelog-poster-wall .lifelog-poster:nth-child(n+25):nth-child(-n+48) { display: block; }
+  .lifelog-poster-pager:has(> input.pw-p3:checked) .lifelog-poster-wall .lifelog-poster:nth-child(n+49):nth-child(-n+72) { display: block; }
+}
+@container widget (max-width: 650px) {
+  .lifelog-poster-pager:has(> input.pw-p1:checked) .lifelog-poster-wall .lifelog-poster:nth-child(n+1):nth-child(-n+6) { display: block; }
+  .lifelog-poster-pager:has(> input.pw-p2:checked) .lifelog-poster-wall .lifelog-poster:nth-child(n+7):nth-child(-n+12) { display: block; }
+  .lifelog-poster-pager:has(> input.pw-p3:checked) .lifelog-poster-wall .lifelog-poster:nth-child(n+13):nth-child(-n+18) { display: block; }
+  .lifelog-poster-pager:has(> input.pw-p4:checked) .lifelog-poster-wall .lifelog-poster:nth-child(n+19):nth-child(-n+24) { display: block; }
+  .lifelog-poster-pager:has(> input.pw-p5:checked) .lifelog-poster-wall .lifelog-poster:nth-child(n+25):nth-child(-n+30) { display: block; }
+  .lifelog-poster-pager:has(> input.pw-p6:checked) .lifelog-poster-wall .lifelog-poster:nth-child(n+31):nth-child(-n+36) { display: block; }
+  .lifelog-poster-pager:has(> input.pw-p7:checked) .lifelog-poster-wall .lifelog-poster:nth-child(n+37):nth-child(-n+42) { display: block; }
+  .lifelog-poster-pager:has(> input.pw-p8:checked) .lifelog-poster-wall .lifelog-poster:nth-child(n+43):nth-child(-n+48) { display: block; }
+  .lifelog-poster-pager:has(> input.pw-p9:checked) .lifelog-poster-wall .lifelog-poster:nth-child(n+49):nth-child(-n+54) { display: block; }
+  .lifelog-poster-pager:has(> input.pw-p10:checked) .lifelog-poster-wall .lifelog-poster:nth-child(n+55):nth-child(-n+60) { display: block; }
+  .lifelog-poster-pager:has(> input.pw-p11:checked) .lifelog-poster-wall .lifelog-poster:nth-child(n+61):nth-child(-n+66) { display: block; }
+  .lifelog-poster-pager:has(> input.pw-p12:checked) .lifelog-poster-wall .lifelog-poster:nth-child(n+67):nth-child(-n+72) { display: block; }
+}
+/* 上一页/下一页：只显示当前页的一对 */
+.lifelog-poster-pager:has(> input.pw-p1:checked) .pw-nav-p1 { display: inline-block; }
+.lifelog-poster-pager:has(> input.pw-p2:checked) .pw-nav-p2 { display: inline-block; }
+.lifelog-poster-pager:has(> input.pw-p3:checked) .pw-nav-p3 { display: inline-block; }
+.lifelog-poster-pager:has(> input.pw-p4:checked) .pw-nav-p4 { display: inline-block; }
+.lifelog-poster-pager:has(> input.pw-p5:checked) .pw-nav-p5 { display: inline-block; }
+.lifelog-poster-pager:has(> input.pw-p6:checked) .pw-nav-p6 { display: inline-block; }
+.lifelog-poster-pager:has(> input.pw-p7:checked) .pw-nav-p7 { display: inline-block; }
+.lifelog-poster-pager:has(> input.pw-p8:checked) .pw-nav-p8 { display: inline-block; }
+.lifelog-poster-pager:has(> input.pw-p9:checked) .pw-nav-p9 { display: inline-block; }
+.lifelog-poster-pager:has(> input.pw-p10:checked) .pw-nav-p10 { display: inline-block; }
+.lifelog-poster-pager:has(> input.pw-p11:checked) .pw-nav-p11 { display: inline-block; }
+.lifelog-poster-pager:has(> input.pw-p12:checked) .pw-nav-p12 { display: inline-block; }
 
+/* 容器断点 */
+@container widget (min-width: 1101px) {
+  .lifelog-poster-wall { grid-template-columns: repeat(8, 1fr); }
+  .lifelog-poster-cover { border-radius: 5px; }
+  .lifelog-poster-pager .pw-page-btn[data-p="4"], .lifelog-poster-pager .pw-page-btn[data-p="5"],
+  .lifelog-poster-pager .pw-page-btn[data-p="6"], .lifelog-poster-pager .pw-page-btn[data-p="7"],
+  .lifelog-poster-pager .pw-page-btn[data-p="8"], .lifelog-poster-pager .pw-page-btn[data-p="9"],
+  .lifelog-poster-pager .pw-page-btn[data-p="10"], .lifelog-poster-pager .pw-page-btn[data-p="11"],
+  .lifelog-poster-pager .pw-page-btn[data-p="12"] { display: none; }
+}
+@container widget (min-width: 651px) and (max-width: 1100px) {
+  .lifelog-poster-cover { border-radius: 4px; }
+  .lifelog-poster-pager .pw-page-btn[data-p="4"], .lifelog-poster-pager .pw-page-btn[data-p="5"],
+  .lifelog-poster-pager .pw-page-btn[data-p="6"], .lifelog-poster-pager .pw-page-btn[data-p="7"],
+  .lifelog-poster-pager .pw-page-btn[data-p="8"], .lifelog-poster-pager .pw-page-btn[data-p="9"],
+  .lifelog-poster-pager .pw-page-btn[data-p="10"], .lifelog-poster-pager .pw-page-btn[data-p="11"],
+  .lifelog-poster-pager .pw-page-btn[data-p="12"] { display: none; }
+}
+@container widget (max-width: 650px) {
+  .lifelog-poster-wall {
+    grid-template-columns: repeat(2, minmax(104px, 1fr));
+    min-height: calc(3 * (168px * 1.5 + 54px) + 2 * 14px);
+  }
+  .lifelog-poster-cover { border-radius: 5px; }
+}
 /* glance-line · 多系列折线（通用） */
 .lifelog-line-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .lifelog-line-scroll::-webkit-scrollbar { display: none; }

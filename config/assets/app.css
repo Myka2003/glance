@@ -366,3 +366,67 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
 }
+
+/* ── List 总览条（Letterboxd Featured Lists 式横排拼条，glance-list-strip 同名）──
+ * 一条 = 横排封面拼条(前 5 张竖排相连) + 标题行 + 条数/作者行。
+ * 字号走原生变量(h6=11px；标题 size-h4=14px)，颜色只用语义变量；拼条圆角与卡片同源。
+ * 行高恒定：标题/元信息各 min-height 占位，无值不塌陷。
+ */
+.lifelog-list-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.lifelog-list-item { min-width: 0; }
+.lifelog-list-covers {
+  display: flex;
+  border-radius: var(--border-radius);
+  overflow: hidden;
+  border: 1px solid var(--color-widget-content-border);
+  background: var(--color-widget-background);
+}
+.lifelog-list-covers a {
+  flex: 1 1 0;
+  min-width: 0;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+}
+.lifelog-list-covers img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.lifelog-list-ph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--color-widget-background-highlight);
+}
+.lifelog-list-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  min-width: 0;
+}
+.lifelog-list-title {
+  font-size: var(--font-size-h4);
+  line-height: 1.35;
+  min-height: 1.35em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lifelog-list-sub {
+  font-size: var(--font-size-h6);
+  line-height: 1.3;
+  min-height: 1.3em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

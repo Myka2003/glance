@@ -370,10 +370,12 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
 /* ── List 总览条（Letterboxd poster-list-overlapped 式叠放拼条）──
  * 结构照 Letterboxd 实测 CSS 还原（本地存档 _Lists • Letterboxd_files）：
  * - 每张海报：深底 + 双层柔影（0 1px 5px rgba(0,0,0,.25) / 0 1px 10px rgba(0,0,0,.35)）
- *   + 内侧浅色描边 inset 0 0 0 1px rgba(221,238,255,.075)（"白白的那层"）+ 小圆角。
- * - 拼条：flex 横排后项负边距压叠（--poster-overlap），左侧最上层 z 递减，
- *   每张加右侧投影 2px 0 7px #000，像一摞卡片；容器 overflow:hidden 收边（无 cqw 时回落固定压叠量）。
+ *   + 外侧浅边（box-shadow 外扩模拟海报外那层浅色边，深浅主题都可见）。
+ * - 拼条：flex 横排，后项负边距按海报自身宽度压叠（cqw 容器宽换算后写入 --poster-overlap），
+ *   左侧最上层 z 递减，每张加右侧投影 2px 0 7px #000，像一摞卡片；容器 overflow:hidden 收边。
  * 字号走原生变量(h4/h6)，颜色只用语义变量；标题/元信息 min-height 恒高占位。
+ * 注意：margin 的 % 按容器宽算，必须用 cqw 把压叠量换算成海报宽的比例（38%），
+ * 否则 38% 容器宽会把后面几张全拉到第一张底下（实测教训）。
  */
 .lifelog-list-strip {
   list-style: none;
@@ -385,7 +387,7 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
 }
 .lifelog-list-item { min-width: 0; }
 .lifelog-list-covers {
-  --poster-overlap: 38%;
+  --poster-overlap: 38cqw;
   display: flex;
   overflow: hidden;
   border-radius: var(--border-radius);
@@ -400,14 +402,14 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
   display: block;
   background: var(--color-widget-background);
   border-radius: 3px;
-  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--color-widget-content-border);
+  box-shadow: 0 0 0 1px var(--color-widget-content-border), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35);
 }
 .lifelog-list-covers a:not(:first-child) { margin-inline-start: calc(-1 * var(--poster-overlap)); }
 .lifelog-list-covers a:nth-child(1) { z-index: 5; }
-.lifelog-list-covers a:nth-child(2) { z-index: 4; box-shadow: 2px 0 7px rgba(0, 0, 0, 0.85), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--color-widget-content-border); }
-.lifelog-list-covers a:nth-child(3) { z-index: 3; box-shadow: 2px 0 7px rgba(0, 0, 0, 0.85), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--color-widget-content-border); }
-.lifelog-list-covers a:nth-child(4) { z-index: 2; box-shadow: 2px 0 7px rgba(0, 0, 0, 0.85), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--color-widget-content-border); }
-.lifelog-list-covers a:nth-child(5) { z-index: 1; box-shadow: 2px 0 7px rgba(0, 0, 0, 0.85), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--color-widget-content-border); }
+.lifelog-list-covers a:nth-child(2) { z-index: 4; box-shadow: 0 0 0 1px var(--color-widget-content-border), 2px 0 7px rgba(0, 0, 0, 0.85), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35); }
+.lifelog-list-covers a:nth-child(3) { z-index: 3; box-shadow: 0 0 0 1px var(--color-widget-content-border), 2px 0 7px rgba(0, 0, 0, 0.85), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35); }
+.lifelog-list-covers a:nth-child(4) { z-index: 2; box-shadow: 0 0 0 1px var(--color-widget-content-border), 2px 0 7px rgba(0, 0, 0, 0.85), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35); }
+.lifelog-list-covers a:nth-child(5) { z-index: 1; box-shadow: 0 0 0 1px var(--color-widget-content-border), 2px 0 7px rgba(0, 0, 0, 0.85), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35); }
 .lifelog-list-covers img {
   width: 100%;
   height: 100%;

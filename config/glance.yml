@@ -997,10 +997,67 @@ pages:
                 {{ if ne $curD "" }}<path d="{{ $curD }}" fill="none" stroke="{{ $curC }}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>{{ end }}
                 </svg>
                 {{ $tMax := 1.0 }}{{ range $ts }}{{ $tv := .Float "" }}{{ if gt $tv $tMax }}{{ $tMax = $tv }}{{ end }}{{ end }}
-                { $sName := "心率" }{ $sUnit := " bpm" }{ $sColor := "#ff7b72" }{ $sInvert := false }{ $vals := $hrs }
-                { $sName := "配速" }{ $sUnit := " min/km" }{ $sColor := "#58a6ff" }{ $sInvert := true }{ $vals := $paces }
-                { $sName := "海拔" }{ $sUnit := " m" }{ $sColor := "#d29922" }{ $sInvert := false }{ $vals := $elevs }
-
+                {{ $sName := "心率" }}{{ $sUnit := " bpm" }}{{ $sColor := "#ff7b72" }}{{ $sInvert := false }}{{ $vals := $hrs }}
+                  {{ $sMin := 1e9 }}{{ $sMax := -1e9 }}{{ $sN := 0 }}
+                  {{ range $vals }}{{ $raw := .String "" }}{{ if ne $raw "" }}{{ $v := .Float "" }}{{ if lt $v $sMin }}{{ $sMin = $v }}{{ end }}{{ if gt $v $sMax }}{{ $sMax = $v }}{{ end }}{{ $sN = add $sN 1 }}{{ end }}{{ end }}
+                  {{ if ge $sN 2 }}
+                    {{ if le $sMax $sMin }}{{ $sMax = add $sMin 1.0 }}{{ end }}
+                    {{ $span := sub $sMax $sMin }}
+                    {{ $CW := 720 }}{{ $CH := 120 }}{{ $cPadL := 8 }}{{ $cPadR := 8 }}{{ $cPadT := 18 }}{{ $cPadB := 16 }}
+                    {{ $plotW := sub $CW (add $cPadL $cPadR) }}{{ $plotH := sub $CH (add $cPadT $cPadB) }}
+                    <div class="lifelog-detail-curve">
+                      <div class="size-h6 color-subdue">{{ $sName }}{{ $sUnit }} · {{ printf "%.0f" $sMin }} – {{ printf "%.0f" $sMax }}</div>
+                      <svg class="lifelog-detail-curve-svg" viewBox="0 0 {{ $CW }} {{ $CH }}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
+                        {{ $d := "" }}{{ $started := false }}
+                        {{ range $i, $vObj := $vals }}
+                          {{ $tt := (index $ts $i).Float "" }}
+                          {{ $px := add (toFloat $cPadL) (div (mul $tt (toFloat $plotW)) $tMax) }}
+                          {{ $raw := $vObj.String "" }}
+                          {{ if ne $raw "" }}
+                            {{ $v := $vObj.Float "" }}
+                            {{ $py := 0.0 }}
+                            {{ if $sInvert }}{{ $py = add (toFloat $cPadT) (div (mul (sub $v $sMin) (toFloat $plotH)) $span) }}{{ else }}{{ $py = sub (toFloat (add $cPadT $plotH)) (div (mul (sub $v $sMin) (toFloat $plotH)) $span) }}{{ end }}
+                            {{ if not $started }}{{ $d = printf "M%.1f,%.1f" $px $py }}{{ $started = true }}{{ else }}{{ $d = concat $d (printf " L%.1f,%.1f" $px $py) }}{{ end }}
+                          {{ else }}
+                            {{ $started = false }}
+                          {{ end }}
+                        {{ end }}
+                        <path d="{{ $d }}" fill="none" stroke="{{ $sColor }}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+                        <text x="{{ $cPadL }}" y="{{ $cPadT }}" font-size="9" fill="var(--color-text-subdue)">{{ printf "%.1f" $tMax }} 分钟</text>
+                      </svg>
+                    </div>
+                {{ end }}
+                {{ $sName := "配速" }}{{ $sUnit := " min/km" }}{{ $sColor := "#58a6ff" }}{{ $sInvert := true }}{{ $vals := $paces }}
+                  {{ $sMin := 1e9 }}{{ $sMax := -1e9 }}{{ $sN := 0 }}
+                  {{ range $vals }}{{ $raw := .String "" }}{{ if ne $raw "" }}{{ $v := .Float "" }}{{ if lt $v $sMin }}{{ $sMin = $v }}{{ end }}{{ if gt $v $sMax }}{{ $sMax = $v }}{{ end }}{{ $sN = add $sN 1 }}{{ end }}{{ end }}
+                  {{ if ge $sN 2 }}
+                    {{ if le $sMax $sMin }}{{ $sMax = add $sMin 1.0 }}{{ end }}
+                    {{ $span := sub $sMax $sMin }}
+                    {{ $CW := 720 }}{{ $CH := 120 }}{{ $cPadL := 8 }}{{ $cPadR := 8 }}{{ $cPadT := 18 }}{{ $cPadB := 16 }}
+                    {{ $plotW := sub $CW (add $cPadL $cPadR) }}{{ $plotH := sub $CH (add $cPadT $cPadB) }}
+                    <div class="lifelog-detail-curve">
+                      <div class="size-h6 color-subdue">{{ $sName }}{{ $sUnit }} · {{ printf "%.0f" $sMin }} – {{ printf "%.0f" $sMax }}</div>
+                      <svg class="lifelog-detail-curve-svg" viewBox="0 0 {{ $CW }} {{ $CH }}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
+                        {{ $d := "" }}{{ $started := false }}
+                        {{ range $i, $vObj := $vals }}
+                          {{ $tt := (index $ts $i).Float "" }}
+                          {{ $px := add (toFloat $cPadL) (div (mul $tt (toFloat $plotW)) $tMax) }}
+                          {{ $raw := $vObj.String "" }}
+                          {{ if ne $raw "" }}
+                            {{ $v := $vObj.Float "" }}
+                            {{ $py := 0.0 }}
+                            {{ if $sInvert }}{{ $py = add (toFloat $cPadT) (div (mul (sub $v $sMin) (toFloat $plotH)) $span) }}{{ else }}{{ $py = sub (toFloat (add $cPadT $plotH)) (div (mul (sub $v $sMin) (toFloat $plotH)) $span) }}{{ end }}
+                            {{ if not $started }}{{ $d = printf "M%.1f,%.1f" $px $py }}{{ $started = true }}{{ else }}{{ $d = concat $d (printf " L%.1f,%.1f" $px $py) }}{{ end }}
+                          {{ else }}
+                            {{ $started = false }}
+                          {{ end }}
+                        {{ end }}
+                        <path d="{{ $d }}" fill="none" stroke="{{ $sColor }}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+                        <text x="{{ $cPadL }}" y="{{ $cPadT }}" font-size="9" fill="var(--color-text-subdue)">{{ printf "%.1f" $tMax }} 分钟</text>
+                      </svg>
+                    </div>
+                {{ end }}
+                {{ $sName := "海拔" }}{{ $sUnit := " m" }}{{ $sColor := "#d29922" }}{{ $sInvert := false }}{{ $vals := $elevs }}
                   {{ $sMin := 1e9 }}{{ $sMax := -1e9 }}{{ $sN := 0 }}
                   {{ range $vals }}{{ $raw := .String "" }}{{ if ne $raw "" }}{{ $v := .Float "" }}{{ if lt $v $sMin }}{{ $sMin = $v }}{{ end }}{{ if gt $v $sMax }}{{ $sMax = $v }}{{ end }}{{ $sN = add $sN 1 }}{{ end }}{{ end }}
                   {{ if ge $sN 2 }}

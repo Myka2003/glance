@@ -73,10 +73,10 @@ pages:
   - name: 文娱
     width: wide
     columns:
-      - size: full
+      - size: small
         widgets:
           - type: custom-api
-            title: 最爱排行
+            title: 影视列表
             title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
             url: https://lifelog-grafana.vercel.app/api/ds/query
             method: POST
@@ -87,122 +87,236 @@ pages:
             body-type: json
             body:
               queries:
-                - refId: favFilm
+                - refId: filmLists
                   datasource:
                     uid: neon-lifelog
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT r.rank AS rk, e.title AS t, coalesce(e.original_title,'') AS o, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, coalesce(rv.rating,0) AS s, coalesce(w.cover_url,'') AS cov, e.url AS u FROM core.ranking r JOIN core.entity e ON e.id=r.entity_id LEFT JOIN serving.work_cover w ON w.entity_id=e.id LEFT JOIN media.review rv ON rv.subject_id=e.id AND rv.source='douban' WHERE r.doulist_id='135427871' ORDER BY r.rank LIMIT 3;"
-                - refId: favMusic
-                  datasource:
-                    uid: neon-lifelog
-                    type: postgres
-                  rawQuery: true
-                  format: table
-                  rawSql: "SELECT r.rank AS rk, e.title AS t, coalesce(e.original_title,'') AS o, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, coalesce(rv.rating,0) AS s, coalesce(w.cover_url,'') AS cov, e.url AS u FROM core.ranking r JOIN core.entity e ON e.id=r.entity_id LEFT JOIN serving.work_cover w ON w.entity_id=e.id LEFT JOIN media.review rv ON rv.subject_id=e.id AND rv.source='douban' WHERE r.doulist_id='135427672' ORDER BY r.rank LIMIT 3;"
-                - refId: favGame
-                  datasource:
-                    uid: neon-lifelog
-                    type: postgres
-                  rawQuery: true
-                  format: table
-                  rawSql: "SELECT r.rank AS rk, e.title AS t, coalesce(e.original_title,'') AS o, coalesce(e.creator,'') AS cr, coalesce(e.platform,'') AS pf, coalesce(rv.rating,0) AS s, coalesce(w.cover_url,'') AS cov, e.url AS u FROM core.ranking r JOIN core.entity e ON e.id=r.entity_id LEFT JOIN serving.work_cover w ON w.entity_id=e.id LEFT JOIN media.review rv ON rv.subject_id=e.id AND rv.source='douban' WHERE r.doulist_id='145496269' ORDER BY r.rank LIMIT 3;"
+                  rawSql: "SELECT r.doulist_title AS lt, (array_agg(w.cover_url ORDER BY r.rank))[1] AS c0, (array_agg(w.cover_url ORDER BY r.rank))[2] AS c1, (array_agg(w.cover_url ORDER BY r.rank))[3] AS c2, (array_agg(w.cover_url ORDER BY r.rank))[4] AS c3, (array_agg(w.cover_url ORDER BY r.rank))[5] AS c4, (array_agg(w.cover_url ORDER BY r.rank))[6] AS c5, (array_agg(w.cover_url ORDER BY r.rank))[7] AS c6, (array_agg(w.cover_url ORDER BY r.rank))[8] AS c7, (array_agg(w.cover_url ORDER BY r.rank))[9] AS c8, (array_agg(w.cover_url ORDER BY r.rank))[10] AS c9, count(DISTINCT r.entity_id) AS ln, '' AS la, 'https://movie.douban.com/doulist/' || r.doulist_id || '/' AS lu FROM core.ranking r LEFT JOIN serving.work_cover w ON w.entity_id = r.entity_id WHERE r.medium = 'film' GROUP BY r.doulist_id, r.doulist_title ORDER BY min(r.rank);"
             template: |
-              <div class="lifelog-work" style="margin-bottom:12px;">
-                <div class="lifelog-work-head"><span class="size-h3 color-highlight">影视最爱</span><span class="size-h6 color-subdue">个人排行 · 前 3</span></div>
-                {{ $ranks := .JSON.Array "results.favFilm.frames.0.data.values.0" }}
-                {{ $titles := .JSON.Array "results.favFilm.frames.0.data.values.1" }}
-                {{ $originals := .JSON.Array "results.favFilm.frames.0.data.values.2" }}
-                {{ $creators := .JSON.Array "results.favFilm.frames.0.data.values.3" }}
-                {{ $platforms := .JSON.Array "results.favFilm.frames.0.data.values.4" }}
-                {{ $ratings := .JSON.Array "results.favFilm.frames.0.data.values.5" }}
-                {{ $covers := .JSON.Array "results.favFilm.frames.0.data.values.6" }}
-                {{ $urls := .JSON.Array "results.favFilm.frames.0.data.values.7" }}
-                <ul class="lifelog-work-list">
-                  {{ range $i, $title := $titles }}
-                    {{ $rk := index $ranks $i }}{{ $orig := index $originals $i }}{{ $cr := index $creators $i }}{{ $pf := index $platforms $i }}{{ $rt := index $ratings $i }}{{ $cov := index $covers $i }}{{ $url := index $urls $i }}
-                    <li class="lifelog-work-row">
-                      <a class="lifelog-work-cover" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}</a>
-                      <div class="lifelog-work-meta">
-                        <a class="lifelog-work-title size-h3 color-highlight" href="{{ $url.String "" }}" target="_blank" rel="noreferrer"><span class="size-h6 color-subdue">#{{ $rk.Int "" }}</span> {{ $title.String "" }}</a>
-                        <ul class="lifelog-work-sub list-horizontal-text size-h6 color-subdue">
-                          {{ if ne ($orig.String "") ($title.String "") }}<li>{{ $orig.String "" }}</li>{{ end }}
-                          {{ if ne ($cr.String "") "" }}<li>{{ $cr.String "" }}</li>{{ end }}
-                          {{ if ne ($pf.String "") "" }}<li>{{ $pf.String "" }}</li>{{ end }}
-                        </ul>
-                        <div class="lifelog-work-review">
-                          <span class="lifelog-work-comment size-h5 lifelog-work-empty">&nbsp;</span>
-                          <span class="lifelog-work-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ if ge ($rt.Int "") 1 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 2 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 3 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 4 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 5 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}</span>
-                        </div>
-                      </div>
-                    </li>
-                  {{ end }}
-                </ul>
-              </div>
-              <div class="lifelog-work" style="margin-bottom:12px;">
-                <div class="lifelog-work-head"><span class="size-h3 color-highlight">音乐最爱</span><span class="size-h6 color-subdue">个人排行 · 前 3</span></div>
-                {{ $ranks := .JSON.Array "results.favMusic.frames.0.data.values.0" }}
-                {{ $titles := .JSON.Array "results.favMusic.frames.0.data.values.1" }}
-                {{ $originals := .JSON.Array "results.favMusic.frames.0.data.values.2" }}
-                {{ $creators := .JSON.Array "results.favMusic.frames.0.data.values.3" }}
-                {{ $platforms := .JSON.Array "results.favMusic.frames.0.data.values.4" }}
-                {{ $ratings := .JSON.Array "results.favMusic.frames.0.data.values.5" }}
-                {{ $covers := .JSON.Array "results.favMusic.frames.0.data.values.6" }}
-                {{ $urls := .JSON.Array "results.favMusic.frames.0.data.values.7" }}
-                <ul class="lifelog-work-list">
-                  {{ range $i, $title := $titles }}
-                    {{ $rk := index $ranks $i }}{{ $orig := index $originals $i }}{{ $cr := index $creators $i }}{{ $pf := index $platforms $i }}{{ $rt := index $ratings $i }}{{ $cov := index $covers $i }}{{ $url := index $urls $i }}
-                    <li class="lifelog-work-row">
-                      <a class="lifelog-work-cover" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}</a>
-                      <div class="lifelog-work-meta">
-                        <a class="lifelog-work-title size-h3 color-highlight" href="{{ $url.String "" }}" target="_blank" rel="noreferrer"><span class="size-h6 color-subdue">#{{ $rk.Int "" }}</span> {{ $title.String "" }}</a>
-                        <ul class="lifelog-work-sub list-horizontal-text size-h6 color-subdue">
-                          {{ if ne ($orig.String "") ($title.String "") }}<li>{{ $orig.String "" }}</li>{{ end }}
-                          {{ if ne ($cr.String "") "" }}<li>{{ $cr.String "" }}</li>{{ end }}
-                          {{ if ne ($pf.String "") "" }}<li>{{ $pf.String "" }}</li>{{ end }}
-                        </ul>
-                        <div class="lifelog-work-review">
-                          <span class="lifelog-work-comment size-h5 lifelog-work-empty">&nbsp;</span>
-                          <span class="lifelog-work-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ if ge ($rt.Int "") 1 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 2 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 3 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 4 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 5 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}</span>
-                        </div>
-                      </div>
-                    </li>
-                  {{ end }}
-                </ul>
-              </div>
-              <div class="lifelog-work" style="margin-bottom:12px;">
-                <div class="lifelog-work-head"><span class="size-h3 color-highlight">游戏最爱</span><span class="size-h6 color-subdue">个人排行 · 前 3</span></div>
-                {{ $ranks := .JSON.Array "results.favGame.frames.0.data.values.0" }}
-                {{ $titles := .JSON.Array "results.favGame.frames.0.data.values.1" }}
-                {{ $originals := .JSON.Array "results.favGame.frames.0.data.values.2" }}
-                {{ $creators := .JSON.Array "results.favGame.frames.0.data.values.3" }}
-                {{ $platforms := .JSON.Array "results.favGame.frames.0.data.values.4" }}
-                {{ $ratings := .JSON.Array "results.favGame.frames.0.data.values.5" }}
-                {{ $covers := .JSON.Array "results.favGame.frames.0.data.values.6" }}
-                {{ $urls := .JSON.Array "results.favGame.frames.0.data.values.7" }}
-                <ul class="lifelog-work-list">
-                  {{ range $i, $title := $titles }}
-                    {{ $rk := index $ranks $i }}{{ $orig := index $originals $i }}{{ $cr := index $creators $i }}{{ $pf := index $platforms $i }}{{ $rt := index $ratings $i }}{{ $cov := index $covers $i }}{{ $url := index $urls $i }}
-                    <li class="lifelog-work-row">
-                      <a class="lifelog-work-cover" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="" loading="lazy">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}</a>
-                      <div class="lifelog-work-meta">
-                        <a class="lifelog-work-title size-h3 color-highlight" href="{{ $url.String "" }}" target="_blank" rel="noreferrer"><span class="size-h6 color-subdue">#{{ $rk.Int "" }}</span> {{ $title.String "" }}</a>
-                        <ul class="lifelog-work-sub list-horizontal-text size-h6 color-subdue">
-                          {{ if ne ($orig.String "") ($title.String "") }}<li>{{ $orig.String "" }}</li>{{ end }}
-                          {{ if ne ($cr.String "") "" }}<li>{{ $cr.String "" }}</li>{{ end }}
-                          {{ if ne ($pf.String "") "" }}<li>{{ $pf.String "" }}</li>{{ end }}
-                        </ul>
-                        <div class="lifelog-work-review">
-                          <span class="lifelog-work-comment size-h5 lifelog-work-empty">&nbsp;</span>
-                          <span class="lifelog-work-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ if ge ($rt.Int "") 1 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 2 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 3 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 4 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}{{ if ge ($rt.Int "") 5 }}<span class="lifelog-star on">★</span>{{ else }}<span class="lifelog-star off">★</span>{{ end }}</span>
-                        </div>
-                      </div>
-                    </li>
-                  {{ end }}
-                </ul>
-              </div>
+              {{ $titles := .JSON.Array "results.filmLists.frames.0.data.values.0" }}
+              {{ $c0s := .JSON.Array "results.filmLists.frames.0.data.values.1" }}
+              {{ $c1s := .JSON.Array "results.filmLists.frames.0.data.values.2" }}
+              {{ $c2s := .JSON.Array "results.filmLists.frames.0.data.values.3" }}
+              {{ $c3s := .JSON.Array "results.filmLists.frames.0.data.values.4" }}
+              {{ $c4s := .JSON.Array "results.filmLists.frames.0.data.values.5" }}
+              {{ $c5s := .JSON.Array "results.filmLists.frames.0.data.values.6" }}
+              {{ $c6s := .JSON.Array "results.filmLists.frames.0.data.values.7" }}
+              {{ $c7s := .JSON.Array "results.filmLists.frames.0.data.values.8" }}
+              {{ $c8s := .JSON.Array "results.filmLists.frames.0.data.values.9" }}
+              {{ $c9s := .JSON.Array "results.filmLists.frames.0.data.values.10" }}
+              {{ $counts := .JSON.Array "results.filmLists.frames.0.data.values.11" }}
+              {{ $authors := .JSON.Array "results.filmLists.frames.0.data.values.12" }}
+              {{ $urls := .JSON.Array "results.filmLists.frames.0.data.values.13" }}
+              <ul class="lifelog-list-strip">
+                {{ range $i, $title := $titles }}
+                  {{ $n := (index $counts $i).Int "" }}
+                  {{ $au := (index $authors $i).String "" }}
+                  {{ $url := (index $urls $i).String "" }}
+                  <li class="lifelog-list-item">
+                    <div class="lifelog-list-covers">
+                      {{ $c0 := (index $c0s $i).String "" }}{{ if ne $c0 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c0 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c1 := (index $c1s $i).String "" }}{{ if ne $c1 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c1 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c5 := (index $c5s $i).String "" }}{{ if ne $c5 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c5 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c6 := (index $c6s $i).String "" }}{{ if ne $c6 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c6 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c7 := (index $c7s $i).String "" }}{{ if ne $c7 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c7 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c8 := (index $c8s $i).String "" }}{{ if ne $c8 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c8 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c9 := (index $c9s $i).String "" }}{{ if ne $c9 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c9 }}" alt="" loading="lazy"></a>{{ end }}
+                    </div>
+                    <div class="lifelog-list-meta">
+                      <a class="lifelog-list-title size-h4 color-highlight text-truncate" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
+                      <div class="lifelog-list-sub size-h6 color-subdue text-truncate">{{ if ne $au "" }}{{ $au }} · {{ end }}{{ $n }} 条</div>
+                    </div>
+                  </li>
+                {{ end }}
+              </ul>
 
+          - type: custom-api
+            title: 音乐列表
+            title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
+            url: https://lifelog-grafana.vercel.app/api/ds/query
+            method: POST
+            cache: 15m
+            headers:
+              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Content-Type: application/json
+            body-type: json
+            body:
+              queries:
+                - refId: musicLists
+                  datasource:
+                    uid: neon-lifelog
+                    type: postgres
+                  rawQuery: true
+                  format: table
+                  rawSql: "SELECT r.doulist_title AS lt, (array_agg(w.cover_url ORDER BY r.rank))[1] AS c0, (array_agg(w.cover_url ORDER BY r.rank))[2] AS c1, (array_agg(w.cover_url ORDER BY r.rank))[3] AS c2, (array_agg(w.cover_url ORDER BY r.rank))[4] AS c3, (array_agg(w.cover_url ORDER BY r.rank))[5] AS c4, (array_agg(w.cover_url ORDER BY r.rank))[6] AS c5, (array_agg(w.cover_url ORDER BY r.rank))[7] AS c6, (array_agg(w.cover_url ORDER BY r.rank))[8] AS c7, (array_agg(w.cover_url ORDER BY r.rank))[9] AS c8, (array_agg(w.cover_url ORDER BY r.rank))[10] AS c9, count(DISTINCT r.entity_id) AS ln, '' AS la, 'https://movie.douban.com/doulist/' || r.doulist_id || '/' AS lu FROM core.ranking r LEFT JOIN serving.work_cover w ON w.entity_id = r.entity_id WHERE r.medium = 'music' GROUP BY r.doulist_id, r.doulist_title ORDER BY min(r.rank);"
+            template: |
+              {{ $titles := .JSON.Array "results.musicLists.frames.0.data.values.0" }}
+              {{ $c0s := .JSON.Array "results.musicLists.frames.0.data.values.1" }}
+              {{ $c1s := .JSON.Array "results.musicLists.frames.0.data.values.2" }}
+              {{ $c2s := .JSON.Array "results.musicLists.frames.0.data.values.3" }}
+              {{ $c3s := .JSON.Array "results.musicLists.frames.0.data.values.4" }}
+              {{ $c4s := .JSON.Array "results.musicLists.frames.0.data.values.5" }}
+              {{ $c5s := .JSON.Array "results.musicLists.frames.0.data.values.6" }}
+              {{ $c6s := .JSON.Array "results.musicLists.frames.0.data.values.7" }}
+              {{ $c7s := .JSON.Array "results.musicLists.frames.0.data.values.8" }}
+              {{ $c8s := .JSON.Array "results.musicLists.frames.0.data.values.9" }}
+              {{ $c9s := .JSON.Array "results.musicLists.frames.0.data.values.10" }}
+              {{ $counts := .JSON.Array "results.musicLists.frames.0.data.values.11" }}
+              {{ $authors := .JSON.Array "results.musicLists.frames.0.data.values.12" }}
+              {{ $urls := .JSON.Array "results.musicLists.frames.0.data.values.13" }}
+              <ul class="lifelog-list-strip">
+                {{ range $i, $title := $titles }}
+                  {{ $n := (index $counts $i).Int "" }}
+                  {{ $au := (index $authors $i).String "" }}
+                  {{ $url := (index $urls $i).String "" }}
+                  <li class="lifelog-list-item">
+                    <div class="lifelog-list-covers">
+                      {{ $c0 := (index $c0s $i).String "" }}{{ if ne $c0 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c0 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c1 := (index $c1s $i).String "" }}{{ if ne $c1 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c1 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c5 := (index $c5s $i).String "" }}{{ if ne $c5 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c5 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c6 := (index $c6s $i).String "" }}{{ if ne $c6 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c6 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c7 := (index $c7s $i).String "" }}{{ if ne $c7 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c7 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c8 := (index $c8s $i).String "" }}{{ if ne $c8 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c8 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c9 := (index $c9s $i).String "" }}{{ if ne $c9 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c9 }}" alt="" loading="lazy"></a>{{ end }}
+                    </div>
+                    <div class="lifelog-list-meta">
+                      <a class="lifelog-list-title size-h4 color-highlight text-truncate" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
+                      <div class="lifelog-list-sub size-h6 color-subdue text-truncate">{{ if ne $au "" }}{{ $au }} · {{ end }}{{ $n }} 条</div>
+                    </div>
+                  </li>
+                {{ end }}
+              </ul>
+
+          - type: custom-api
+            title: 游戏列表
+            title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
+            url: https://lifelog-grafana.vercel.app/api/ds/query
+            method: POST
+            cache: 15m
+            headers:
+              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Content-Type: application/json
+            body-type: json
+            body:
+              queries:
+                - refId: gameLists
+                  datasource:
+                    uid: neon-lifelog
+                    type: postgres
+                  rawQuery: true
+                  format: table
+                  rawSql: "SELECT r.doulist_title AS lt, (array_agg(w.cover_url ORDER BY r.rank))[1] AS c0, (array_agg(w.cover_url ORDER BY r.rank))[2] AS c1, (array_agg(w.cover_url ORDER BY r.rank))[3] AS c2, (array_agg(w.cover_url ORDER BY r.rank))[4] AS c3, (array_agg(w.cover_url ORDER BY r.rank))[5] AS c4, (array_agg(w.cover_url ORDER BY r.rank))[6] AS c5, (array_agg(w.cover_url ORDER BY r.rank))[7] AS c6, (array_agg(w.cover_url ORDER BY r.rank))[8] AS c7, (array_agg(w.cover_url ORDER BY r.rank))[9] AS c8, (array_agg(w.cover_url ORDER BY r.rank))[10] AS c9, count(DISTINCT r.entity_id) AS ln, '' AS la, 'https://movie.douban.com/doulist/' || r.doulist_id || '/' AS lu FROM core.ranking r LEFT JOIN serving.work_cover w ON w.entity_id = r.entity_id WHERE r.medium = 'game' GROUP BY r.doulist_id, r.doulist_title ORDER BY min(r.rank);"
+            template: |
+              {{ $titles := .JSON.Array "results.gameLists.frames.0.data.values.0" }}
+              {{ $c0s := .JSON.Array "results.gameLists.frames.0.data.values.1" }}
+              {{ $c1s := .JSON.Array "results.gameLists.frames.0.data.values.2" }}
+              {{ $c2s := .JSON.Array "results.gameLists.frames.0.data.values.3" }}
+              {{ $c3s := .JSON.Array "results.gameLists.frames.0.data.values.4" }}
+              {{ $c4s := .JSON.Array "results.gameLists.frames.0.data.values.5" }}
+              {{ $c5s := .JSON.Array "results.gameLists.frames.0.data.values.6" }}
+              {{ $c6s := .JSON.Array "results.gameLists.frames.0.data.values.7" }}
+              {{ $c7s := .JSON.Array "results.gameLists.frames.0.data.values.8" }}
+              {{ $c8s := .JSON.Array "results.gameLists.frames.0.data.values.9" }}
+              {{ $c9s := .JSON.Array "results.gameLists.frames.0.data.values.10" }}
+              {{ $counts := .JSON.Array "results.gameLists.frames.0.data.values.11" }}
+              {{ $authors := .JSON.Array "results.gameLists.frames.0.data.values.12" }}
+              {{ $urls := .JSON.Array "results.gameLists.frames.0.data.values.13" }}
+              <ul class="lifelog-list-strip">
+                {{ range $i, $title := $titles }}
+                  {{ $n := (index $counts $i).Int "" }}
+                  {{ $au := (index $authors $i).String "" }}
+                  {{ $url := (index $urls $i).String "" }}
+                  <li class="lifelog-list-item">
+                    <div class="lifelog-list-covers">
+                      {{ $c0 := (index $c0s $i).String "" }}{{ if ne $c0 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c0 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c1 := (index $c1s $i).String "" }}{{ if ne $c1 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c1 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c5 := (index $c5s $i).String "" }}{{ if ne $c5 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c5 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c6 := (index $c6s $i).String "" }}{{ if ne $c6 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c6 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c7 := (index $c7s $i).String "" }}{{ if ne $c7 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c7 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c8 := (index $c8s $i).String "" }}{{ if ne $c8 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c8 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c9 := (index $c9s $i).String "" }}{{ if ne $c9 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c9 }}" alt="" loading="lazy"></a>{{ end }}
+                    </div>
+                    <div class="lifelog-list-meta">
+                      <a class="lifelog-list-title size-h4 color-highlight text-truncate" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
+                      <div class="lifelog-list-sub size-h6 color-subdue text-truncate">{{ if ne $au "" }}{{ $au }} · {{ end }}{{ $n }} 条</div>
+                    </div>
+                  </li>
+                {{ end }}
+              </ul>
+
+          - type: custom-api
+            title: 读书列表
+            title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
+            url: https://lifelog-grafana.vercel.app/api/ds/query
+            method: POST
+            cache: 15m
+            headers:
+              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Content-Type: application/json
+            body-type: json
+            body:
+              queries:
+                - refId: bookLists
+                  datasource:
+                    uid: neon-lifelog
+                    type: postgres
+                  rawQuery: true
+                  format: table
+                  rawSql: "SELECT r.doulist_title AS lt, (array_agg(w.cover_url ORDER BY r.rank))[1] AS c0, (array_agg(w.cover_url ORDER BY r.rank))[2] AS c1, (array_agg(w.cover_url ORDER BY r.rank))[3] AS c2, (array_agg(w.cover_url ORDER BY r.rank))[4] AS c3, (array_agg(w.cover_url ORDER BY r.rank))[5] AS c4, (array_agg(w.cover_url ORDER BY r.rank))[6] AS c5, (array_agg(w.cover_url ORDER BY r.rank))[7] AS c6, (array_agg(w.cover_url ORDER BY r.rank))[8] AS c7, (array_agg(w.cover_url ORDER BY r.rank))[9] AS c8, (array_agg(w.cover_url ORDER BY r.rank))[10] AS c9, count(DISTINCT r.entity_id) AS ln, '' AS la, 'https://movie.douban.com/doulist/' || r.doulist_id || '/' AS lu FROM core.ranking r LEFT JOIN serving.work_cover w ON w.entity_id = r.entity_id WHERE r.medium = 'book' GROUP BY r.doulist_id, r.doulist_title ORDER BY min(r.rank);"
+            template: |
+              {{ $titles := .JSON.Array "results.bookLists.frames.0.data.values.0" }}
+              {{ $c0s := .JSON.Array "results.bookLists.frames.0.data.values.1" }}
+              {{ $c1s := .JSON.Array "results.bookLists.frames.0.data.values.2" }}
+              {{ $c2s := .JSON.Array "results.bookLists.frames.0.data.values.3" }}
+              {{ $c3s := .JSON.Array "results.bookLists.frames.0.data.values.4" }}
+              {{ $c4s := .JSON.Array "results.bookLists.frames.0.data.values.5" }}
+              {{ $c5s := .JSON.Array "results.bookLists.frames.0.data.values.6" }}
+              {{ $c6s := .JSON.Array "results.bookLists.frames.0.data.values.7" }}
+              {{ $c7s := .JSON.Array "results.bookLists.frames.0.data.values.8" }}
+              {{ $c8s := .JSON.Array "results.bookLists.frames.0.data.values.9" }}
+              {{ $c9s := .JSON.Array "results.bookLists.frames.0.data.values.10" }}
+              {{ $counts := .JSON.Array "results.bookLists.frames.0.data.values.11" }}
+              {{ $authors := .JSON.Array "results.bookLists.frames.0.data.values.12" }}
+              {{ $urls := .JSON.Array "results.bookLists.frames.0.data.values.13" }}
+              <ul class="lifelog-list-strip">
+                {{ range $i, $title := $titles }}
+                  {{ $n := (index $counts $i).Int "" }}
+                  {{ $au := (index $authors $i).String "" }}
+                  {{ $url := (index $urls $i).String "" }}
+                  <li class="lifelog-list-item">
+                    <div class="lifelog-list-covers">
+                      {{ $c0 := (index $c0s $i).String "" }}{{ if ne $c0 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c0 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c1 := (index $c1s $i).String "" }}{{ if ne $c1 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c1 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c5 := (index $c5s $i).String "" }}{{ if ne $c5 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c5 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c6 := (index $c6s $i).String "" }}{{ if ne $c6 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c6 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c7 := (index $c7s $i).String "" }}{{ if ne $c7 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c7 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c8 := (index $c8s $i).String "" }}{{ if ne $c8 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c8 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c9 := (index $c9s $i).String "" }}{{ if ne $c9 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c9 }}" alt="" loading="lazy"></a>{{ end }}
+                    </div>
+                    <div class="lifelog-list-meta">
+                      <a class="lifelog-list-title size-h4 color-highlight text-truncate" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
+                      <div class="lifelog-list-sub size-h6 color-subdue text-truncate">{{ if ne $au "" }}{{ $au }} · {{ end }}{{ $n }} 条</div>
+                    </div>
+                  </li>
+                {{ end }}
+              </ul>
+
+      - size: full
+        widgets:
           - type: custom-api
             title: 文娱热力
             title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
@@ -340,58 +454,9 @@ pages:
                 {{ end }}
               </div>
 
+
           - type: group
             widgets:
-            - type: custom-api
-              title: 影视列表
-              title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-              url: https://lifelog-grafana.vercel.app/api/ds/query
-              method: POST
-              cache: 15m
-              headers:
-                Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
-                Content-Type: application/json
-              body-type: json
-              body:
-                queries:
-                  - refId: filmLists
-                    datasource:
-                      uid: neon-lifelog
-                      type: postgres
-                    rawQuery: true
-                    format: table
-                    rawSql: "SELECT r.doulist_title AS lt, (array_agg(w.cover_url ORDER BY r.rank))[1] AS c0, (array_agg(w.cover_url ORDER BY r.rank))[2] AS c1, (array_agg(w.cover_url ORDER BY r.rank))[3] AS c2, (array_agg(w.cover_url ORDER BY r.rank))[4] AS c3, (array_agg(w.cover_url ORDER BY r.rank))[5] AS c4, count(DISTINCT r.entity_id) AS ln, '' AS la, 'https://movie.douban.com/doulist/' || r.doulist_id || '/' AS lu FROM core.ranking r LEFT JOIN serving.work_cover w ON w.entity_id = r.entity_id WHERE r.medium = 'film' GROUP BY r.doulist_id, r.doulist_title ORDER BY min(r.rank);"
-              template: |
-                {{ $titles := .JSON.Array "results.filmLists.frames.0.data.values.0" }}
-                {{ $c0s := .JSON.Array "results.filmLists.frames.0.data.values.1" }}
-                {{ $c1s := .JSON.Array "results.filmLists.frames.0.data.values.2" }}
-                {{ $c2s := .JSON.Array "results.filmLists.frames.0.data.values.3" }}
-                {{ $c3s := .JSON.Array "results.filmLists.frames.0.data.values.4" }}
-                {{ $c4s := .JSON.Array "results.filmLists.frames.0.data.values.5" }}
-                {{ $counts := .JSON.Array "results.filmLists.frames.0.data.values.6" }}
-                {{ $authors := .JSON.Array "results.filmLists.frames.0.data.values.7" }}
-                {{ $urls := .JSON.Array "results.filmLists.frames.0.data.values.8" }}
-                <ul class="lifelog-list-strip">
-                  {{ range $i, $title := $titles }}
-                    {{ $n := (index $counts $i).Int "" }}
-                    {{ $au := (index $authors $i).String "" }}
-                    {{ $url := (index $urls $i).String "" }}
-                    <li class="lifelog-list-item">
-                      <div class="lifelog-list-covers">
-                        {{ $c0 := (index $c0s $i).String "" }}{{ if ne $c0 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c0 }}" alt="" loading="lazy"></a>{{ end }}
-                        {{ $c1 := (index $c1s $i).String "" }}{{ if ne $c1 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c1 }}" alt="" loading="lazy"></a>{{ end }}
-                        {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
-                        {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
-                        {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
-                      </div>
-                      <div class="lifelog-list-meta">
-                        <a class="lifelog-list-title size-h4 color-highlight text-truncate" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
-                        <div class="lifelog-list-sub size-h6 color-subdue text-truncate">{{ if ne $au "" }}{{ $au }} · {{ end }}{{ $n }} 条</div>
-                      </div>
-                    </li>
-                  {{ end }}
-                </ul>
-
             - type: custom-api
               title: 影视
               title-url: https://lifelog-grafana.vercel.app/d/douban-film-2026/douban-film-2026
@@ -461,56 +526,6 @@ pages:
                     {{ end }}
                   </ul>
                 </div>
-
-            - type: custom-api
-              title: 音乐列表
-              title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-              url: https://lifelog-grafana.vercel.app/api/ds/query
-              method: POST
-              cache: 15m
-              headers:
-                Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
-                Content-Type: application/json
-              body-type: json
-              body:
-                queries:
-                  - refId: musicLists
-                    datasource:
-                      uid: neon-lifelog
-                      type: postgres
-                    rawQuery: true
-                    format: table
-                    rawSql: "SELECT r.doulist_title AS lt, (array_agg(w.cover_url ORDER BY r.rank))[1] AS c0, (array_agg(w.cover_url ORDER BY r.rank))[2] AS c1, (array_agg(w.cover_url ORDER BY r.rank))[3] AS c2, (array_agg(w.cover_url ORDER BY r.rank))[4] AS c3, (array_agg(w.cover_url ORDER BY r.rank))[5] AS c4, count(DISTINCT r.entity_id) AS ln, '' AS la, 'https://movie.douban.com/doulist/' || r.doulist_id || '/' AS lu FROM core.ranking r LEFT JOIN serving.work_cover w ON w.entity_id = r.entity_id WHERE r.medium = 'music' GROUP BY r.doulist_id, r.doulist_title ORDER BY min(r.rank);"
-              template: |
-                {{ $titles := .JSON.Array "results.musicLists.frames.0.data.values.0" }}
-                {{ $c0s := .JSON.Array "results.musicLists.frames.0.data.values.1" }}
-                {{ $c1s := .JSON.Array "results.musicLists.frames.0.data.values.2" }}
-                {{ $c2s := .JSON.Array "results.musicLists.frames.0.data.values.3" }}
-                {{ $c3s := .JSON.Array "results.musicLists.frames.0.data.values.4" }}
-                {{ $c4s := .JSON.Array "results.musicLists.frames.0.data.values.5" }}
-                {{ $counts := .JSON.Array "results.musicLists.frames.0.data.values.6" }}
-                {{ $authors := .JSON.Array "results.musicLists.frames.0.data.values.7" }}
-                {{ $urls := .JSON.Array "results.musicLists.frames.0.data.values.8" }}
-                <ul class="lifelog-list-strip">
-                  {{ range $i, $title := $titles }}
-                    {{ $n := (index $counts $i).Int "" }}
-                    {{ $au := (index $authors $i).String "" }}
-                    {{ $url := (index $urls $i).String "" }}
-                    <li class="lifelog-list-item">
-                      <div class="lifelog-list-covers">
-                        {{ $c0 := (index $c0s $i).String "" }}{{ if ne $c0 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c0 }}" alt="" loading="lazy"></a>{{ end }}
-                        {{ $c1 := (index $c1s $i).String "" }}{{ if ne $c1 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c1 }}" alt="" loading="lazy"></a>{{ end }}
-                        {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
-                        {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
-                        {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
-                      </div>
-                      <div class="lifelog-list-meta">
-                        <a class="lifelog-list-title size-h4 color-highlight text-truncate" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
-                        <div class="lifelog-list-sub size-h6 color-subdue text-truncate">{{ if ne $au "" }}{{ $au }} · {{ end }}{{ $n }} 条</div>
-                      </div>
-                    </li>
-                  {{ end }}
-                </ul>
 
             - type: custom-api
               title: 音乐
@@ -583,56 +598,6 @@ pages:
                 </div>
 
             - type: custom-api
-              title: 游戏列表
-              title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-              url: https://lifelog-grafana.vercel.app/api/ds/query
-              method: POST
-              cache: 15m
-              headers:
-                Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
-                Content-Type: application/json
-              body-type: json
-              body:
-                queries:
-                  - refId: gameLists
-                    datasource:
-                      uid: neon-lifelog
-                      type: postgres
-                    rawQuery: true
-                    format: table
-                    rawSql: "SELECT r.doulist_title AS lt, (array_agg(w.cover_url ORDER BY r.rank))[1] AS c0, (array_agg(w.cover_url ORDER BY r.rank))[2] AS c1, (array_agg(w.cover_url ORDER BY r.rank))[3] AS c2, (array_agg(w.cover_url ORDER BY r.rank))[4] AS c3, (array_agg(w.cover_url ORDER BY r.rank))[5] AS c4, count(DISTINCT r.entity_id) AS ln, '' AS la, 'https://movie.douban.com/doulist/' || r.doulist_id || '/' AS lu FROM core.ranking r LEFT JOIN serving.work_cover w ON w.entity_id = r.entity_id WHERE r.medium = 'game' GROUP BY r.doulist_id, r.doulist_title ORDER BY min(r.rank);"
-              template: |
-                {{ $titles := .JSON.Array "results.gameLists.frames.0.data.values.0" }}
-                {{ $c0s := .JSON.Array "results.gameLists.frames.0.data.values.1" }}
-                {{ $c1s := .JSON.Array "results.gameLists.frames.0.data.values.2" }}
-                {{ $c2s := .JSON.Array "results.gameLists.frames.0.data.values.3" }}
-                {{ $c3s := .JSON.Array "results.gameLists.frames.0.data.values.4" }}
-                {{ $c4s := .JSON.Array "results.gameLists.frames.0.data.values.5" }}
-                {{ $counts := .JSON.Array "results.gameLists.frames.0.data.values.6" }}
-                {{ $authors := .JSON.Array "results.gameLists.frames.0.data.values.7" }}
-                {{ $urls := .JSON.Array "results.gameLists.frames.0.data.values.8" }}
-                <ul class="lifelog-list-strip">
-                  {{ range $i, $title := $titles }}
-                    {{ $n := (index $counts $i).Int "" }}
-                    {{ $au := (index $authors $i).String "" }}
-                    {{ $url := (index $urls $i).String "" }}
-                    <li class="lifelog-list-item">
-                      <div class="lifelog-list-covers">
-                        {{ $c0 := (index $c0s $i).String "" }}{{ if ne $c0 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c0 }}" alt="" loading="lazy"></a>{{ end }}
-                        {{ $c1 := (index $c1s $i).String "" }}{{ if ne $c1 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c1 }}" alt="" loading="lazy"></a>{{ end }}
-                        {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
-                        {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
-                        {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
-                      </div>
-                      <div class="lifelog-list-meta">
-                        <a class="lifelog-list-title size-h4 color-highlight text-truncate" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
-                        <div class="lifelog-list-sub size-h6 color-subdue text-truncate">{{ if ne $au "" }}{{ $au }} · {{ end }}{{ $n }} 条</div>
-                      </div>
-                    </li>
-                  {{ end }}
-                </ul>
-
-            - type: custom-api
               title: 游戏
               title-url: https://lifelog-grafana.vercel.app/d/douban-game/douban-game
               url: https://lifelog-grafana.vercel.app/api/ds/query
@@ -701,56 +666,6 @@ pages:
                     {{ end }}
                   </ul>
                 </div>
-
-            - type: custom-api
-              title: 读书列表
-              title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-              url: https://lifelog-grafana.vercel.app/api/ds/query
-              method: POST
-              cache: 15m
-              headers:
-                Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
-                Content-Type: application/json
-              body-type: json
-              body:
-                queries:
-                  - refId: bookLists
-                    datasource:
-                      uid: neon-lifelog
-                      type: postgres
-                    rawQuery: true
-                    format: table
-                    rawSql: "SELECT r.doulist_title AS lt, (array_agg(w.cover_url ORDER BY r.rank))[1] AS c0, (array_agg(w.cover_url ORDER BY r.rank))[2] AS c1, (array_agg(w.cover_url ORDER BY r.rank))[3] AS c2, (array_agg(w.cover_url ORDER BY r.rank))[4] AS c3, (array_agg(w.cover_url ORDER BY r.rank))[5] AS c4, count(DISTINCT r.entity_id) AS ln, '' AS la, 'https://movie.douban.com/doulist/' || r.doulist_id || '/' AS lu FROM core.ranking r LEFT JOIN serving.work_cover w ON w.entity_id = r.entity_id WHERE r.medium = 'book' GROUP BY r.doulist_id, r.doulist_title ORDER BY min(r.rank);"
-              template: |
-                {{ $titles := .JSON.Array "results.bookLists.frames.0.data.values.0" }}
-                {{ $c0s := .JSON.Array "results.bookLists.frames.0.data.values.1" }}
-                {{ $c1s := .JSON.Array "results.bookLists.frames.0.data.values.2" }}
-                {{ $c2s := .JSON.Array "results.bookLists.frames.0.data.values.3" }}
-                {{ $c3s := .JSON.Array "results.bookLists.frames.0.data.values.4" }}
-                {{ $c4s := .JSON.Array "results.bookLists.frames.0.data.values.5" }}
-                {{ $counts := .JSON.Array "results.bookLists.frames.0.data.values.6" }}
-                {{ $authors := .JSON.Array "results.bookLists.frames.0.data.values.7" }}
-                {{ $urls := .JSON.Array "results.bookLists.frames.0.data.values.8" }}
-                <ul class="lifelog-list-strip">
-                  {{ range $i, $title := $titles }}
-                    {{ $n := (index $counts $i).Int "" }}
-                    {{ $au := (index $authors $i).String "" }}
-                    {{ $url := (index $urls $i).String "" }}
-                    <li class="lifelog-list-item">
-                      <div class="lifelog-list-covers">
-                        {{ $c0 := (index $c0s $i).String "" }}{{ if ne $c0 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c0 }}" alt="" loading="lazy"></a>{{ end }}
-                        {{ $c1 := (index $c1s $i).String "" }}{{ if ne $c1 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c1 }}" alt="" loading="lazy"></a>{{ end }}
-                        {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
-                        {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
-                        {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
-                      </div>
-                      <div class="lifelog-list-meta">
-                        <a class="lifelog-list-title size-h4 color-highlight text-truncate" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
-                        <div class="lifelog-list-sub size-h6 color-subdue text-truncate">{{ if ne $au "" }}{{ $au }} · {{ end }}{{ $n }} 条</div>
-                      </div>
-                    </li>
-                  {{ end }}
-                </ul>
 
             - type: custom-api
               title: 读书
@@ -824,6 +739,7 @@ pages:
 
 
 # redeploy trigger 1796804937
+
 
   - name: 健康体育
     width: wide

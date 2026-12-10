@@ -265,3 +265,71 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
 .lifelog-years:has(> input#hh-2021:checked) .panel-h-2021,
 .lifelog-years:has(> input#hh-2020:checked) .panel-h-2020,
 .lifelog-years:has(> input#hh-2019:checked) .panel-h-2019 { display: block; }
+
+/* ── 海报墙（文娱 group 内四卡共用，Letterboxd 式网格）──
+ * 桌面多列封面网格，手机自动收窄；每格：封面(2:3) + 标题/副行/评价三行恒高占位。
+ * 字号走原生变量（h6=11px），颜色只用语义变量；横滑不适用本墙（纵向滚页面）。
+ */
+.lifelog-poster-wall {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 14px 12px;
+}
+.lifelog-poster { min-width: 0; }
+.lifelog-poster-cover {
+  display: block;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--border-radius);
+  overflow: hidden;
+  background: var(--color-widget-background);
+  border: 1px solid var(--color-widget-content-border);
+}
+.lifelog-poster-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.lifelog-poster-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  min-width: 0;
+}
+.lifelog-poster-title {
+  font-size: var(--font-size-h6);
+  line-height: 1.35;
+  min-height: 1.35em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lifelog-poster-sub {
+  font-size: var(--font-size-h6);
+  line-height: 1.3;
+  min-height: 1.3em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lifelog-poster-review {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.35;
+  min-height: 1.35em;
+}
+.lifelog-poster-comment {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-h6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-paragraph);
+}
+.lifelog-poster-stars { font-size: var(--font-size-h6); letter-spacing: 0; }

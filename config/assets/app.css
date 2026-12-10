@@ -282,7 +282,7 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
 .lifelog-poster-cover {
   display: block;
   aspect-ratio: 2 / 3;
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius); /* 墙面海报 ~121px，用全局 5px 档；小图列表另用 3px */
   overflow: hidden;
   background: var(--color-widget-background);
   border: 1px solid var(--color-widget-content-border);
@@ -371,7 +371,7 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
  * 每张海报是一块统一封装的圆角卡片：外环描边 + 内描边组成的“相框”，
  * 图片只填在框内；拼条压叠时每张卡片各有环线与投影，像一摞封装好的卡。
  * 封装三件套（与海报墙 .lifelog-poster-cover 同口径）：
- *   border-radius: var(--border-radius)  统一圆角矩形
+ *   border-radius 按海报宽逐级缩放（小图 3px / 墙面 5px），禁止一套弧度通吃全宽与 small
  *   overflow: hidden                     强制图片裁进圆角，绝不露直角
  *   border: 1px solid var(--color-widget-content-border)  外环
  * 再加 ::after 内环贴在图面上方（Letterboxd .poster .frame 的浅描边），深浅主题都可见。
@@ -393,7 +393,7 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
   --poster-overlap: 8.36cqw;
   display: flex;
   overflow: hidden;
-  border-radius: var(--border-radius);
+  border-radius: 2px;
   container: list-strip / inline-size;
   padding: 1px; /* 给最外一圈环线/阴影留位，避免被容器裁掉 */
 }
@@ -405,7 +405,7 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
   aspect-ratio: 2 / 3;
   display: block;
   background: var(--color-widget-background);
-  border-radius: var(--border-radius);
+  border-radius: 3px;
   overflow: hidden;
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.18), 0 1px 10px rgba(0, 0, 0, 0.25);
 }
@@ -436,7 +436,6 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
   height: 100%;
   background: var(--color-widget-background-highlight);
 }
-
 /* ── 活动列表行（健康体育页：签名列表 + 详情）── */
 .lifelog-act-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .lifelog-act-row { display: flex; gap: 12px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--color-widget-content-border); border-radius: 5px; background: var(--color-widget-background); }

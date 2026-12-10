@@ -249,11 +249,17 @@ pages:
                   {{ $url := (index $urls $i).String "" }}
                   <li class="lifelog-list-item">
                     <div class="lifelog-list-covers">
-                      {{ $c0 := (index $c0s $i).String "" }}{{ if ne $c0 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c0 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c1 := (index $c1s $i).String "" }}{{ if ne $c1 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c1 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c0 := (index $c0s $i).String "" }}{{ if ne $c0 "" }}<a class="lifelog-list-cover-main" href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c0 }}" alt="" loading="lazy"></a>{{ end }}
+                    </div>
+                    <div class="lifelog-list-body">
+                      <a class="lifelog-list-title size-h4 color-highlight text-truncate" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
+                      <div class="lifelog-list-sub size-h6 color-subdue text-truncate">{{ if ne $au "" }}{{ $au }} · {{ end }}{{ $n }} 条</div>
+                      <div class="lifelog-list-minis">
+                        {{ $c1 := (index $c1s $i).String "" }}{{ if ne $c1 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c1 }}" alt="" loading="lazy"></a>{{ end }}
+                        {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
+                        {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
+                        {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
+                      </div>
                     </div>
                   </li>
                 {{ end }}
@@ -296,11 +302,17 @@ pages:
                   {{ $url := (index $urls $i).String "" }}
                   <li class="lifelog-list-item">
                     <div class="lifelog-list-covers">
-                      {{ $c0 := (index $c0s $i).String "" }}{{ if ne $c0 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c0 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c1 := (index $c1s $i).String "" }}{{ if ne $c1 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c1 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c0 := (index $c0s $i).String "" }}{{ if ne $c0 "" }}<a class="lifelog-list-cover-main" href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c0 }}" alt="" loading="lazy"></a>{{ end }}
+                    </div>
+                    <div class="lifelog-list-body">
+                      <a class="lifelog-list-title size-h4 color-highlight text-truncate" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
+                      <div class="lifelog-list-sub size-h6 color-subdue text-truncate">{{ if ne $au "" }}{{ $au }} · {{ end }}{{ $n }} 条</div>
+                      <div class="lifelog-list-minis">
+                        {{ $c1 := (index $c1s $i).String "" }}{{ if ne $c1 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c1 }}" alt="" loading="lazy"></a>{{ end }}
+                        {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
+                        {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
+                        {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
+                      </div>
                     </div>
                   </li>
                 {{ end }}
@@ -343,11 +355,17 @@ pages:
                   {{ $url := (index $urls $i).String "" }}
                   <li class="lifelog-list-item">
                     <div class="lifelog-list-covers">
-                      {{ $c0 := (index $c0s $i).String "" }}{{ if ne $c0 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c0 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c1 := (index $c1s $i).String "" }}{{ if ne $c1 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c1 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c0 := (index $c0s $i).String "" }}{{ if ne $c0 "" }}<a class="lifelog-list-cover-main" href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c0 }}" alt="" loading="lazy"></a>{{ end }}
+                    </div>
+                    <div class="lifelog-list-body">
+                      <a class="lifelog-list-title size-h4 color-highlight text-truncate" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
+                      <div class="lifelog-list-sub size-h6 color-subdue text-truncate">{{ if ne $au "" }}{{ $au }} · {{ end }}{{ $n }} 条</div>
+                      <div class="lifelog-list-minis">
+                        {{ $c1 := (index $c1s $i).String "" }}{{ if ne $c1 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c1 }}" alt="" loading="lazy"></a>{{ end }}
+                        {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
+                        {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
+                        {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
+                      </div>
                     </div>
                   </li>
                 {{ end }}
@@ -390,11 +408,17 @@ pages:
                   {{ $url := (index $urls $i).String "" }}
                   <li class="lifelog-list-item">
                     <div class="lifelog-list-covers">
-                      {{ $c0 := (index $c0s $i).String "" }}{{ if ne $c0 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c0 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c1 := (index $c1s $i).String "" }}{{ if ne $c1 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c1 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
-                      {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
+                      {{ $c0 := (index $c0s $i).String "" }}{{ if ne $c0 "" }}<a class="lifelog-list-cover-main" href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c0 }}" alt="" loading="lazy"></a>{{ end }}
+                    </div>
+                    <div class="lifelog-list-body">
+                      <a class="lifelog-list-title size-h4 color-highlight text-truncate" href="{{ $url }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>
+                      <div class="lifelog-list-sub size-h6 color-subdue text-truncate">{{ if ne $au "" }}{{ $au }} · {{ end }}{{ $n }} 条</div>
+                      <div class="lifelog-list-minis">
+                        {{ $c1 := (index $c1s $i).String "" }}{{ if ne $c1 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c1 }}" alt="" loading="lazy"></a>{{ end }}
+                        {{ $c2 := (index $c2s $i).String "" }}{{ if ne $c2 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c2 }}" alt="" loading="lazy"></a>{{ end }}
+                        {{ $c3 := (index $c3s $i).String "" }}{{ if ne $c3 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c3 }}" alt="" loading="lazy"></a>{{ end }}
+                        {{ $c4 := (index $c4s $i).String "" }}{{ if ne $c4 "" }}<a href="{{ $url }}" target="_blank" rel="noreferrer"><img src="{{ $c4 }}" alt="" loading="lazy"></a>{{ end }}
+                      </div>
                     </div>
                   </li>
                 {{ end }}

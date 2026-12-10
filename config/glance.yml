@@ -939,7 +939,7 @@ pages:
             options:
               refId: detailPts
             template: |
-              {{ $pts := (.Subrequest "detailPts").JSON }}
+              {{ $pts := .JSON }}
               {{ $framePath := "results.detailPts.frames.0" }}
               {{ $v0 := $pts.Array (printf "%s.data.values.0" $framePath) }}
               {{ $v1 := $pts.Array (printf "%s.data.values.1" $framePath) }}
@@ -949,7 +949,7 @@ pages:
               {{ $hrs := $pts.Array (printf "%s.data.values.5" $framePath) }}
               {{ $paces := $pts.Array (printf "%s.data.values.6" $framePath) }}
               {{ $elevs := $pts.Array (printf "%s.data.values.7" $framePath) }}
-              {{ $head := .JSON }}
+              {{ $head := (.Subrequest "detailHead").JSON }}
               {{ $hn := ($head.Array "results.detailHead.frames.0.data.values.0" | len) }}
               {{ $pad := 14 }}
               {{ $n := len $v0 }}

@@ -255,3 +255,13 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
 @media (hover: none) and (pointer: coarse) {
   .lifelog-heat-cell { stroke: transparent; }
 }
+
+/* ── 健康热力年份切换（与文娱同款 radio 逻辑，独立 hh- 前缀）── */
+.lifelog-years:has(> input#hh-2026:checked) .panel-h-2026,
+.lifelog-years:has(> input#hh-2025:checked) .panel-h-2025,
+.lifelog-years:has(> input#hh-2024:checked) .panel-h-2024,
+.lifelog-years:has(> input#hh-2023:checked) .panel-h-2023,
+.lifelog-years:has(> input#hh-2022:checked) .panel-h-2022,
+.lifelog-years:has(> input#hh-2021:checked) .panel-h-2021,
+.lifelog-years:has(> input#hh-2020:checked) .panel-h-2020,
+.lifelog-years:has(> input#hh-2019:checked) .panel-h-2019 { display: block; }

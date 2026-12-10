@@ -334,6 +334,13 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
 }
 .lifelog-poster-stars { font-size: var(--font-size-h6); letter-spacing: 0; }
 
+/* ── 海报墙手机档（PWA 窄屏）──
+ * 桌面 minmax(118px,1fr) 在 370px 时自然 2 列（原生 cards-grid 于 ≤650px 为 2 列同口径）；
+ * 320px 以下两列仍需容纳：下限收至 104px，避免横向溢出；不切横滑（纵向滚页面与原生一致）。 */
+@media (max-width: 550px) {
+  .lifelog-poster-wall { grid-template-columns: repeat(2, minmax(104px, 1fr)); }
+}
+
 /* glance-line · 多系列折线（通用） */
 .lifelog-line-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .lifelog-line-scroll::-webkit-scrollbar { display: none; }
@@ -379,7 +386,7 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
  * 左侧最上层 z 递减，每张卡加右侧投影，像一摞卡片；容器 overflow:hidden 收边。
  * 字号走原生变量(h4/h6)，颜色只用语义变量；标题/元信息 min-height 恒高占位。
  * boardless 由 widget 的 `frameless: true` 实现（去掉外层边框/底板），海报卡本身保留封装；
- * 内容安全区（bleed）由 .lifelog-list-covers 的 padding/margin 负值补回（横向 17px = 卡片内边距，透明留白）。
+ * 内容安全区（bleed）在 .lifelog-list-strip 外层以 padding-inline 补回（= 卡片横向内边距，透明留白）。
  */
 .lifelog-list-strip {
   list-style: none;
@@ -438,6 +445,18 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
   width: 100%;
   height: 100%;
   background: var(--color-widget-background-highlight);
+}
+
+/* ── 移动端缩放（按 covers 容器宽分档，原生 @container 口径）──
+ * 桌面 small 列 ~266px 内容宽：22% 海报。手机全宽列 ~350px：若仍 22% 则海报过大、
+ * 叠放过浅；改为 18% + 压叠保持与桌面同比例（55px~77px 一档）。
+ * 窄于 300px（小屏 PWA / 分屏）：海报下限 44px 不变，允许横滑看全（不压扁）。 */
+@container list-strip (max-width: 420px) {
+  .lifelog-list-covers a { width: 18%; }
+  .lifelog-list-covers { --poster-overlap: 6.84cqw; }
+}
+@media (max-width: 550px) {
+  .lifelog-list-covers { overflow-x: auto; }
 }
 /* ── 活动列表行（健康体育页：签名列表 + 详情）── */
 .lifelog-act-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }

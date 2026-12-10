@@ -611,6 +611,8 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
   --lifelog-hr: #ff7b72;
   --lifelog-pace: #79c0ff;
   --lifelog-elev: #f778ba;
+  --lifelog-frame-w: 1px;
+  --lifelog-frame-c: rgba(221,238,255,0.55);
 }
 :root[data-scheme="light"] {
   --lifelog-empty: #e3e6ea;
@@ -629,6 +631,7 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
   --lifelog-hr: #cf222e;
   --lifelog-pace: #0550ae;
   --lifelog-elev: #bf3989;
+  --lifelog-frame-c: var(--color-widget-content-border);
 }
 /* 列表堆叠：浅色下阴影减淡、白环改语义边框（白环在白底上消失，深色下保留白环） */
 :root[data-scheme="light"] .lifelog-list-covers a {

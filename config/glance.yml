@@ -790,3 +790,174 @@ pages:
                   </div>
                 {{ end }}
               </div><!-- /lifelog-years -->
+
+# glance-line · 周时长折线（示例：Grafana 数据源版）
+# 数据源: Grafana /api/ds/query (neon-lifelog), 帧列 x/s0/lb
+# 依赖: 环境变量 GRAFANA_VIEWER_TOKEN (Viewer 权限)
+# 悬停: Glance 原生 popover (data-popover-type="text")
+
+          - type: custom-api
+            title: 周训练量
+            title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
+            url: https://lifelog-grafana.vercel.app/api/ds/query
+            method: POST
+            cache: 15m
+            headers:
+              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Content-Type: application/json
+            body-type: json
+            body:
+              queries:
+                - refId: lineDays
+                  datasource:
+                    uid: neon-lifelog
+                    type: postgres
+                  rawQuery: true
+                  format: table
+                  rawSql: "SELECT to_char(date_trunc('week', local_date::timestamp), 'YYYY-MM-DD') AS x, round(sum(duration_s) / 3600.0, 1) AS s0, (round(sum(duration_s) / 3600.0, 1)::text || ' 小时 · ' || count(*)::text || ' 场') AS lb FROM activity.session GROUP BY x ORDER BY x;"
+            options:
+              refId: lineDays
+              unit: " 小时"
+              legend: "周时长（小时）"
+            template: |
+              {{ $refId := .Options.StringOr "refId" "lineDays" }}
+              {{ $root := . }}
+              {{ $framePath := printf "results.%s.frames.0" $refId }}
+              {{ $values := .JSON.Array (printf "%s.data.values" $framePath) }}
+              {{ $xs := .JSON.Array (printf "%s.data.values.0" $framePath) }}
+              {{ $nCols := len $values }}
+              {{ $labels := .JSON.Array (printf "%s.data.values.%d" $framePath (sub $nCols 1)) }}
+              {{ $nSeries := sub $nCols 2 }}
+              {{ $unit := .Options.StringOr "unit" "" }}
+              {{ $legendOpt := .Options.StringOr "legend" "" }}
+              {{ $height := .Options.IntOr "height" 150 }}
+              {{ $width := 720 }}{{ $padL := 28 }}{{ $padR := 8 }}{{ $padT := 16 }}{{ $padB := 22 }}
+              {{ $plotW := sub $width (add $padL $padR) }}{{ $plotH := sub $height (add $padT $padB) }}
+              {{ $n := len $xs }}
+              {{ $minY := 0.0 }}{{ $maxY := 0.0 }}{{ $first := true }}
+              {{ range $s := $nSeries }}
+                {{ $col := add 1 $s }}
+                {{ $valsS := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}
+                {{ range $valsS }}{{ $v := .Float "" }}{{ if $first }}{{ $minY = $v }}{{ $maxY = $v }}{{ $first = false }}{{ else }}{{ if lt $v $minY }}{{ $minY = $v }}{{ end }}{{ if gt $v $maxY }}{{ $maxY = $v }}{{ end }}{{ end }}{{ end }}
+              {{ end }}
+              {{ if le $maxY $minY }}{{ $maxY = add $minY 1.0 }}{{ end }}
+              {{ $spanY := sub $maxY $minY }}
+              <div class="lifelog-line-scroll"><div class="lifelog-line-wrap">
+                <svg class="lifelog-line-svg" viewBox="0 0 {{ $width }} {{ $height }}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
+                  {{ range $i, $x := $xs }}
+                    {{ $px := 0.0 }}{{ if gt $n 1 }}{{ $px = add (toFloat $padL) (div (mul (toFloat $i) (toFloat $plotW)) (toFloat (sub $n 1))) }}{{ else }}{{ $px = toFloat $padL }}{{ end }}
+                    {{ if eq (mod $i 6) 0 }}<text x="{{ printf "%.1f" $px }}" y="{{ sub $height 2 }}" text-anchor="middle" font-size="9" fill="var(--color-text-subdue)">{{ $x.String "" }}</text>{{ end }}
+                  {{ end }}
+                  <text x="0" y="12" font-size="9" fill="var(--color-text-subdue)">{{ printf "%.1f" $maxY }}{{ $unit }}</text>
+                  <text x="0" y="{{ sub $height $padB }}" font-size="9" fill="var(--color-text-subdue)">{{ printf "%.1f" $minY }}{{ $unit }}</text>
+                  {{ range $s := $nSeries }}
+                    {{ $col := add 1 $s }}
+                    {{ $valsS := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}
+                    {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
+                    {{ $path := "" }}
+                    {{ range $i, $vObj := $valsS }}
+                      {{ $exists := $vObj.Exists "" }}
+                      {{ $raw := $vObj.String "" }}
+                      {{ if and $exists (ne $raw "") }}
+                        {{ $v := $vObj.Float "" }}
+                        {{ $px := 0.0 }}{{ if gt $n 1 }}{{ $px = add (toFloat $padL) (div (mul (toFloat $i) (toFloat $plotW)) (toFloat (sub $n 1))) }}{{ else }}{{ $px = toFloat $padL }}{{ end }}
+                        {{ $py := sub (toFloat (add $padT $plotH)) (div (mul (sub $v $minY) (toFloat $plotH)) $spanY) }}
+                        {{ if eq $path "" }}{{ $path = printf "M%.1f,%.1f" $px $py }}{{ else }}{{ $path = concat $path (printf " L%.1f,%.1f" $px $py) }}{{ end }}
+                      {{ end }}
+                    {{ end }}
+                    {{ if ne $path "" }}<path d="{{ $path }}" fill="none" stroke="{{ $color }}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>{{ end }}
+                  {{ end }}
+                  {{ range $i, $x := $xs }}
+                    {{ $px := 0.0 }}{{ if gt $n 1 }}{{ $px = add (toFloat $padL) (div (mul (toFloat $i) (toFloat $plotW)) (toFloat (sub $n 1))) }}{{ else }}{{ $px = toFloat $padL }}{{ end }}
+                    {{ $lb := "" }}{{ if lt $i (len $labels) }}{{ $lb = (index $labels $i).String "" }}{{ end }}
+                    {{ $pop := printf "%s" ($x.String "") }}{{ if ne $lb "" }}{{ $pop = concat $pop "\n" $lb }}{{ end }}
+                    <rect x="{{ printf "%.1f" (sub $px 4.0) }}" y="{{ $padT }}" width="8" height="{{ $plotH }}" fill="transparent" class="lifelog-line-hit" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"><title>{{ $pop }}</title></rect>
+                  {{ end }}
+                </svg>
+              </div></div>
+              {{ if ne $legendOpt "" }}<div class="size-h6 color-subdue lifelog-line-legend">{{ $legendOpt }}</div>{{ end }}
+
+# glance-stackbar · 睡眠分期示例改法见 README（此处为占位周构成示例）
+# 数据源: Grafana /api/ds/query (neon-lifelog), 帧列 x/s0/s1/lb
+# 依赖: 环境变量 GRAFANA_VIEWER_TOKEN (Viewer 权限)
+
+          - type: custom-api
+            title: 睡眠分期
+            title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
+            url: https://lifelog-grafana.vercel.app/api/ds/query
+            method: POST
+            cache: 15m
+            headers:
+              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Content-Type: application/json
+            body-type: json
+            body:
+              queries:
+                - refId: stackDays
+                  datasource:
+                    uid: neon-lifelog
+                    type: postgres
+                  rawQuery: true
+                  format: table
+                  rawSql: "WITH s AS ( SELECT (payload->'rows') AS rows FROM raw.external_event WHERE source = 'zepp' AND kind = 'sleep' ), r AS ( SELECT (value->>'date')::date AS d, coalesce(nullif(value->>'deepSleepTime','')::numeric, 0) AS deep_m, coalesce(nullif(value->>'shallowSleepTime','')::numeric, 0) AS shal_m, coalesce(nullif(value->>'REMTime','')::numeric, 0) AS rem_m FROM s, jsonb_array_elements(s.rows) AS value ) SELECT d::text AS x, deep_m AS s0, shal_m AS s1, rem_m AS s2, ('深 ' || deep_m::int::text || ' · 浅 ' || shal_m::int::text || ' · REM ' || rem_m::int::text || ' · 合计 ' || (deep_m+shal_m+rem_m)::int::text || ' 分钟') AS lb FROM r WHERE deep_m + shal_m + rem_m > 0 ORDER BY d;"
+            options:
+              refId: stackDays
+              unit: " 分钟"
+              legend: "深睡 | 浅睡 | REM"
+            template: |
+              {{ $refId := .Options.StringOr "refId" "stackDays" }}
+              {{ $root := . }}
+              {{ $framePath := printf "results.%s.frames.0" $refId }}
+              {{ $values := .JSON.Array (printf "%s.data.values" $framePath) }}
+              {{ $xs := .JSON.Array (printf "%s.data.values.0" $framePath) }}
+              {{ $nCols := len $values }}
+              {{ $labels := .JSON.Array (printf "%s.data.values.%d" $framePath (sub $nCols 1)) }}
+              {{ $nSeries := sub $nCols 2 }}
+              {{ $unit := .Options.StringOr "unit" "" }}
+              {{ $legendOpt := .Options.StringOr "legend" "" }}
+              {{ $height := .Options.IntOr "height" 150 }}
+              {{ $width := 720 }}{{ $padL := 28 }}{{ $padR := 8 }}{{ $padT := 16 }}{{ $padB := 22 }}
+              {{ $plotW := sub $width (add $padL $padR) }}{{ $plotH := sub $height (add $padT $padB) }}
+              {{ $n := len $xs }}
+              {{ $maxTotal := 0.0 }}
+              {{ range $i, $x := $xs }}
+                {{ $tot := 0.0 }}
+                {{ range $s := $nSeries }}{{ $col := add 1 $s }}{{ $tot = add $tot ((index ($root.JSON.Array (printf "%s.data.values.%d" $framePath $col)) $i).Float "") }}{{ end }}
+                {{ if gt $tot $maxTotal }}{{ $maxTotal = $tot }}{{ end }}
+              {{ end }}
+              {{ if le $maxTotal 0.0 }}{{ $maxTotal = 1.0 }}{{ end }}
+              <div class="lifelog-stack-scroll"><div class="lifelog-stack-wrap">
+                <svg class="lifelog-stack-svg" viewBox="0 0 {{ $width }} {{ $height }}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
+                  <text x="0" y="12" font-size="9" fill="var(--color-text-subdue)">{{ printf "%.1f" $maxTotal }}{{ $unit }}</text>
+                  {{ range $i, $x := $xs }}
+                    {{ $slotW := 0.0 }}{{ if gt $n 0 }}{{ $slotW = div (toFloat $plotW) (toFloat $n) }}{{ end }}
+                    {{ $barW := mul $slotW 0.72 }}{{ $bx := add (toFloat $padL) (add (mul (toFloat $i) $slotW) (div (sub $slotW $barW) 2.0)) }}
+                    {{ $tot := 0.0 }}
+                    {{ range $s := $nSeries }}{{ $col := add 1 $s }}{{ $tot = add $tot ((index ($root.JSON.Array (printf "%s.data.values.%d" $framePath $col)) $i).Float "") }}{{ end }}
+                    {{ $lb := "" }}{{ if lt $i (len $labels) }}{{ $lb = (index $labels $i).String "" }}{{ end }}
+                    {{ $pop := printf "%s" ($x.String "") }}{{ if ne $lb "" }}{{ $pop = concat $pop "\n" $lb }}{{ end }}
+                    {{ $baseY := toFloat (add $padT $plotH) }}
+                    <g class="lifelog-stack-hit" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"><title>{{ $pop }}</title>
+                    {{ if le $tot 0.0 }}
+                      <rect x="{{ printf "%.1f" $bx }}" y="{{ printf "%.1f" (sub $baseY 1.0) }}" width="{{ printf "%.1f" $barW }}" height="1" fill="#161b22"/>
+                    {{ else }}
+                      {{ $cursorY := $baseY }}
+                      {{ range $s := $nSeries }}
+                        {{ $col := add 1 $s }}
+                        {{ $vals := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}
+                        {{ $w := (index $vals $i).Float "" }}
+                        {{ if gt $w 0.0 }}
+                          {{ $segH := div (mul $w (toFloat $plotH)) $maxTotal }}
+                          {{ $y := sub $cursorY $segH }}
+                          {{ $color := "#3fb950" }}{{ $cm := mod $s 8 }}{{ if eq $cm 1 }}{{ $color = "#58a6ff" }}{{ else if eq $cm 2 }}{{ $color = "#d29922" }}{{ else if eq $cm 3 }}{{ $color = "#f778ba" }}{{ else if eq $cm 4 }}{{ $color = "#a371f7" }}{{ else if eq $cm 5 }}{{ $color = "#39c5cf" }}{{ else if eq $cm 6 }}{{ $color = "#ff7b72" }}{{ else if eq $cm 7 }}{{ $color = "#79c0ff" }}{{ end }}
+                          <rect x="{{ printf "%.1f" $bx }}" y="{{ printf "%.1f" $y }}" width="{{ printf "%.1f" $barW }}" height="{{ printf "%.1f" $segH }}" fill="{{ $color }}"/>
+                          {{ $cursorY = $y }}
+                        {{ end }}
+                      {{ end }}
+                    {{ end }}
+                    </g>
+                    {{ if eq (mod $i 6) 0 }}<text x="{{ printf "%.1f" (add $bx (div $barW 2.0)) }}" y="{{ sub $height 2 }}" text-anchor="middle" font-size="9" fill="var(--color-text-subdue)">{{ $x.String "" }}</text>{{ end }}
+                  {{ end }}
+                </svg>
+              </div></div>
+              {{ if ne $legendOpt "" }}<div class="size-h6 color-subdue lifelog-stack-legend">{{ $legendOpt }}</div>{{ end }}

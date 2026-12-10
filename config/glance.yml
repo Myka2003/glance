@@ -1174,7 +1174,7 @@ pages:
                     <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.2f" $pMin }}</text>
                     <text x="40" y="{{ printf "%.1f" (add $y $bandH 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.2f" $pMax }}</text>
                     <text x="10" y="{{ printf "%.1f" (add $y 32.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle" transform="rotate(-90 10 {{ printf "%.1f" (add $y 32.0) }})">配速</text>
-                    {{ $pd := "" }}{{ $pStarted := false }}{{ $pfx := 0.0 }}
+                    {{ $pd := "" }}{{ $pStarted := false }}{{ $pfx := 0.0 }} {{ $plfx := 0.0 }}
                     {{ range $i, $vObj := $paces }}
                       {{ $tt := (index $ts $i).Float "" }}
                       {{ $px := add 44.0 (div (mul $tt $plotW) $tMax) }}
@@ -1194,7 +1194,7 @@ pages:
                     <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $hrMax }}</text>
                     <text x="40" y="{{ printf "%.1f" (add $y $bandH 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $hrMin }}</text>
                     <text x="10" y="{{ printf "%.1f" (add $y 32.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle" transform="rotate(-90 10 {{ printf "%.1f" (add $y 32.0) }})">心率</text>
-                    {{ $hd := "" }}{{ $hStarted := false }}{{ $hfx := 0.0 }}
+                    {{ $hd := "" }}{{ $hStarted := false }}{{ $hfx := 0.0 }} {{ $hlfx := 0.0 }}
                     {{ range $i, $vObj := $hrs }}
                       {{ $tt := (index $ts $i).Float "" }}
                       {{ $px := add 44.0 (div (mul $tt $plotW) $tMax) }}
@@ -1215,7 +1215,7 @@ pages:
                     <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $eMax }}</text>
                     <text x="40" y="{{ printf "%.1f" (add $y $bandH 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $eMin }}</text>
                     <text x="10" y="{{ printf "%.1f" (add $y 32.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle" transform="rotate(-90 10 {{ printf "%.1f" (add $y 32.0) }})">海拔</text>
-                    {{ $ed := "" }}{{ $eStarted := false }}{{ $efx := 0.0 }}
+                    {{ $ed := "" }}{{ $eStarted := false }}{{ $efx := 0.0 }} {{ $elfx := 0.0 }}
                     {{ range $i, $vObj := $elevs }}
                       {{ $tt := (index $ts $i).Float "" }}
                       {{ $px := add 44.0 (div (mul $tt $plotW) $tMax) }}

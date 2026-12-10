@@ -308,13 +308,23 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
   display: block;
   border-radius: inherit;
 }
-.lifelog-poster-cover::after {
+
+/* 悬停渐暗（仅海报墙）：鼠标经过的海报卡整卡渐暗表示选中。
+ * 用 ::before 遮罩承接暗色（img 本身不动），200ms 过渡；无 hover 设备（触屏）不触发。
+ * 常驻细白边已按要求去掉（仅列表条保留），墙面只留柔影。 */
+.lifelog-poster-cover::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 var(--lifelog-frame-w) var(--lifelog-frame-c);
+  background: rgba(0, 0, 0, 0);
+  transition: background-color .2s ease;
   pointer-events: none;
+  z-index: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lifelog-poster-cover:hover::before { background: rgba(0, 0, 0, 0.28); }
+  .lifelog-poster-cover:focus-visible::before { background: rgba(0, 0, 0, 0.28); }
 }
 .lifelog-poster-meta {
   display: flex;
@@ -649,5 +659,5 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
 .lifelog-detail-seg { border: 1px solid var(--color-widget-content-border); border-radius: 5px; padding: 4px 8px; background: var(--color-widget-background); }
 .lifelog-detail-map .lifelog-detail-cursor,
 .lifelog-detail-stack .lifelog-detail-cursor { opacity: 0; transition: opacity .12s ease; pointer-events: none; }
-.lifelog-detail-stack .lifelog-detail-hit:hover ~ .lifelog-detail-cursor { opacity: .65; }
+.lifelog-detail-stack .lifelog-detail-hit:hover + .lifelog-detail-cursor { opacity: .65; }
 .lifelog-detail-hit:hover { fill: var(--color-text-base); fill-opacity: .08; }

@@ -1163,7 +1163,7 @@ pages:
                 type: postgres
               rawQuery: true
               format: table
-              rawSql: "WITH win AS ( SELECT (date_trunc('week', date_trunc('year', (SELECT min(local_date) FROM activity.session)))::date) AS start_d, ((date_trunc('week', date_trunc('year', CURRENT_DATE) + INTERVAL '1 year' - INTERVAL '1 day') + INTERVAL '6 days')::date) AS end_d ), days AS ( SELECT (w.start_d + g) AS d FROM win w, generate_series(0, 3000) g WHERE (w.start_d + g) <= w.end_d ) SELECT days.d::text AS d, floor(((days.d - (SELECT start_d FROM win))::int) / 7) AS w, (extract(isodow FROM days.d)::int - 1) AS wd, coalesce(cnt.n, 0) AS n, coalesce(cnt.running, 0) AS s0, coalesce(cnt.treadmill, 0) AS s1, coalesce(cnt.strength, 0) AS s2, coalesce(cnt.elliptical, 0) AS s3, coalesce(cnt.other, 0) AS s4, coalesce(meta.label, '') AS lb FROM days LEFT JOIN ( SELECT local_date, count(*) AS n, coalesce(sum(duration_s) FILTER (WHERE activity_type = 'running') / 60.0, 0) AS running, coalesce(sum(duration_s) FILTER (WHERE activity_type = 'treadmill_running') / 60.0, 0) AS treadmill, coalesce(sum(duration_s) FILTER (WHERE activity_type = 'strength_training') / 60.0, 0) AS strength, coalesce(sum(duration_s) FILTER (WHERE activity_type = 'elliptical') / 60.0, 0) AS elliptical, coalesce(sum(duration_s) FILTER (WHERE activity_type NOT IN ('running','treadmill_running','strength_training','elliptical')) / 60.0, 0) AS other FROM activity.session GROUP BY local_date ) cnt ON cnt.local_date = days.d LEFT JOIN ( SELECT s.local_date, string_agg( concat_ws(chr(10), to_char(s.started_at AT TIME ZONE 'Asia/Hong_Kong','HH24:MI') || '  ' || coalesce(nullif(split_part(s.activity_name,' - ',2),''), s.activity_name, s.activity_type), concat_ws('   ', CASE WHEN s.distance_m > 0 THEN round(s.distance_m/1000.0,1)::text || ' km' END, CASE WHEN s.duration_s > 0 THEN round(s.duration_s/60)::text || ' 分钟' END, CASE WHEN s.avg_hr IS NOT NULL THEN '♥ ' || round(s.avg_hr)::text || '/' || round(s.max_hr)::text END), concat_ws('   ', CASE WHEN s.calories > 0 THEN s.calories::int::text || ' 千卡' END, CASE WHEN pts.n > 0 THEN pts.n::text || ' 点' END, s.location_name)), chr(10) || chr(10) ORDER BY s.started_at) AS label FROM activity.session s LEFT JOIN (SELECT session_id, count(*) AS n FROM geo.track_points GROUP BY session_id) pts ON pts.session_id = s.id GROUP BY s.local_date ) meta ON meta.local_date = days.d ORDER BY days.d;"
+              rawSql: "WITH win AS ( SELECT (date_trunc('week', date_trunc('year', (SELECT min(local_date) FROM activity.session)))::date) AS start_d, ((date_trunc('week', date_trunc('year', CURRENT_DATE) + INTERVAL '1 year' - INTERVAL '1 day') + INTERVAL '6 days')::date) AS end_d ), days AS ( SELECT (w.start_d + g) AS d FROM win w, generate_series(0, 3000) g WHERE (w.start_d + g) <= w.end_d ) SELECT days.d::text AS d, floor(((days.d - (SELECT start_d FROM win))::int) / 7) AS w, (extract(isodow FROM days.d)::int - 1) AS wd, coalesce(cnt.n, 0) AS n, coalesce(cnt.running, 0) AS s0, coalesce(cnt.treadmill, 0) AS s1, coalesce(cnt.strength, 0) AS s2, coalesce(cnt.elliptical, 0) AS s3, coalesce(cnt.other, 0) AS s4, coalesce(meta.label, '') AS lb FROM days LEFT JOIN ( SELECT local_date, count(*) AS n, coalesce(sum(duration_s) FILTER (WHERE activity_type = 'running') / 60.0, 0) AS running, coalesce(sum(duration_s) FILTER (WHERE activity_type = 'treadmill_running') / 60.0, 0) AS treadmill, coalesce(sum(duration_s) FILTER (WHERE activity_type = 'strength_training') / 60.0, 0) AS strength, coalesce(sum(duration_s) FILTER (WHERE activity_type = 'elliptical') / 60.0, 0) AS elliptical, coalesce(sum(duration_s) FILTER (WHERE activity_type NOT IN ('running','treadmill_running','strength_training','elliptical')) / 60.0, 0) AS other FROM activity.session GROUP BY local_date ) cnt ON cnt.local_date = days.d LEFT JOIN ( SELECT s.local_date, string_agg( concat_ws(chr(10), to_char(s.started_at AT TIME ZONE 'Asia/Hong_Kong','HH24:MI') || '  ' || coalesce(nullif(split_part(s.activity_name,' - ',2),''), s.activity_name, s.activity_type), concat_ws('   ', CASE WHEN s.distance_m > 0 THEN round(s.distance_m/1000.0,1)::text || ' km' END, CASE WHEN s.duration_s > 0 THEN round(s.duration_s/60)::text || ' 分钟' END, CASE WHEN s.avg_hr IS NOT NULL THEN '❤️ ' || round(s.avg_hr)::text || '/' || round(s.max_hr)::text END), concat_ws('   ', CASE WHEN s.calories > 0 THEN s.calories::int::text || ' 千卡' END, CASE WHEN pts.n > 0 THEN pts.n::text || ' 点' END, s.location_name)), chr(10) || chr(10) ORDER BY s.started_at) AS label FROM activity.session s LEFT JOIN (SELECT session_id, count(*) AS n FROM geo.track_points GROUP BY session_id) pts ON pts.session_id = s.id GROUP BY s.local_date ) meta ON meta.local_date = days.d ORDER BY days.d;"
             - refId: activityYears
               datasource:
                 uid: neon-lifelog
@@ -1194,7 +1194,7 @@ pages:
           {{ $total := .JSON.Int "results.heatStats.frames.0.data.values.0.0" }}
           {{ $daysActive := .JSON.Int "results.heatStats.frames.0.data.values.1.0" }}
           {{ $palette := .Options.StringOr "palette" "" }}
-          {{ $cellSize := 12 }}{{ $cellGap := 2 }}{{ $labelOffset := 30 }}{{ $topOffset := 20 }}{{ $fontSize := 9 }}
+          {{ $cellSize := 12 }}{{ $cellGap := 2 }}{{ $labelOffset := 34 }}{{ $topOffset := 20 }}{{ $fontSize := 11 }}
           {{ $svgHeight := .Options.IntOr "height" 150 }}
           {{ $selectedYear := .Options.IntOr "year" 0 }}
           {{ $firstWeek := -1 }}{{ $lastWeek := -1 }}
@@ -1214,7 +1214,7 @@ pages:
           {{ $viewBoxBottom := 120 }}
           {{ $visibleStartDate := "" }}
           {{ range $i, $d := $dates }}{{ if eq $visibleStartDate "" }}{{ $visibleStartDate = $d.String "" }}{{ end }}{{ end }}
-          <div class="lifelog-years" style="width:100%">
+          <div class="lifelog-years">
             {{ range $yi, $yObj := $years }}{{ $yStr := $yObj.String "" }}<input type="radio" name="lifelog-health-year" id="hh-{{ $yStr }}"{{ if eq $yi 0 }} checked{{ end }}><label class="lifelog-year-btn" for="hh-{{ $yStr }}">{{ $yStr }}年</label>{{ end }}
             {{ range $yi, $yObj := $years }}
               {{ $yStr := $yObj.String "" }}
@@ -1233,7 +1233,7 @@ pages:
                       {{ $date := $d.String "" }}
                       {{ $wkAll := (index $weeksArr $i).Int "" }}
                       {{ $lastWeekY := add $firstWeekY 52 }}
-                      {{ if and (ge $wkAll $firstWeekY) (le $wkAll $lastWeekY) }}
+                      {{ if and (ge $wkAll $firstWeekY) (not (gt $wkAll $lastWeekY)) }}
                         {{ $day := $date | parseTime "DateOnly" | formatTime "02" }}
                         {{ $mNum := $date | parseTime "DateOnly" | formatTime "01" }}
                         {{ $wk := (index $weeksArr $i).Int "" }}
@@ -1250,7 +1250,7 @@ pages:
               {{ range $i, $d := $dates }}
                 {{ $date := $d.String "" }}
                 {{ $wkAll2 := (index $weeksArr $i).Int "" }}
-                {{ if and (ge $wkAll2 $firstWeekY) (le $wkAll2 (add $firstWeekY 52)) }}
+                {{ if and (ge $wkAll2 $firstWeekY) (not (gt $wkAll2 (add $firstWeekY 52))) }}
                 {{ $wk := (index $weeksArr $i).Int "" }}
                 {{ $wd := (index $weekdays $i).Int "" }}
                 {{ $count := (index $counts $i).Int "" }}
@@ -1273,7 +1273,7 @@ pages:
                 {{ else }}
                   {{ $sumW := 0.0 }}
                   {{ range $s := $nSeries }}{{ $col := add 4 $s }}{{ $v := (index ($root.JSON.Array (printf "%s.data.values.%d" $framePath $col)) $i).Float "" }}{{ $sumW = add $sumW $v }}{{ end }}
-                  {{ if le $sumW 0.0 }}
+                  {{ if not (gt $sumW 0.0) }}
                     <rect x="{{ $x }}" y="{{ $y }}" width="{{ $cellSize }}" height="{{ $cellSize }}" fill="var(--lifelog-empty)" rx="2" ry="2" class="lifelog-heat-cell" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
                     </rect>
                   {{ else }}
@@ -1346,9 +1346,15 @@ pages:
               {{ range $i, $sidObj := $sids }}
                 <li><span class="lifelog-act-row">
                   <span class="lifelog-act-meta">
-                    <span class="lifelog-act-title size-h4 color-highlight">{{ (index $names $i).String "" }}</span>
-                    <span class="size-h6 color-subdue">{{ (index $types $i).String "" }} · {{ (index $dates $i).String "" }}</span>
-                    <span class="size-h6 color-subdue">{{ printf "%.1f km · %.0f 分钟 · ♥%.0f/%.0f · %.0f 千卡" (div ((index $dists $i).Float "") 1000.0) (div ((index $durs $i).Float "") 60.0) ((index $avghrs $i).Float "") ((index $maxhrs $i).Float "") ((index $cals $i).Float "") }}</span>
+                    <span class="lifelog-act-title size-h3 color-highlight text-truncate">{{ (index $names $i).String "" }}</span>
+                    <span class="list-horizontal-text size-h6 color-subdue lifelog-act-sub">
+                      {{ if ne ((index $types $i).String "") "" }}<span>{{ (index $types $i).String "" }}</span>{{ end }}
+                      {{ if ne ((index $dates $i).String "") "" }}<span>{{ (index $dates $i).String "" }}</span>{{ end }}
+                      {{ if gt ((index $dists $i).Float "") 0.0 }}<span>{{ printf "%.1f km" (div ((index $dists $i).Float "") 1000.0) }}</span>{{ end }}
+                      {{ if gt ((index $durs $i).Float "") 0.0 }}<span>{{ printf "%.0f 分钟" (div ((index $durs $i).Float "") 60.0) }}</span>{{ end }}
+                      {{ if gt ((index $avghrs $i).Float "") 0.0 }}<span>{{ printf "❤️%.0f/%.0f" ((index $avghrs $i).Float "") ((index $maxhrs $i).Float "") }}</span>{{ end }}
+                      {{ if gt ((index $cals $i).Float "") 0.0 }}<span>{{ printf "%.0f 千卡" ((index $cals $i).Float "") }}</span>{{ end }}
+                    </span>
                   </span>
                 </span></li>
               {{ end }}
@@ -1417,7 +1423,7 @@ pages:
                 {{ $paceAvg := 0.0 }}{{ if gt $hdist 1.0 }}{{ $paceAvg = div (div $hdur 60.0) (div $hdist 1000.0) }}{{ end }}
                 <div class="lifelog-detail-titlebar">
                   <div class="lifelog-detail-name size-h3 color-highlight">{{ $ht }}</div>
-                  <div class="size-h6 color-subdue">{{ $ho }} · {{ $hy }}</div>
+                  <div class="list-horizontal-text size-h6 color-subdue lifelog-detail-subline">{{ if ne $ho "" }}<span>{{ $ho }}</span>{{ end }}{{ if ne $hy "" }}<span>{{ $hy }}</span>{{ end }}</div>
                 </div>
                 <div class="lifelog-detail-kpis">
                   <div class="lifelog-detail-kpi"><div class="lifelog-detail-kpi-v size-h2 color-highlight">{{ printf "%.2f" (div $hdist 1000.0) }}</div><div class="size-h6 color-subdue">公里</div></div>
@@ -1473,7 +1479,7 @@ pages:
                     {{ end }}
                   {{ end }}
                   {{ if $hasPace }}
-                    {{ if le $pMax $pMin }}{{ $pMax = add $pMin 1.0 }}{{ end }}
+                    {{ if not (gt $pMax $pMin) }}{{ $pMax = add $pMin 1.0 }}{{ end }}
                     {{ $pSpan := sub $pMax $pMin }}
                     <line x1="{{ $x0 }}" x2="{{ $x1 }}" y1="{{ printf "%.1f" (add $y $bandH) }}" y2="{{ printf "%.1f" (add $y $bandH) }}" stroke="var(--color-widget-content-border)" stroke-width="1"/>
                     <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.2f" $pMin }}</text>
@@ -1493,7 +1499,7 @@ pages:
                     {{ $y = add $y (add $bandH $gap) }}
                   {{ end }}
                   {{ if $hasHR }}
-                    {{ if le $hrMax $hrMin }}{{ $hrMax = add $hrMin 1.0 }}{{ end }}
+                    {{ if not (gt $hrMax $hrMin) }}{{ $hrMax = add $hrMin 1.0 }}{{ end }}
                     {{ $hrSpan := sub $hrMax $hrMin }}
                     <line x1="{{ $x0 }}" x2="{{ $x1 }}" y1="{{ printf "%.1f" (add $y $bandH) }}" y2="{{ printf "%.1f" (add $y $bandH) }}" stroke="var(--color-widget-content-border)" stroke-width="1"/>
                     <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $hrMax }}</text>
@@ -1514,7 +1520,7 @@ pages:
                     {{ $y = add $y (add $bandH $gap) }}
                   {{ end }}
                   {{ if $hasElev }}
-                    {{ if le $eMax $eMin }}{{ $eMax = add $eMin 1.0 }}{{ end }}
+                    {{ if not (gt $eMax $eMin) }}{{ $eMax = add $eMin 1.0 }}{{ end }}
                     {{ $eSpan := sub $eMax $eMin }}
                     <line x1="{{ $x0 }}" x2="{{ $x1 }}" y1="{{ printf "%.1f" (add $y $bandH) }}" y2="{{ printf "%.1f" (add $y $bandH) }}" stroke="var(--color-widget-content-border)" stroke-width="1"/>
                     <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $eMax }}</text>
@@ -1554,7 +1560,7 @@ pages:
                     {{ $pr := (index $paces $i).String "" }}{{ if ne $pr "" }}{{ $pop = concat $pop (printf "\n配速 %s 分钟/公里" $pr) }}{{ end }}
                     {{ $er := (index $elevs $i).String "" }}{{ if ne $er "" }}{{ $pop = concat $pop (printf "\n海拔 %s m" $er) }}{{ end }}
                     {{ $dr := (index $dists $i).String "" }}{{ if ne $dr "" }}{{ $pop = concat $pop (printf "\n距离 %s 公里" $dr) }}{{ end }}
-                    <rect x="{{ printf "%.1f" (sub $px 3.0) }}" y="8" width="6" height="{{ $hitH }}" fill="transparent" class="lifelog-detail-hit" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"><title>{{ $pop }}</title></rect>
+                    <rect x="{{ printf "%.1f" (sub $px 3.0) }}" y="8" width="6" height="{{ $hitH }}" fill="transparent" class="lifelog-detail-hit" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"></rect>
                     <line class="lifelog-detail-cursor" x1="{{ printf "%.1f" $px }}" x2="{{ printf "%.1f" $px }}" y1="8" y2="{{ printf "%.1f" (add 8.0 $hitH) }}" stroke="var(--color-text-base)" stroke-width="1.5" pointer-events="none"/>
                   {{ end }}
                 </svg>
@@ -1596,7 +1602,7 @@ pages:
               {{ $unit := .Options.StringOr "unit" "" }}
               {{ $legendOpt := .Options.StringOr "legend" "" }}
               {{ $height := .Options.IntOr "height" 150 }}
-              {{ $width := 720 }}{{ $padL := 28 }}{{ $padR := 8 }}{{ $padT := 16 }}{{ $padB := 22 }}
+              {{ $width := 720 }}{{ $padL := 44 }}{{ $padR := 8 }}{{ $padT := 18 }}{{ $padB := 26 }}
               {{ $plotW := sub $width (add $padL $padR) }}{{ $plotH := sub $height (add $padT $padB) }}
               {{ $n := len $xs }}
               {{ $minY := 0.0 }}{{ $maxY := 0.0 }}{{ $first := true }}
@@ -1605,16 +1611,16 @@ pages:
                 {{ $valsS := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}
                 {{ range $valsS }}{{ $v := .Float "" }}{{ if $first }}{{ $minY = $v }}{{ $maxY = $v }}{{ $first = false }}{{ else }}{{ if lt $v $minY }}{{ $minY = $v }}{{ end }}{{ if gt $v $maxY }}{{ $maxY = $v }}{{ end }}{{ end }}{{ end }}
               {{ end }}
-              {{ if le $maxY $minY }}{{ $maxY = add $minY 1.0 }}{{ end }}
+              {{ if not (gt $maxY $minY) }}{{ $maxY = add $minY 1.0 }}{{ end }}
               {{ $spanY := sub $maxY $minY }}
               <div class="lifelog-line-scroll"><div class="lifelog-line-wrap">
                 <svg class="lifelog-line-svg" viewBox="0 0 {{ $width }} {{ $height }}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
                   {{ range $i, $x := $xs }}
                     {{ $px := 0.0 }}{{ if gt $n 1 }}{{ $px = add (toFloat $padL) (div (mul (toFloat $i) (toFloat $plotW)) (toFloat (sub $n 1))) }}{{ else }}{{ $px = toFloat $padL }}{{ end }}
-                    {{ if eq (mod $i 6) 0 }}<text x="{{ printf "%.1f" $px }}" y="{{ sub $height 2 }}" text-anchor="middle" font-size="9" fill="var(--color-text-subdue)">{{ $x.String "" }}</text>{{ end }}
+                    {{ if eq (mod $i 6) 0 }}<text x="{{ printf "%.1f" $px }}" y="{{ sub $height 2 }}" text-anchor="middle" font-size="11" fill="var(--color-text-subdue)">{{ $x.String "" }}</text>{{ end }}
                   {{ end }}
-                  <text x="0" y="12" font-size="9" fill="var(--color-text-subdue)">{{ printf "%.1f" $maxY }}{{ $unit }}</text>
-                  <text x="0" y="{{ sub $height $padB }}" font-size="9" fill="var(--color-text-subdue)">{{ printf "%.1f" $minY }}{{ $unit }}</text>
+                  <text x="0" y="12" font-size="11" fill="var(--color-text-subdue)">{{ printf "%.1f" $maxY }}{{ $unit }}</text>
+                  <text x="0" y="{{ sub $height $padB }}" font-size="11" fill="var(--color-text-subdue)">{{ printf "%.1f" $minY }}{{ $unit }}</text>
                   {{ range $s := $nSeries }}
                     {{ $col := add 1 $s }}
                     {{ $valsS := $root.JSON.Array (printf "%s.data.values.%d" $framePath $col) }}
@@ -1636,7 +1642,7 @@ pages:
                     {{ $px := 0.0 }}{{ if gt $n 1 }}{{ $px = add (toFloat $padL) (div (mul (toFloat $i) (toFloat $plotW)) (toFloat (sub $n 1))) }}{{ else }}{{ $px = toFloat $padL }}{{ end }}
                     {{ $lb := "" }}{{ if lt $i (len $labels) }}{{ $lb = (index $labels $i).String "" }}{{ end }}
                     {{ $pop := printf "%s" ($x.String "") }}{{ if ne $lb "" }}{{ $pop = concat $pop "\n" $lb }}{{ end }}
-                    <rect x="{{ printf "%.1f" (sub $px 4.0) }}" y="{{ $padT }}" width="8" height="{{ $plotH }}" fill="transparent" class="lifelog-line-hit" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"><title>{{ $pop }}</title></rect>
+                    <rect x="{{ printf "%.1f" (sub $px 4.0) }}" y="{{ $padT }}" width="8" height="{{ $plotH }}" fill="transparent" class="lifelog-line-hit" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"></rect>
                   {{ end }}
                 </svg>
               </div></div>
@@ -1681,7 +1687,7 @@ pages:
               {{ $unit := .Options.StringOr "unit" "" }}
               {{ $legendOpt := .Options.StringOr "legend" "" }}
               {{ $height := .Options.IntOr "height" 150 }}
-              {{ $width := 720 }}{{ $padL := 28 }}{{ $padR := 8 }}{{ $padT := 16 }}{{ $padB := 22 }}
+              {{ $width := 720 }}{{ $padL := 44 }}{{ $padR := 8 }}{{ $padT := 18 }}{{ $padB := 26 }}
               {{ $plotW := sub $width (add $padL $padR) }}{{ $plotH := sub $height (add $padT $padB) }}
               {{ $n := len $xs }}
               {{ $maxTotal := 0.0 }}
@@ -1690,10 +1696,10 @@ pages:
                 {{ range $s := $nSeries }}{{ $col := add 1 $s }}{{ $tot = add $tot ((index ($root.JSON.Array (printf "%s.data.values.%d" $framePath $col)) $i).Float "") }}{{ end }}
                 {{ if gt $tot $maxTotal }}{{ $maxTotal = $tot }}{{ end }}
               {{ end }}
-              {{ if le $maxTotal 0.0 }}{{ $maxTotal = 1.0 }}{{ end }}
+              {{ if not (gt $maxTotal 0.0) }}{{ $maxTotal = 1.0 }}{{ end }}
               <div class="lifelog-stack-scroll"><div class="lifelog-stack-wrap">
                 <svg class="lifelog-stack-svg" viewBox="0 0 {{ $width }} {{ $height }}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
-                  <text x="0" y="12" font-size="9" fill="var(--color-text-subdue)">{{ printf "%.1f" $maxTotal }}{{ $unit }}</text>
+                  <text x="0" y="12" font-size="11" fill="var(--color-text-subdue)">{{ printf "%.1f" $maxTotal }}{{ $unit }}</text>
                   {{ range $i, $x := $xs }}
                     {{ $slotW := 0.0 }}{{ if gt $n 0 }}{{ $slotW = div (toFloat $plotW) (toFloat $n) }}{{ end }}
                     {{ $barW := mul $slotW 0.72 }}{{ $bx := add (toFloat $padL) (add (mul (toFloat $i) $slotW) (div (sub $slotW $barW) 2.0)) }}
@@ -1702,8 +1708,8 @@ pages:
                     {{ $lb := "" }}{{ if lt $i (len $labels) }}{{ $lb = (index $labels $i).String "" }}{{ end }}
                     {{ $pop := printf "%s" ($x.String "") }}{{ if ne $lb "" }}{{ $pop = concat $pop "\n" $lb }}{{ end }}
                     {{ $baseY := toFloat (add $padT $plotH) }}
-                    <g class="lifelog-stack-hit" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0"><title>{{ $pop }}</title>
-                    {{ if le $tot 0.0 }}
+                    <g class="lifelog-stack-hit" data-popover-type="text" data-popover-text="{{ $pop }}" data-popover-position="above" data-popover-show-delay="0">
+                    {{ if not (gt $tot 0.0) }}
                       <rect x="{{ printf "%.1f" $bx }}" y="{{ printf "%.1f" (sub $baseY 1.0) }}" width="{{ printf "%.1f" $barW }}" height="1" fill="var(--lifelog-empty)"/>
                     {{ else }}
                       {{ $cursorY := $baseY }}
@@ -1721,7 +1727,7 @@ pages:
                       {{ end }}
                     {{ end }}
                     </g>
-                    {{ if eq (mod $i 6) 0 }}<text x="{{ printf "%.1f" (add $bx (div $barW 2.0)) }}" y="{{ sub $height 2 }}" text-anchor="middle" font-size="9" fill="var(--color-text-subdue)">{{ $x.String "" }}</text>{{ end }}
+                    {{ if eq (mod $i 6) 0 }}<text x="{{ printf "%.1f" (add $bx (div $barW 2.0)) }}" y="{{ sub $height 2 }}" text-anchor="middle" font-size="11" fill="var(--color-text-subdue)">{{ $x.String "" }}</text>{{ end }}
                   {{ end }}
                 </svg>
               </div></div>

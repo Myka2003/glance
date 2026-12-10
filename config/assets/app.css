@@ -227,6 +227,7 @@ body:has(.lifelog-heat-cell.popover-active) .popover-content {
   border-color: var(--color-primary);
   background: var(--color-widget-background-highlight);
 }
+.lifelog-years { width: 100%; }
 .lifelog-year-panel { display: none; }
 .lifelog-years:has(> input#mh-2026:checked) .panel-2026,
 .lifelog-years:has(> input#mh-2025:checked) .panel-2025,
@@ -575,7 +576,8 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
 .lifelog-act-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .lifelog-act-row { display: flex; gap: 12px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--color-widget-content-border); border-radius: 5px; background: var(--color-widget-background); }
 .lifelog-act-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.lifelog-act-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lifelog-act-title { display: block; min-height: 1.5em; } /* §4.1 标题行恒高: size-h3 类控字号, 此行只占位 */
+.lifelog-act-sub { min-height: 1.5em; align-content: flex-start; } /* §4.1 副行恒高: list-horizontal-text 原生分隔, 空项不渲染 */
 .lifelog-thumb-box { width: 120px; height: 84px; flex: 0 0 120px; border-radius: 5px; overflow: hidden; background: var(--color-widget-background); border: 1px solid var(--color-widget-content-border); display: flex; align-items: center; justify-content: center; }
 .lifelog-thumb-empty { color: var(--color-text-subdue); font-size: var(--font-size-h6); }
 
@@ -585,21 +587,13 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
 .lifelog-thumb { width: 100%; height: auto; display: block; }
 
 /* 活动详情（模块化）: 底座头信息 + 轨迹大图 + 有氧长曲线子模块(每条一带, 共时间轴语义) */
-.lifelog-detail-head { margin-bottom: 8px; }
-.lifelog-detail-title { margin-bottom: 2px; }
-.lifelog-detail-track { display: block; width: 100%; height: auto; }
-.lifelog-detail-curve { margin-top: 8px; }
-.lifelog-detail-curve-svg { display: block; width: 100%; height: auto; }
 
 /* 活动详情（通用版）: KPI 条 + 心率主图(视觉重心) + 配速/海拔子带; 无地图模块 */
-.lifelog-detail-titlebar { margin-bottom: 6px; }
+.lifelog-detail-titlebar { margin-bottom: 0.6rem; } /* §三: 卡头下边距同级(0.9rem为原生widget-header, 此为卡内标题块用相对尺) */
+.lifelog-detail-subline { margin-top: 0.2rem; }
 .lifelog-detail-name { margin-bottom: 2px; }
 .lifelog-detail-kpis { display: flex; flex-wrap: wrap; gap: 18px 28px; margin: 6px 0 10px; }
 .lifelog-detail-kpi-v { line-height: 1.1; }
-.lifelog-detail-caption { margin: 2px 0 2px; }
-.lifelog-detail-subcaption { margin: 8px 0 2px; }
-.lifelog-detail-main { display: block; width: 100%; height: auto; }
-.lifelog-detail-sub { display: block; width: 100%; height: auto; }
 .lifelog-detail-hit { cursor: pointer; }
 
 /* 活动详情·Intervals式纵叠带: 单图多带(配速/心率/海拔有则出), 带底填充, 同步悬停 */
@@ -661,7 +655,6 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
 /* 活动详情·网格+分段卡+悬停竖线(Intervals式): 每公里竖格线绘在SVG内; 命中区悬停时其后竖线点亮 */
 .lifelog-detail-segs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
 .lifelog-detail-seg { border: 1px solid var(--color-widget-content-border); border-radius: 5px; padding: 4px 8px; background: var(--color-widget-background); }
-.lifelog-detail-map .lifelog-detail-cursor,
 .lifelog-detail-stack .lifelog-detail-cursor { opacity: 0; transition: opacity .12s ease; pointer-events: none; }
 .lifelog-detail-stack .lifelog-detail-hit:hover + .lifelog-detail-cursor { opacity: .65; }
 .lifelog-detail-hit:hover { fill: var(--color-text-base); fill-opacity: .08; }

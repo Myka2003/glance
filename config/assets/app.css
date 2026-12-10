@@ -591,7 +591,7 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
 .lifelog-detail-titlebar { margin-bottom: 0.6rem; } /* §三: 卡头下边距同级(0.9rem为原生widget-header, 此为卡内标题块用相对尺) */
 .lifelog-detail-subline { margin-top: 0.2rem; }
 .lifelog-detail-name { margin-bottom: 2px; }
-.lifelog-detail-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 0.9rem 1.8rem; margin: 0.8rem 0 1rem; }
+.lifelog-detail-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1.2rem 2.2rem; margin: 1.1rem 0 1.3rem; }
 .lifelog-detail-kpi-v { font-weight: 400; line-height: 1.1; }
 .lifelog-detail-kpi-u { font-weight: 400; }
 .lifelog-detail-hit { cursor: pointer; }

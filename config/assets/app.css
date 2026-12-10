@@ -368,14 +368,16 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
 }
 
 /* ── List 总览条（Letterboxd poster-list-overlapped 式叠放拼条）──
- * 结构照 Letterboxd 实测 CSS 还原（本地存档 _Lists • Letterboxd_files）：
- * - 每张海报：深底 + 双层柔影（0 1px 5px rgba(0,0,0,.25) / 0 1px 10px rgba(0,0,0,.35)）
- *   + 外侧浅边（box-shadow 外扩模拟海报外那层浅色边，深浅主题都可见）。
- * - 拼条：flex 横排，后项负边距按海报自身宽度压叠（cqw 容器宽换算后写入 --poster-overlap），
- *   左侧最上层 z 递减，每张加右侧投影 2px 0 7px #000，像一摞卡片；容器 overflow:hidden 收边。
+ * 每张海报是一块统一封装的圆角卡片：外环描边 + 内描边组成的“相框”，
+ * 图片只填在框内；拼条压叠时每张卡片各有环线与投影，像一摞封装好的卡。
+ * 封装三件套（与海报墙 .lifelog-poster-cover 同口径）：
+ *   border-radius: var(--border-radius)  统一圆角矩形
+ *   overflow: hidden                     强制图片裁进圆角，绝不露直角
+ *   border: 1px solid var(--color-widget-content-border)  外环
+ * 再加 ::after 内环贴在图面上方（Letterboxd .poster .frame 的浅描边），深浅主题都可见。
+ * 压叠：flex 横排，后项负边距按海报自身宽度压叠（6.84cqw = 海报宽 38%），
+ * 左侧最上层 z 递减，每张卡加右侧投影，像一摞卡片；容器 overflow:hidden 收边。
  * 字号走原生变量(h4/h6)，颜色只用语义变量；标题/元信息 min-height 恒高占位。
- * 注意：margin 的 % 按容器宽算，必须用 cqw 把压叠量换算成海报宽的比例（38%），
- * 否则 38% 容器宽会把后面几张全拉到第一张底下（实测教训）。
  */
 .lifelog-list-strip {
   list-style: none;
@@ -387,11 +389,12 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
 }
 .lifelog-list-item { min-width: 0; }
 .lifelog-list-covers {
-  --poster-overlap: 38cqw;
+  --poster-overlap: 6.84cqw;
   display: flex;
   overflow: hidden;
   border-radius: var(--border-radius);
   container: list-strip / inline-size;
+  padding: 1px; /* 给最外一圈环线/阴影留位，避免被容器裁掉 */
 }
 .lifelog-list-covers a {
   position: relative;
@@ -401,15 +404,17 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
   aspect-ratio: 2 / 3;
   display: block;
   background: var(--color-widget-background);
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px var(--color-widget-content-border), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35);
+  border-radius: var(--border-radius);
+  overflow: hidden;
+  border: 1px solid var(--color-widget-content-border);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35);
 }
 .lifelog-list-covers a:not(:first-child) { margin-inline-start: calc(-1 * var(--poster-overlap)); }
 .lifelog-list-covers a:nth-child(1) { z-index: 5; }
-.lifelog-list-covers a:nth-child(2) { z-index: 4; box-shadow: 0 0 0 1px var(--color-widget-content-border), 2px 0 7px rgba(0, 0, 0, 0.85), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35); }
-.lifelog-list-covers a:nth-child(3) { z-index: 3; box-shadow: 0 0 0 1px var(--color-widget-content-border), 2px 0 7px rgba(0, 0, 0, 0.85), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35); }
-.lifelog-list-covers a:nth-child(4) { z-index: 2; box-shadow: 0 0 0 1px var(--color-widget-content-border), 2px 0 7px rgba(0, 0, 0, 0.85), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35); }
-.lifelog-list-covers a:nth-child(5) { z-index: 1; box-shadow: 0 0 0 1px var(--color-widget-content-border), 2px 0 7px rgba(0, 0, 0, 0.85), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35); }
+.lifelog-list-covers a:nth-child(2) { z-index: 4; box-shadow: 2px 0 7px rgba(0, 0, 0, 0.85), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35); }
+.lifelog-list-covers a:nth-child(3) { z-index: 3; box-shadow: 2px 0 7px rgba(0, 0, 0, 0.85), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35); }
+.lifelog-list-covers a:nth-child(4) { z-index: 2; box-shadow: 2px 0 7px rgba(0, 0, 0, 0.85), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35); }
+.lifelog-list-covers a:nth-child(5) { z-index: 1; box-shadow: 2px 0 7px rgba(0, 0, 0, 0.85), 0 1px 5px rgba(0, 0, 0, 0.25), 0 1px 10px rgba(0, 0, 0, 0.35); }
 .lifelog-list-covers img {
   width: 100%;
   height: 100%;
@@ -417,12 +422,19 @@ body:has(.lifelog-stack-hit.popover-active) .popover-content {
   display: block;
   border-radius: inherit;
 }
+.lifelog-list-covers a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--color-widget-content-border);
+  pointer-events: none;
+}
 .lifelog-list-ph {
   display: block;
   width: 100%;
   height: 100%;
   background: var(--color-widget-background-highlight);
-  border-radius: inherit;
 }
 .lifelog-list-meta {
   display: flex;

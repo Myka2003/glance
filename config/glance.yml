@@ -948,6 +948,7 @@ pages:
                   {{ $usedW := mul $spanLo $scale }}{{ $usedH := mul $spanLa $scale }}
                   {{ $ox := sub (div (toFloat $W) 2.0) (div $usedW 2.0) }}{{ $oy := sub (div (toFloat $H) 2.0) (div $usedH 2.0) }}
                   {{ $nCols := len (.JSON.Array (printf "%s.data.values" $framePath)) }}
+                  <div>DEBUG2 scale={{ $scale }} ox={{ $ox }} oy={{ $oy }} used={{ $usedW }}x{{ $usedH }}</div>
                   {{ $hasPerPoint := ge $nCols 4 }}
                   {{ $cols := $v1 }}{{ if $hasPerPoint }}{{ $cols = $root.JSON.Array (printf "%s.data.values.3" $framePath) }}{{ end }}
                   {{ $curD := "" }}{{ $curC := "" }}

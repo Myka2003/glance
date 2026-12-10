@@ -1172,7 +1172,7 @@ pages:
                     {{ $pSpan := sub $pMax $pMin }}
                     <line x1="44" x2="710" y1="{{ printf "%.1f" (add $y $bandH) }}" y2="{{ printf "%.1f" (add $y $bandH) }}" stroke="var(--color-widget-content-border)" stroke-width="1"/>
                     <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.2f" $pMin }}</text>
-                    <text x="40" y="{{ printf "%.1f" (add $y $bandH 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.2f" $pMax }}</text>
+                    <text x="40" y="{{ printf "%.1f" (add (add $y $bandH) 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.2f" $pMax }}</text>
                     <text x="10" y="{{ printf "%.1f" (add $y 32.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle" transform="rotate(-90 10 {{ printf "%.1f" (add $y 32.0) }})">配速</text>
                     {{ $pd := "" }}{{ $pStarted := false }}{{ $pfx := 0.0 }} {{ $plfx := 0.0 }}
                     {{ range $i, $vObj := $paces }}
@@ -1192,7 +1192,7 @@ pages:
                     {{ $hrSpan := sub $hrMax $hrMin }}
                     <line x1="44" x2="710" y1="{{ printf "%.1f" (add $y $bandH) }}" y2="{{ printf "%.1f" (add $y $bandH) }}" stroke="var(--color-widget-content-border)" stroke-width="1"/>
                     <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $hrMax }}</text>
-                    <text x="40" y="{{ printf "%.1f" (add $y $bandH 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $hrMin }}</text>
+                    <text x="40" y="{{ printf "%.1f" (add (add $y $bandH) 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $hrMin }}</text>
                     <text x="10" y="{{ printf "%.1f" (add $y 32.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle" transform="rotate(-90 10 {{ printf "%.1f" (add $y 32.0) }})">心率</text>
                     {{ $hd := "" }}{{ $hStarted := false }}{{ $hfx := 0.0 }} {{ $hlfx := 0.0 }}
                     {{ range $i, $vObj := $hrs }}
@@ -1213,7 +1213,7 @@ pages:
                     {{ $eSpan := sub $eMax $eMin }}
                     <line x1="44" x2="710" y1="{{ printf "%.1f" (add $y $bandH) }}" y2="{{ printf "%.1f" (add $y $bandH) }}" stroke="var(--color-widget-content-border)" stroke-width="1"/>
                     <text x="40" y="{{ printf "%.1f" (add $y 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $eMax }}</text>
-                    <text x="40" y="{{ printf "%.1f" (add $y $bandH 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $eMin }}</text>
+                    <text x="40" y="{{ printf "%.1f" (add (add $y $bandH) 2.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="end">{{ printf "%.0f" $eMin }}</text>
                     <text x="10" y="{{ printf "%.1f" (add $y 32.0) }}" font-size="11" fill="var(--color-text-subdue)" text-anchor="middle" transform="rotate(-90 10 {{ printf "%.1f" (add $y 32.0) }})">海拔</text>
                     {{ $ed := "" }}{{ $eStarted := false }}{{ $efx := 0.0 }} {{ $elfx := 0.0 }}
                     {{ range $i, $vObj := $elevs }}

@@ -615,9 +615,9 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
   --lifelog-s5: #39c5cf;
   --lifelog-s6: #ff7b72;
   --lifelog-s7: #79c0ff;
-  --lifelog-hr: #ff7b72;
-  --lifelog-pace: #79c0ff;
-  --lifelog-elev: #f778ba;
+  --lifelog-hr: #ff4487;
+  --lifelog-pace: #74ecff;
+  --lifelog-elev: #ffffff;
   --lifelog-frame-w: 1px;
   --lifelog-frame-c: rgba(221,238,255,0.55);
 }
@@ -635,9 +635,9 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
   --lifelog-s5: #1b7c8c;
   --lifelog-s6: #d1242f;
   --lifelog-s7: #0550ae;
-  --lifelog-hr: #cf222e;
-  --lifelog-pace: #0550ae;
-  --lifelog-elev: #bf3989;
+  --lifelog-hr: #dd0447;
+  --lifelog-pace: #34ace4;
+  --lifelog-elev: #cccccc;
   --lifelog-frame-c: var(--color-widget-content-border);
 }
 /* 列表堆叠：浅色下阴影减淡、白环改语义边框（白环在白底上消失，深色下保留白环） */
@@ -657,3 +657,14 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
 .lifelog-detail-stack .lifelog-detail-cursor { opacity: 0; transition: opacity .12s ease; pointer-events: none; }
 .lifelog-detail-stack .lifelog-detail-hit:hover + .lifelog-detail-cursor { opacity: .65; }
 .lifelog-detail-hit:hover { fill: var(--color-text-base); fill-opacity: .08; }
+
+/* ── 中档列表（全宽列：5 张 150px 海报平排，无压叠）──
+ * strip 容器 >420px 时（全宽列 ~1053px 内容宽）：海报固定 150px（Letterboxd -p150 标准宽），
+ * 间距 12px 平排，总宽约 798px 左对齐；与海报墙同为 150px 档，视觉成一系。
+ * 小列（≤420px）保持叠放紧凑档不变。 */
+@container list-strip (min-width: 421px) {
+  .lifelog-list-covers { display: flex; gap: 12px; --poster-overlap: 0px; }
+  .lifelog-list-covers a { width: 150px; flex: 0 0 150px; }
+  .lifelog-list-covers a:not(:first-child) { margin-inline-start: 0; }
+  .lifelog-list-covers a:nth-child(n+2) { box-shadow: 0 1px 5px rgba(0, 0, 0, 0.18), 0 1px 10px rgba(0, 0, 0, 0.25); }
+}

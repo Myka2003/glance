@@ -55,7 +55,7 @@ pages:
               - title: Lifelog Query
                 url: https://lifelog-query.vercel.app/api/health
                 check-url: https://lifelog-query.vercel.app/api/health
-                icon: si:grafana
+                icon: si:postgresql
                 timeout: 10s
 
       - size: full
@@ -79,7 +79,7 @@ pages:
         method: POST
         cache: 15m
         headers:
-          Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+          Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
           Content-Type: application/json
         body-type: json
         body:
@@ -217,7 +217,7 @@ pages:
             method: POST
             cache: 15m
             headers:
-              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
               Content-Type: application/json
             body-type: json
             body:
@@ -284,7 +284,7 @@ pages:
             method: POST
             cache: 15m
             headers:
-              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
               Content-Type: application/json
             body-type: json
             body:
@@ -351,7 +351,7 @@ pages:
             method: POST
             cache: 15m
             headers:
-              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
               Content-Type: application/json
             body-type: json
             body:
@@ -418,7 +418,7 @@ pages:
             method: POST
             cache: 15m
             headers:
-              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
               Content-Type: application/json
             body-type: json
             body:
@@ -490,7 +490,7 @@ pages:
             method: POST
             cache: 15m
             headers:
-              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
               Content-Type: application/json
             body-type: json
             body:
@@ -537,7 +537,7 @@ pages:
             method: POST
             cache: 15m
             headers:
-              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
               Content-Type: application/json
             body-type: json
             body:
@@ -584,7 +584,7 @@ pages:
             method: POST
             cache: 15m
             headers:
-              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
               Content-Type: application/json
             body-type: json
             body:
@@ -631,7 +631,7 @@ pages:
             method: POST
             cache: 15m
             headers:
-              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
               Content-Type: application/json
             body-type: json
             body:
@@ -679,7 +679,7 @@ pages:
               method: POST
               cache: 15m
               headers:
-                Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+                Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
                 Content-Type: application/json
               body-type: json
               body:
@@ -793,7 +793,7 @@ pages:
               method: POST
               cache: 15m
               headers:
-                Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+                Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
                 Content-Type: application/json
               body-type: json
               body:
@@ -907,7 +907,7 @@ pages:
               method: POST
               cache: 15m
               headers:
-                Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+                Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
                 Content-Type: application/json
               body-type: json
               body:
@@ -1021,7 +1021,7 @@ pages:
               method: POST
               cache: 15m
               headers:
-                Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+                Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
                 Content-Type: application/json
               body-type: json
               body:
@@ -1139,7 +1139,7 @@ pages:
         method: POST
         cache: 15m
         headers:
-          Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+          Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
           Content-Type: application/json
         body-type: json
         body:
@@ -1293,9 +1293,9 @@ pages:
             {{ end }}
           </div><!-- /lifelog-years -->
 
-# glance-line · 周时长折线（示例：Grafana 数据源版）
-# 数据源: Grafana /api/ds/query (neon-lifelog), 帧列 x/s0/lb
-# 依赖: 环境变量 GRAFANA_VIEWER_TOKEN (Viewer 权限)
+# glance-line · 周时长折线（示例：lifelog-query 数据源版）
+# 数据源: lifelog-query /api/ds/query, 帧列 x/s0/lb
+# 依赖: 环境变量 LIFELOG_QUERY_TOKEN
 # 悬停: Glance 原生 popover (data-popover-type="text")
 
     columns:
@@ -1307,7 +1307,7 @@ pages:
             method: POST
             cache: 15m
             headers:
-              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
               Content-Type: application/json
             body-type: json
             body:
@@ -1363,7 +1363,7 @@ pages:
             method: POST
             cache: 15m
             headers:
-              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
               Content-Type: application/json
             body-type: json
             body:
@@ -1381,7 +1381,7 @@ pages:
                 method: POST
                 cache: 15m
                 headers:
-                  Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+                  Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
                   Content-Type: application/json
                 body-type: json
                 body:
@@ -1553,7 +1553,7 @@ pages:
             method: POST
             cache: 15m
             headers:
-              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
               Content-Type: application/json
             body-type: json
             body:
@@ -1628,8 +1628,8 @@ pages:
               {{ if ne $legendOpt "" }}<div class="size-h6 color-subdue lifelog-line-legend">{{ $legendOpt }}</div>{{ end }}
 
 # glance-stackbar · 睡眠分期示例改法见 README（此处为占位周构成示例）
-# 数据源: Grafana /api/ds/query (neon-lifelog), 帧列 x/s0/s1/lb
-# 依赖: 环境变量 GRAFANA_VIEWER_TOKEN (Viewer 权限)
+# 数据源: lifelog-query /api/ds/query, 帧列 x/s0/s1/lb
+# 依赖: 环境变量 LIFELOG_QUERY_TOKEN
 
           - type: custom-api
             title: 睡眠分期
@@ -1637,7 +1637,7 @@ pages:
             method: POST
             cache: 15m
             headers:
-              Authorization: Bearer ${GRAFANA_VIEWER_TOKEN}
+              Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
               Content-Type: application/json
             body-type: json
             body:

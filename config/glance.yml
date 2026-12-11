@@ -52,9 +52,9 @@ pages:
             title: Apps
             cache: 5m
             sites:
-              - title: Grafana
-                url: https://lifelog-grafana.vercel.app
-                check-url: https://lifelog-grafana.vercel.app/api/health
+              - title: Lifelog Query
+                url: https://lifelog-query.vercel.app/api/health
+                check-url: https://lifelog-query.vercel.app/api/health
                 icon: si:grafana
                 timeout: 10s
 
@@ -68,10 +68,6 @@ pages:
             template: |
               <ul class="list list-gap-10">
                 <li><a class="size-h4 color-highlight block" href="/%E6%96%87%E5%A8%B1" target="_blank" rel="noreferrer">文娱主页 →</a></li>
-                <li><a class="size-h5 color-highlight block text-truncate" href="https://lifelog-grafana.vercel.app/d/douban-film-2026/douban-film-2026" target="_blank" rel="noreferrer">影视看板</a></li>
-                <li><a class="size-h5 color-highlight block text-truncate" href="https://lifelog-grafana.vercel.app/d/douban-music/douban-music" target="_blank" rel="noreferrer">音乐看板</a></li>
-                <li><a class="size-h5 color-highlight block text-truncate" href="https://lifelog-grafana.vercel.app/d/douban-game/douban-game" target="_blank" rel="noreferrer">游戏看板</a></li>
-                <li><a class="size-h5 color-highlight block text-truncate" href="https://lifelog-grafana.vercel.app/d/douban-book/douban-book" target="_blank" rel="noreferrer">读书看板</a></li>
               </ul>
 
   - name: 文娱
@@ -79,8 +75,7 @@ pages:
     head-widgets:
       - type: custom-api
         title: 文娱热力
-        title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-        url: https://lifelog-grafana.vercel.app/api/ds/query
+        url: https://lifelog-query.vercel.app/api/ds/query
         method: POST
         cache: 15m
         headers:
@@ -218,8 +213,7 @@ pages:
         widgets:
           - type: custom-api
             title: 影评
-            title-url: https://lifelog-grafana.vercel.app/d/douban-film-2026/douban-film-2026
-            url: https://lifelog-grafana.vercel.app/api/ds/query
+            url: https://lifelog-query.vercel.app/api/ds/query
             method: POST
             cache: 15m
             headers:
@@ -286,8 +280,7 @@ pages:
               </div>
           - type: custom-api
             title: 乐评
-            title-url: https://lifelog-grafana.vercel.app/d/douban-music/douban-music
-            url: https://lifelog-grafana.vercel.app/api/ds/query
+            url: https://lifelog-query.vercel.app/api/ds/query
             method: POST
             cache: 15m
             headers:
@@ -354,8 +347,7 @@ pages:
               </div>
           - type: custom-api
             title: 游戏评
-            title-url: https://lifelog-grafana.vercel.app/d/douban-game/douban-game
-            url: https://lifelog-grafana.vercel.app/api/ds/query
+            url: https://lifelog-query.vercel.app/api/ds/query
             method: POST
             cache: 15m
             headers:
@@ -422,8 +414,7 @@ pages:
               </div>
           - type: custom-api
             title: 书评
-            title-url: https://lifelog-grafana.vercel.app/d/douban-book/douban-book
-            url: https://lifelog-grafana.vercel.app/api/ds/query
+            url: https://lifelog-query.vercel.app/api/ds/query
             method: POST
             cache: 15m
             headers:
@@ -494,8 +485,7 @@ pages:
 
           - type: custom-api
             title: 影视列表
-            title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-            url: https://lifelog-grafana.vercel.app/api/ds/query
+            url: https://lifelog-query.vercel.app/api/ds/query
             frameless: true
             method: POST
             cache: 15m
@@ -542,8 +532,7 @@ pages:
 
           - type: custom-api
             title: 音乐列表
-            title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-            url: https://lifelog-grafana.vercel.app/api/ds/query
+            url: https://lifelog-query.vercel.app/api/ds/query
             frameless: true
             method: POST
             cache: 15m
@@ -590,8 +579,7 @@ pages:
 
           - type: custom-api
             title: 游戏列表
-            title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-            url: https://lifelog-grafana.vercel.app/api/ds/query
+            url: https://lifelog-query.vercel.app/api/ds/query
             frameless: true
             method: POST
             cache: 15m
@@ -638,8 +626,7 @@ pages:
 
           - type: custom-api
             title: 读书列表
-            title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-            url: https://lifelog-grafana.vercel.app/api/ds/query
+            url: https://lifelog-query.vercel.app/api/ds/query
             frameless: true
             method: POST
             cache: 15m
@@ -688,8 +675,7 @@ pages:
             widgets:
             - type: custom-api
               title: 影视
-              title-url: https://lifelog-grafana.vercel.app/d/douban-film-2026/douban-film-2026
-              url: https://lifelog-grafana.vercel.app/api/ds/query
+              url: https://lifelog-query.vercel.app/api/ds/query
               method: POST
               cache: 15m
               headers:
@@ -803,8 +789,7 @@ pages:
 
             - type: custom-api
               title: 音乐
-              title-url: https://lifelog-grafana.vercel.app/d/douban-music/douban-music
-              url: https://lifelog-grafana.vercel.app/api/ds/query
+              url: https://lifelog-query.vercel.app/api/ds/query
               method: POST
               cache: 15m
               headers:
@@ -918,8 +903,7 @@ pages:
 
             - type: custom-api
               title: 游戏
-              title-url: https://lifelog-grafana.vercel.app/d/douban-game/douban-game
-              url: https://lifelog-grafana.vercel.app/api/ds/query
+              url: https://lifelog-query.vercel.app/api/ds/query
               method: POST
               cache: 15m
               headers:
@@ -1033,8 +1017,7 @@ pages:
 
             - type: custom-api
               title: 读书
-              title-url: https://lifelog-grafana.vercel.app/d/douban-book/douban-book
-              url: https://lifelog-grafana.vercel.app/api/ds/query
+              url: https://lifelog-query.vercel.app/api/ds/query
               method: POST
               cache: 15m
               headers:
@@ -1152,8 +1135,7 @@ pages:
     head-widgets:
       - type: custom-api
         title: 运动热力
-        title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-        url: https://lifelog-grafana.vercel.app/api/ds/query
+        url: https://lifelog-query.vercel.app/api/ds/query
         method: POST
         cache: 15m
         headers:
@@ -1321,7 +1303,7 @@ pages:
         widgets:
           - type: custom-api
             title: 最近活动
-            url: https://lifelog-grafana.vercel.app/api/ds/query
+            url: https://lifelog-query.vercel.app/api/ds/query
             method: POST
             cache: 15m
             headers:
@@ -1377,7 +1359,7 @@ pages:
         widgets:
           - type: custom-api
             title: 活动详情（最近一场）
-            url: https://lifelog-grafana.vercel.app/api/ds/query
+            url: https://lifelog-query.vercel.app/api/ds/query
             method: POST
             cache: 15m
             headers:
@@ -1395,7 +1377,7 @@ pages:
                   rawSql: "WITH picked AS ( SELECT id FROM activity.session s WHERE EXISTS (SELECT 1 FROM geo.track_points tp WHERE tp.session_id = s.id) ORDER BY s.started_at DESC LIMIT 1 ), pts AS ( SELECT hr, speed_mps, elevation_m, distance_m, observed_at, row_number() OVER (ORDER BY observed_at) AS rn, extract(epoch FROM observed_at - min(observed_at) OVER ()) / 60.0 AS tmin FROM geo.track_points WHERE session_id = (SELECT id FROM picked) AND (hr IS NOT NULL OR speed_mps IS NOT NULL OR elevation_m IS NOT NULL) ), tot AS ( SELECT count(*) AS n FROM pts ) SELECT round(tmin::numeric, 1) AS t, hr AS hr, CASE WHEN speed_mps IS NULL OR speed_mps = 0 THEN NULL ELSE round((1000.0 / speed_mps / 60.0)::numeric, 2) END AS pace, elevation_m AS elev, CASE WHEN distance_m IS NULL THEN NULL ELSE round((distance_m / 1000.0)::numeric, 2) END AS dist FROM pts, tot WHERE ((rn - 1) % GREATEST(1, ceil(tot.n / 1100.0)::int)) = 0 OR rn = tot.n ORDER BY rn;"
             subrequests:
               detailHead:
-                url: https://lifelog-grafana.vercel.app/api/ds/query
+                url: https://lifelog-query.vercel.app/api/ds/query
                 method: POST
                 cache: 15m
                 headers:
@@ -1567,8 +1549,7 @@ pages:
               {{ end }}
           - type: custom-api
             title: 周训练量
-            title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-            url: https://lifelog-grafana.vercel.app/api/ds/query
+            url: https://lifelog-query.vercel.app/api/ds/query
             method: POST
             cache: 15m
             headers:
@@ -1652,8 +1633,7 @@ pages:
 
           - type: custom-api
             title: 睡眠分期
-            title-url: https://lifelog-grafana.vercel.app/d/lifelog-home/lifelog-overview
-            url: https://lifelog-grafana.vercel.app/api/ds/query
+            url: https://lifelog-query.vercel.app/api/ds/query
             method: POST
             cache: 15m
             headers:

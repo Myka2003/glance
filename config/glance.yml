@@ -1330,40 +1330,49 @@ pages:
             body-type: json
             body:
               queries:
-                - refId: actList
+                - refId: actWall
                   datasource:
                     uid: neon-lifelog
                     type: postgres
                   rawQuery: true
                   format: table
-                  rawSql: "SELECT s.id AS sid, coalesce(nullif(split_part(s.activity_name, ' - ', 2), ''), s.activity_name, s.activity_type) AS t, s.activity_type AS o, s.local_date::text AS y, round(s.distance_m) AS dist_m, round(s.duration_s) AS dur_s, round(s.avg_hr) AS avg_hr, round(s.max_hr) AS max_hr, round(s.calories) AS cal, s.has_gps AS has_gps, (SELECT count(*) FROM geo.track_points tp WHERE tp.session_id = s.id) AS pts FROM activity.session s ORDER BY s.started_at DESC LIMIT 30;"
+                  rawSql: "WITH recent AS ( SELECT s.id AS sid, coalesce(nullif(split_part(s.activity_name,' - ',2),''), s.activity_name, s.activity_type) AS t, s.activity_type AS o, to_char(s.local_date,'YYYY-MM-DD') AS y, round(s.distance_m) AS dist_m, round(s.duration_s) AS dur_s, round(s.avg_hr) AS avg_hr, round(s.max_hr) AS max_hr, round(s.calories) AS cal, s.has_gps AS gps FROM activity.session s ORDER BY s.started_at DESC LIMIT 30 ), pts AS ( SELECT tp.session_id, tp.lon, tp.lat, tp.hr, tp.observed_at, count(tp.lon) OVER (PARTITION BY tp.session_id) AS n_lon, count(tp.hr) OVER (PARTITION BY tp.session_id) AS n_hr, min(tp.lon) OVER (PARTITION BY tp.session_id) AS min_lo, max(tp.lon) OVER (PARTITION BY tp.session_id) AS max_lo, min(tp.lat) OVER (PARTITION BY tp.session_id) AS min_la, max(tp.lat) OVER (PARTITION BY tp.session_id) AS max_la, min(tp.hr) OVER (PARTITION BY tp.session_id) AS min_hr, max(tp.hr) OVER (PARTITION BY tp.session_id) AS max_hr, row_number() OVER (PARTITION BY tp.session_id ORDER BY tp.observed_at) AS rn_all FROM geo.track_points tp JOIN recent r ON r.sid = tp.session_id ), picked AS ( SELECT session_id, lon, lat, hr, observed_at, min_lo, max_lo, min_la, max_la, min_hr, max_hr, CASE WHEN n_lon >= 2 THEN 'gps' ELSE 'hr' END AS mode, CASE WHEN n_lon >= 2 THEN n_lon ELSE n_hr END AS tot, rn_all FROM pts WHERE (n_lon >= 2 AND lon IS NOT NULL AND lat IS NOT NULL) OR (n_lon < 2 AND hr IS NOT NULL) ), sampled AS ( SELECT *, row_number() OVER (PARTITION BY session_id ORDER BY observed_at) AS qrn, count(*) OVER (PARTITION BY session_id) AS qcnt FROM picked WHERE ((rn_all - 1) % GREATEST(1, ceil(tot / 40.0)::int)) = 0 OR rn_all = tot ), agg AS ( SELECT session_id, mode, string_agg( CASE WHEN qrn = 1 THEN 'M' ELSE 'L' END || CASE WHEN mode = 'gps' THEN round((252 - least(252.0, greatest(0.0, (max_lo-min_lo) * least(216.0/nullif(max_lo-min_lo,0), 216.0/nullif(max_la-min_la,0))))) / 2.0 + (lon-min_lo) * least(216.0/nullif(max_lo-min_lo,0), 216.0/nullif(max_la-min_la,0)))::int::text || ',' || round((252 - least(252.0, greatest(0.0, (max_la-min_la) * least(216.0/nullif(max_lo-min_lo,0), 216.0/nullif(max_la-min_la,0))))) / 2.0 + (max_la-lat) * least(216.0/nullif(max_lo-min_lo,0), 216.0/nullif(max_la-min_la,0)))::int::text ELSE round(18 + CASE WHEN qcnt > 1 THEN (qrn - 1) * 216.0 / (qcnt - 1) ELSE 108.0 END)::int::text || ',' || round(CASE WHEN max_hr > min_hr THEN 234 - (hr - min_hr) * 216.0 / (max_hr - min_hr) ELSE 126 END)::int::text END, ' ' ORDER BY observed_at) AS sigpath FROM sampled GROUP BY session_id, mode ) SELECT r.sid, r.t, r.o, r.y, r.dist_m, r.dur_s, r.avg_hr, r.max_hr, r.cal, r.gps, coalesce(a.mode,'none') AS mode, coalesce(a.sigpath,'') AS sig FROM recent r LEFT JOIN agg a ON a.session_id = r.sid ORDER BY r.sid DESC;"
+            options:
+              pwId: pw-act
+              pwName: pw-act-pager
             template: |
-              {{ $sids := .JSON.Array "results.actList.frames.0.data.values.0" }}
-              {{ $names := .JSON.Array "results.actList.frames.0.data.values.1" }}
-              {{ $types := .JSON.Array "results.actList.frames.0.data.values.2" }}
-              {{ $dates := .JSON.Array "results.actList.frames.0.data.values.3" }}
-              {{ $dists := .JSON.Array "results.actList.frames.0.data.values.4" }}
-              {{ $durs := .JSON.Array "results.actList.frames.0.data.values.5" }}
-              {{ $avghrs := .JSON.Array "results.actList.frames.0.data.values.6" }}
-              {{ $maxhrs := .JSON.Array "results.actList.frames.0.data.values.7" }}
-              {{ $cals := .JSON.Array "results.actList.frames.0.data.values.8" }}
-              <ul class="lifelog-act-list">
+              {{ $sids := .JSON.Array "results.actWall.frames.0.data.values.0" }}
+              {{ $names := .JSON.Array "results.actWall.frames.0.data.values.1" }}
+              {{ $types := .JSON.Array "results.actWall.frames.0.data.values.2" }}
+              {{ $dates := .JSON.Array "results.actWall.frames.0.data.values.3" }}
+              {{ $dists := .JSON.Array "results.actWall.frames.0.data.values.4" }}
+              {{ $durs := .JSON.Array "results.actWall.frames.0.data.values.5" }}
+              {{ $avghrs := .JSON.Array "results.actWall.frames.0.data.values.6" }}
+              {{ $cals := .JSON.Array "results.actWall.frames.0.data.values.8" }}
+              {{ $modes := .JSON.Array "results.actWall.frames.0.data.values.10" }}
+              {{ $sigs := .JSON.Array "results.actWall.frames.0.data.values.11" }}
+              <div class="lifelog-act-wall">
+              <ul class="lifelog-act-grid">
               {{ range $i, $sidObj := $sids }}
-                <li><span class="lifelog-act-row">
-                  <span class="lifelog-act-meta">
-                    <span class="lifelog-act-title size-h3 color-highlight text-truncate">{{ (index $names $i).String "" }}</span>
-                    <span class="list-horizontal-text size-h6 color-subdue lifelog-act-sub">
-                      {{ if ne ((index $types $i).String "") "" }}<span>{{ (index $types $i).String "" }}</span>{{ end }}
-                      {{ if ne ((index $dates $i).String "") "" }}<span>{{ (index $dates $i).String "" }}</span>{{ end }}
-                      {{ if gt ((index $dists $i).Float "") 0.0 }}<span>{{ printf "%.1f km" (div ((index $dists $i).Float "") 1000.0) }}</span>{{ end }}
-                      {{ if gt ((index $durs $i).Float "") 0.0 }}<span>{{ printf "%.0f 分钟" (div ((index $durs $i).Float "") 60.0) }}</span>{{ end }}
-                      {{ if gt ((index $avghrs $i).Float "") 0.0 }}<span>{{ printf "❤️%.0f/%.0f" ((index $avghrs $i).Float "") ((index $maxhrs $i).Float "") }}</span>{{ end }}
-                      {{ if gt ((index $cals $i).Float "") 0.0 }}<span>{{ printf "%.0f 千卡" ((index $cals $i).Float "") }}</span>{{ end }}
-                    </span>
-                  </span>
-                </span></li>
+                {{ $mode := (index $modes $i).String "" }}
+                {{ $sig := (index $sigs $i).String "" }}
+                <li class="lifelog-act-cell">
+                  <div class="lifelog-act-cover">
+                  {{ if and (ne $mode "none") (ne $sig "") }}
+                    {{ if eq $mode "gps" }}<svg class="lifelog-act-sig" viewBox="0 0 252 252" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><path d="{{ $sig }}" fill="none" stroke="var(--lifelog-pace)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>{{ else }}<svg class="lifelog-act-sig" viewBox="0 0 252 252" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><path d="{{ $sig }}" fill="none" stroke="var(--lifelog-hr)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>{{ end }}
+                  {{ else }}
+                    <div class="lifelog-act-empty size-h6 color-subdue">无签名</div>
+                  {{ end }}
+                  </div>
+                  <div class="lifelog-act-meta2">
+                    <div class="lifelog-act-title2 size-h6 color-highlight text-truncate">{{ (index $names $i).String "" }}</div>
+                    <div class="lifelog-act-sub2 size-h6 color-subdue">{{ slice ((index $dates $i).String "") 5 }}{{ if gt ((index $dists $i).Float "") 0.0 }} · {{ printf "%.1f km" (div ((index $dists $i).Float "") 1000.0) }}{{ end }}</div>
+                    <div class="lifelog-act-sub2 size-h6 color-subdue">{{ if gt ((index $durs $i).Float "") 0.0 }}{{ printf "%.0f 分钟" (div ((index $durs $i).Float "") 60.0) }}{{ end }}{{ if gt ((index $avghrs $i).Float "") 0.0 }} · ❤️{{ printf "%.0f" ((index $avghrs $i).Float "") }}{{ end }}{{ if and (not (gt ((index $durs $i).Float "") 0.0)) (not (gt ((index $avghrs $i).Float "") 0.0)) }}&nbsp;{{ end }}</div>
+                  </div>
+                </li>
               {{ end }}
               </ul>
+              </div>
       - size: full
         widgets:
           - type: custom-api

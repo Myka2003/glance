@@ -693,7 +693,7 @@ a.lifelog-act-row:hover, a.lifelog-act-row:focus-visible { border-color: var(--c
 }
 .lifelog-list-covers a.lifelog-list-tail .lifelog-list-tail-bg {
   position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; filter: blur(6px) brightness(0.55) saturate(1.1);
+  object-fit: cover; filter: brightness(0.92);
   transform: scale(1.08);
 }
 .lifelog-list-covers a.lifelog-list-tail .lifelog-list-tail-n {

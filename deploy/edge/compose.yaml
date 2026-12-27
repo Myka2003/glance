@@ -28,7 +28,7 @@ services:
     tmpfs:
       - /config:uid=10002,gid=10002,mode=0700,size=4m
       - /tmp:uid=10002,gid=10002,mode=0700,size=4m
-    networks: [site]
+    networks: [site, handoff]
     healthcheck:
       test: ["CMD","wget","-q","-O","/dev/null","http://127.0.0.1:2018/health"]
       timeout: 3s
@@ -36,6 +36,8 @@ services:
       start_period: 8s
       retries: 3
 networks:
+  handoff:
+    internal: true
   site:
     external: true
     name: ${GLANCE_NETWORK:?}

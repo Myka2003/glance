@@ -1,4 +1,5 @@
 """Host-owned, socket-activated delivery. Never execute source or Compose sent by CI on the host."""
+from contextlib import contextmanager
 import fcntl
 import hashlib
 import json
@@ -156,6 +157,7 @@ def probe(port):
         get(port, path, 404)
 
 
+@contextmanager
 def smoke(state, tmp):
     spec = tmp / "candidate.yaml"
     spec.write_text(compose(state).replace("127.0.0.1:18085:", "127.0.0.1:18086:")
@@ -165,6 +167,15 @@ def smoke(state, tmp):
     try:
         run(*cli, "up", "--pull", "never", "--no-build", "-d", "--wait", "--wait-timeout", "155", timeout=175)
         probe(18086)
+        standby = run(*cli, "ps", "-q", "web")
+        require(re.fullmatch("[a-f0-9]{64}", standby), "invalid standby id")
+        require(run("docker", "network", "inspect", "glance-edge_handoff", "-f",
+                    "{{.Internal}}") == "true", "handoff network must be internal")
+        run("docker", "network", "connect", "--alias", "ship-standby", "glance-edge_handoff", standby)
+        run("docker", "exec", "glance-edge-https-1", "wget", "-q", "-T", "5", "-O", "/dev/null",
+            "http://ship-standby:8080/api/healthz")
+        yield
+        time.sleep(3)  # Outlast Caddy's passive failure window before retiring the standby.
     finally:
         run(*cli, "down", "--timeout", "15", timeout=45)
 
@@ -174,7 +185,7 @@ def running(state):
     boxes = json.loads(run("docker", "inspect", "web-" + uid, "query-" + uid))
     require(len(boxes) == 2, "missing containers")
     for role, box in zip(REPOS, boxes):
-        if box["Config"]["Image"] != state[role]["image"] or box["State"]["Health"]["Status"] != "healthy":
+        if box["Config"]["Image"] != state[role]["image"] or (box["State"].get("Health") or {}).get("Status") != "healthy":
             return False
         ports = box["HostConfig"]["PortBindings"] or {}
         require(ports == ({"8080/tcp": [{"HostIp": "127.0.0.1", "HostPort": "18085"}]} if role == "web" else {}),
@@ -241,23 +252,33 @@ def main(role):
             require(running(old), "running pair mismatch")
             probe(18085)
             return
+        if role == "confirm-restored":
+            require("pending" in history, "no interrupted delivery")
+            platform(old)
+            require(running(old), "base not restored")
+            probe(18085)
+            (ROOT / ("interrupted-" + str(time.time_ns()) + ".json")).write_bytes((ROOT / "state.json").read_bytes())
+            del history["pending"]
+            write_state(history)
+            return
         require("pending" not in history, "interrupted delivery; operator review required")
         if role == "rollback":
-            deploy(history, history["previous"])
+            with smoke(history["previous"], tmp):
+                deploy(history, history["previous"])
             return
         require(role in REPOS and shutil.disk_usage(ROOT).free > 4 * 1024**3, "delivery unavailable")
         ref = import_image(role, sha, archive)
         target = {**old, role: {"image": ref, "commit": sha, "run": run_id, "archive": digest}}
         report("candidate " + ref)
         platform(old)
-        smoke(target, tmp)
-        current(role, sha)
-        if ref != old[role]["image"]:
-            report("candidate passed; switching Coolify")
-            deploy(history, target)
-        else:
-            require(running(old), "runtime mismatch")
-            probe(18085)
+        with smoke(target, tmp):
+            current(role, sha)
+            if ref != old[role]["image"]:
+                report("candidate passed; switching Coolify")
+                deploy(history, target)
+            else:
+                require(running(old), "runtime mismatch")
+                probe(18085)
         report("OK " + sha + " " + ref)
 
 

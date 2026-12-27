@@ -2,7 +2,7 @@
 
 ## 日常操作
 
-- 在 `Myka2003/glance` 或 `Myka2003/lifelog-query` 推送 main，查看各自 Actions 的 verify 和 deliver。PR 不交付。仅当前 main 的完整验证成功后，才能替换该仓对应的镜像；另一个服务继续使用上一次验收过的摘要。跨仓切换在服务器串行。两者在同一个 Coolify 服务中，重建时可能短时不可用，不是零停机。
+- 在 `Myka2003/glance` 或 `Myka2003/lifelog-query` 推送 main，查看各自 Actions 的 verify 和 deliver。PR 不交付。仅当前 main 的完整验证成功后，才能替换该仓对应的镜像；另一个服务继续使用上一次验收过的摘要。跨仓切换在服务器串行。两者在同一个 Coolify 服务中。通过隔离验收后，候选 web 会在专用内网暂时作为 Caddy 的后备上游，覆盖主实例重建窗口；这不是多机高可用，也不保证在途请求零丢失。
 - **不要把依赖 main 当稳定版本。** 更新组件先发布组件仓，在站点运行 `node scripts/components.mjs --pin <name>`，检查并提交锁和生成物。Grid Hero 同理，提交更新后的 `GRID_HERO_REF`。组件仓的 push 不会直接改变站点。SQL 摘要、预载清单、封面发布、账号授权、基础 Compose 与接收器升级单独审核，不能由网页仓的构建产物修改。
 - Actions 变量 `GLANCE_AUTO_DEPLOY` 设为 `false` 可暂停该仓后续自动交付。需要紧急暂停时还要停用对应的主机 socket 并核对在途任务，不要在切换中间直接杀进程。重试请在当前 main 上 **Re-run all jobs**，不要只重跑 deliver。手动 workflow_dispatch 仍为可选 GHCR 发布，不替换生产。
 - 部署只接受同一个 verify 作业生成的镜像；传输不依赖服务器直接拉 GHCR。归档只留一天，公开仓的归档可能被公开读取，禁止把生产内容、密钥或私有页面打进镜像。Actions 中使用专用传输密钥；GitHub 上没有数据库、宿主管理员或 Coolify 控制面凭据。
@@ -21,8 +21,8 @@
 
 接收器限制归档大小、验证摘要，再向 GitHub 公共 API 独立核对仓库、工作流、作业、分支、当前提交及由验证作业输出的归档摘要。凭传输密钥本身不能选择任意镜像。API 不可达、匿名限额用尽、Compose 有手工改动、空间不足或版本过期时停止，不绕过门禁。需保护 main 及工作流写权限，能修改应用代码的人可以改变该服务使用自身运行时权限的方式。
 
-仅从主机已核定的模板替换对应镜像摘要，不执行上传脚本、不接受上传的 Compose。隔离 Compose 仅绑定回环测试端口，使用相同的只读权限，确认真实预载、公开内容、同源封面及私有路径拒绝。通过后提交给 Coolify 并核对实际运行镜像、容器健康、监听范围及内容。检查失败恢复上一对。公网反代与域名不属于应用变更，发布后仍应做外部 HTTPS 及浏览器验收。
+仅从主机已核定的模板替换对应镜像摘要，不执行上传脚本、不接受上传的 Compose。隔离 Compose 仅绑定回环测试端口，使用相同的只读权限，确认真实预载、公开内容、同源封面及私有路径拒绝。要求入口使用配套的 `glance-edge_handoff` internal 网络；仅已验收的候选 web 临时进入该网络，查询服务不接入。通过后提交给 Coolify 并核对实际运行镜像、容器健康、监听范围及内容。检查失败恢复上一对。公网反代与域名不属于应用变更，发布后仍应做外部 HTTPS 及浏览器验收。
 
 ## 回滚
 
-管理员查看 `/data/glance/delivery/state.json` 的 current/previous 标签。确认无在途部署，用 `python3 -I /usr/local/lib/glance-ship/ship.py rollback` 切回上一对，再运行 check 和机外验证。回滚成功后前后两版互换。存在 pending 表示中途受阻，自动拒绝下一次交付：先比对 Coolify 原始配置、运行摘要、健康状态和最后一对已验收镜像，再由管理员处理。不可只删除 pending 或重置基线。保留恢复所需镜像，不执行全局清理。低于 4 GiB 可用空间停止接收新版本；定期复核磁盘与过期制品。
+管理员查看 `/data/glance/delivery/state.json` 的 current/previous 标签。确认无在途部署，用 `python3 -I /usr/local/lib/glance-ship/ship.py rollback` 切回上一对，再运行 check 和机外验证。回滚成功后前后两版互换。存在 pending 表示中途受阻，自动拒绝下一次交付：先比对 Coolify 原始配置、运行摘要、健康状态和最后一对已验收镜像，再由管理员处理。如果已确认回退完成，由管理员执行 `python3 -I /usr/local/lib/glance-ship/ship.py confirm-restored`，核对通过后自动归档中断记录并恢复接收。不可只删除 pending 或重置基线。保留恢复所需镜像，不执行全局清理。低于 4 GiB 可用空间停止接收新版本；定期复核磁盘与过期制品。

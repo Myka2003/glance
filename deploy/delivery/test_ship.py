@@ -49,6 +49,13 @@ class Delivery(unittest.TestCase):
             self.assertEqual(wait.call_args_list,[call('new'),call('old')])
             save.assert_called_with(history)
 
+    def test_created_container_without_health_waits_instead_of_rollback(self):
+        with TemporaryDirectory() as tmp, patch.object(ship, 'ROOT', Path(tmp)):
+            (Path(tmp)/'uuid').write_text('test')
+            state = {name:{'image':name} for name in ship.REPOS}
+            with patch.object(ship,'run',return_value='[{"Config":{"Image":"web"},"State":{"Status":"created"}},{}]'):
+                self.assertFalse(ship.running(state))
+
     def test_role_and_digest_only(self):
         with TemporaryDirectory() as tmp, patch.object(ship, 'ROOT', Path(tmp)):
             state = {k:{'image':'localhost/glance-'+k+'@sha256:'+'a'*64} for k in ship.REPOS}

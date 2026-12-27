@@ -11,6 +11,7 @@
 
 ## HTTPS 入口
 
+- 入口优先访问主站 `web:8080`；[自动交付](../delivery/README.md)期间临时接入 `glance-edge_handoff` 网络的 `ship-standby:8080` 是第二上游，平时该网络只有入口。变更入口前先暂停自动交付，避免破坏正在进行的切换。
 - 解析 `deploy/edge/compose.yaml` 前设置受控配置：`GLANCE_NETWORK` 为已有且仅承载本站的 Docker 网络，`PUBLIC_IP` 为已核对归属和接入要求的公网 IPv4。目标网络须能解析 `web:8080`。镜像按摘要预装，state/ 只允许 UID 10002 读写，目录权限 0700，勿清理证书卷。
 - 保持 `ROUTES=closed`，先验证配置、80/443 可达性及 Let's Encrypt shortlived IP 证书，HTTPS 业务应为 503。仅在链路验证成功后把 ROUTES 设为 public 并重建入口。不能通过跳过 TLS 验证进行验收。证书由 Caddy 自动续签，另需监控到期日。
 - 从站点根目录运行 `GLANCE_PUBLIC_ORIGIN=https://<IP> CHECK_IMAGES=1 node scripts/verify-browser.mjs`，要求相邻 Grid Hero 测试工具及 Chromium。另查未知 Host 421、目录及管理路径 404。站点镜像、查询镜像和封面发布目录一起记录版本。

@@ -14,6 +14,19 @@
 	}
 }
 
+# The secondary name exists only during an approved, pre-tested handoff.
+(glance_proxy) {
+	reverse_proxy {args[0]} web:8080 ship-standby:8080 {
+		lb_policy first
+		lb_try_duration 4s
+		lb_try_interval 150ms
+		fail_duration 2s
+		transport http {
+			dial_timeout 1s
+		}
+	}
+}
+
 http://127.0.0.1:2018 {
 	bind 127.0.0.1
 	respond /health 200

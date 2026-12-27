@@ -23,9 +23,9 @@ route {
 	request_header -Authorization
 	request_header -Proxy-Authorization
 	request_header -X-Real-IP
-	reverse_proxy @pages web:8080
-	reverse_proxy @covers web:8080
-	reverse_proxy @grid web:8080
-	reverse_proxy @theme web:8080
+	import glance_proxy @pages
+	import glance_proxy @covers
+	import glance_proxy @grid
+	import glance_proxy @theme
 	respond 404
 }

@@ -7,7 +7,7 @@ RUN apk add --no-cache curl ca-certificates \
  && curl -fsSL --retry 2 "${GRID_HERO_ARCHIVES}/${GRID_HERO_REF}" -o /tmp/grid.tar.gz \
  && tar -xzf /tmp/grid.tar.gz -C /src --strip-components=1
 
-FROM docker.io/glanceapp/glance:v0.8.8
+FROM docker.io/glanceapp/glance:v0.8.8@sha256:4a56c333a0fb0431264bbf1c2e7f2c627fe18ae52c31e1d02c34daab2d800984
 ENV PORT=8080 GLANCE_HOST=0.0.0.0 GLANCE_ASSETS_PATH=/app/config/assets GLANCE_STYLE=app GOMEMLIMIT=192MiB GOMAXPROCS=1
 COPY config/glance.yml /app/config/glance.yml
 COPY config/pages/home.yml config/pages/media.yml /app/config/pages/

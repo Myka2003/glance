@@ -1,0 +1,64 @@
+import hashlib
+import io
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch, call
+import ship
+
+
+class Delivery(unittest.TestCase):
+    def test_stream_is_bounded_and_exact(self):
+        data = b'candidate'
+        header = f"23 1 {'a'*40} {hashlib.sha256(data).hexdigest()} 9\n".encode()
+        for n, body in enumerate([header+data, header+data+b'!', header+data[:-1],
+                                  header+b'changed!!', header.replace(b' 9\n', b' 999999999\n'),
+                                  b'../query\n', header[:20]]):
+            with TemporaryDirectory() as tmp:
+                args = io.BytesIO(body), Path(tmp)/'image'
+                if not n:
+                    self.assertEqual(ship.receive(*args)[:2], ('23','1'))
+                else:
+                    with self.assertRaises(ValueError):
+                        ship.receive(*args)
+
+    def test_only_verified_main_and_live_matching_digest(self):
+        run = dict(event='push', head_branch='main', head_sha='sha', status='in_progress',
+                   head_repository=dict(full_name='Myka2003/glance'), run_attempt=1,
+                   path='.github/workflows/image.yml')
+        jobs = dict(jobs=[dict(name='verify', conclusion='success'),
+                          dict(name='deliver-sum', status='in_progress')])
+        for change, digest, tip in [({},'sum','sha'), ({'head_branch':'fork'},'sum','sha'),
+                                    ({'event':'pull_request'},'sum','sha'), ({'run_attempt':2},'sum','sha'),
+                                    ({'path':'other'},'sum','sha'), ({},'other','sha'), ({},'sum','later')]:
+            with patch.object(ship,'api',side_effect=[{**run,**change},jobs,dict(object=dict(sha=tip))]):
+                if change or digest!='sum' or tip!='sha':
+                    with self.assertRaises(ValueError):
+                        ship.trusted('web','1','1','sha',digest)
+                else:
+                    ship.trusted('web','1','1','sha',digest)
+
+    def test_candidate_failure_restores_previous_before_success_can_be_reported(self):
+        with patch.object(ship,'platform') as activate, patch.object(ship,'running',return_value=True), \
+             patch.object(ship,'write_state') as save, patch.object(ship,'report'), \
+             patch.object(ship,'wait_ready',side_effect=[RuntimeError('probe'),None]) as wait:
+            history = {'current': 'old'}
+            with self.assertRaisesRegex(RuntimeError, 'probe'):
+                ship.deploy(history,'new')
+            self.assertEqual(activate.call_args_list, [call('old'),call('old','new'),call('new','old')])
+            self.assertEqual(wait.call_args_list,[call('new'),call('old')])
+            save.assert_called_with(history)
+
+    def test_role_and_digest_only(self):
+        with TemporaryDirectory() as tmp, patch.object(ship, 'ROOT', Path(tmp)):
+            state = {k:{'image':'localhost/glance-'+k+'@sha256:'+'a'*64} for k in ship.REPOS}
+            template = '\n'.join(v['image'] for v in state.values())
+            (Path(tmp)/'base.yaml').write_text(template)
+            self.assertEqual(ship.compose(state), template)
+            state['web']['image'] = state['query']['image']
+            with self.assertRaises(ValueError):
+                ship.compose(state)
+
+
+if __name__ == '__main__':
+    unittest.main()

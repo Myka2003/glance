@@ -35,9 +35,13 @@ node --test
 - 八个独立组件仓的 `component/` 为发布真源。组件或全局主题修改后按运行约定更新锁和生成快照，先推送依赖版本，再验证上游引用，最后发布站点。业务查询变更先在数据仓审查，再更新站点装配并审核查询清单差异，不能自动放行。两份镜像部署前跑 `node scripts/query-lock.mjs ../glance-site/config/pages --check`（在查询仓执行）。
 - 验收不仅看 200：核对 `/api/pages/<slug>/content/` 的 `widget-error`、实际内容条数和图片。桌面与 390px 分别切深浅主题，检查年份、列表跳墙、分页和横向溢出。每次发布另测匿名健康页面和对应内容接口都不可访问。
 
-## 首次部署与回退（尚未执行）
+## 自动交付与回退
 
-1. 先写变更和回退说明，核对生产只读权限与访问范围，再授权推送。两仓 `.github/workflows/image.yml` 的 PR/main push 只验证；只在 `main` 手动运行 `workflow_dispatch` 才会将同一份验证过的镜像推到 GHCR。先确认 GitHub Packages 权限及平台拉取权限，私有包在平台配置只读 registry 凭据。
+两仓 main push 在 `GLANCE_AUTO_DEPLOY=true` 时交付已验证的镜像，PR 仅验证。接收端、暂停、失败恢复和回滚见 [交付约定](../deploy/delivery/README.md)。下列 GHCR 流程是另一种手动交付方式，不要对同一生产服务混用两条部署链。
+
+## 可选的手动 GHCR 发布
+
+1. 先写变更和回退说明，核对生产只读权限与访问范围，再授权推送。只在 `main` 手动运行 `workflow_dispatch` 才会将同一份验证过的镜像推到 GHCR。先确认 GitHub Packages 权限及平台拉取权限，私有包在平台配置只读 registry 凭据。
 2. 从每个发布任务摘要的 `@sha256:` 之后取 **64 位十六进制 digest**，不是 Git 提交、镜像本地 ID 或 tag。记录站点与查询的 Git SHA、digest 对和验证结果。没有发布前，生产 `compose.yaml` 故意不能直接启动。当前工作流在 Ubuntu x86-64 构建，ARM 主机需另外验证对应架构。
 3. Coolify 从站点 Git 导入 **Docker Compose**，根目录选 `compose.yaml`，只在 `web` 的内部端口 8080 配临时域名和 TLS。设置 `WEB_SHA256`、`QUERY_SHA256`、`QUERY_TOKEN`、`DATABASE_URL`；后两项为机密，不能放进 Git 或构建参数。只用 `docker compose config --quiet` 校验含真实凭据的配置，禁止将完整插值结果写入日志。两个服务都没有宿主机端口；不要给 `query` 分配公网域名。其他平台按设计文档设置私网地址。
 4. 先在受限入口实际验收上述页面与访问控制，验证费用和冷启动，再人工切域名。升级时保留上一对已通过验证的 digest；回退同时恢复两项并重新部署。首发没有可用旧站时，先保留已验证的降级页或候选版本；不能把旧站 402 当作回退方案。

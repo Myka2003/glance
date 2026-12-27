@@ -31,6 +31,10 @@
 
 组件仓维护模板、CSS、字段契约和中性示例。业务查询在数据仓维护，部署时将查询与模板装配到本仓。八个数据组件由 `components.json` 声明公开范围，`components.lock.json` 记录 Git 版本和内容摘要。用 `node scripts/components.mjs --pin <组件名>` 更新已审核的本地提交，`--check` 离线验收，`--verify-upstream` 核对发布源。勿手改生成快照和打包 CSS。Grid Hero 仍用镜像中的固定提交。 同一类作品共用一套组件，不按媒介分叉；跨仓改动依次核对查询列序、组件模板、站点装配。
 
+## 自动交付
+
+本站与 `lifelog-query` 的 main push 由 GitHub Actions 测试并构建。本机部署适配启用后，交付同一份受测镜像，经隔离验收后更新 Coolify；PR 不发布。组件和 Grid Hero 按显式版本锁升级，不自动跟随依赖仓的 main。详见 [自动交付、暂停与回退](deploy/delivery/README.md)。
+
 ## 运行约定
 
 - 以 [Dockerfile](Dockerfile) 构建公开版，[compose.yaml](compose.yaml) 按 digest 引用两份独立镜像。不要使用旧的 `Dockerfile.vercel`。构建上下文为仓库根目录，按 `GRID_HERO_REF` 下载固定版本，最终镜像基于 `glanceapp/glance:v0.8.8`。沿用官方入口，配置位于 `/app/config/glance.yml`，资源位于 `/app/config/assets`。

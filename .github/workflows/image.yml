@@ -9,6 +9,8 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.package.outputs.digest }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,9 +21,11 @@ jobs:
       - run: node --test && bash -n dev.sh
       - name: Verify generated files and visibility boundaries
         run: node scripts/components.mjs --check
-      - name: Verify pinned upstream releases before publishing
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+      - name: Verify pinned upstream releases before publishing or delivery
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: node scripts/components.mjs --verify-upstream
+      - name: Exercise receiver guards without network or host access
+        run: python3 -B -m unittest discover -s deploy/delivery -p 'test_*.py'
       - name: Validate deployment contract without credentials
         run: |
           export WEB_SHA256=$(printf '%064d' 1) QUERY_SHA256=$(printf '%064d' 2)
@@ -33,6 +37,38 @@ jobs:
           docker build -t checked-web .
           docker run --rm --network none -e LIFELOG_QUERY_URL=http://query:18083 -e LIFELOG_QUERY_TOKEN=ci-only checked-web config:validate
           docker run --rm --network none --entrypoint sh checked-web -ec 'test -s /app/config/assets/grid/index.html && test ! -e /app/config/pages/health.yml && test ! -e /app/config/local.yml && test ! -e /app/config/components/private && test ! -e /app/config/assets/visuals/private && test ! -e /app/config/assets/local.css'
+      - name: Package the verified image for the private receiver
+        id: package
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Myka2003/glance' && vars.GLANCE_AUTO_DEPLOY == 'true'
+        run: |
+          set -euo pipefail
+          image="localhost/glance-web:gh-$GITHUB_SHA"
+          docker tag checked-web "$image"
+          # Omit only verified, content-addressed blobs from the final-stage base.
+          base=$(awk '/^FROM docker.io/ { ref=$2 } END { print ref }' Dockerfile)
+          docker pull --platform linux/amd64 "$base"
+          docker save "$base" | tar xOf - manifest.json | jq -er '.[0].Layers[]' > base.layers
+          mkdir bundle
+          docker save "$image" | tar xf - -C bundle
+          cd bundle
+          while read -r blob; do
+            [[ "$blob" =~ ^blobs/sha256/[0-9a-f]{64}$ ]]
+            echo "${blob##*/}  $blob" | sha256sum -c --quiet
+            rm -- "$blob"
+          done < ../base.layers
+          tar czf ../image.tar.gz manifest.json index.json oci-layout blobs
+          cd ..
+          test "$(stat -c %s image.tar.gz)" -lt 8388608
+          du -h image.tar.gz
+          echo "digest=$(sha256sum image.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - if: steps.package.outputs.digest != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: delivery-${{ github.run_attempt }}
+          path: image.tar.gz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
       - if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         run: docker save checked-web -o image.tar
       - if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -41,6 +77,45 @@ jobs:
           name: web-image
           path: image.tar
           retention-days: 1
+  deliver:
+    needs: verify
+    name: deliver-${{ needs.verify.outputs.digest }}
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.verify.outputs.digest != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: production-web
+      cancel-in-progress: false
+    permissions:
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: delivery-${{ github.run_attempt }}
+      - name: Upload to the role-restricted receiver and await its health gate
+        shell: bash
+        env:
+          DIGEST: ${{ needs.verify.outputs.digest }}
+          TARGET: ${{ secrets.GLANCE_HOST }}
+          HOST_KEY: ${{ secrets.GLANCE_HOST_KEY }}
+          SHIP_KEY: ${{ secrets.GLANCE_SHIP_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(sha256sum image.tar.gz | cut -d' ' -f1)" = "$DIGEST"
+          tmp=$(mktemp -d)
+          trap 'rm -f "$tmp/key" "$tmp/known" "$tmp/result"; rmdir "$tmp"' EXIT
+          printf '%s\n' "$SHIP_KEY" > "$tmp/key"
+          printf 'glance-receiver %s\n' "$HOST_KEY" > "$tmp/known"
+          unset SHIP_KEY HOST_KEY
+          {
+            printf '%s %s %s %s %s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$DIGEST" "$(stat -c %s image.tar.gz)"
+            dd if=image.tar.gz bs=1M status=none
+          } | ssh -F /dev/null -T -i "$tmp/key" -o IdentitiesOnly=yes -o IdentityAgent=none \
+            -o HostKeyAlias=glance-receiver -o UserKnownHostsFile="$tmp/known" \
+            -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20 \
+            -o ServerAliveInterval=20 -o ServerAliveCountMax=6 "shipweb@$TARGET" release-v1 | tee "$tmp/result"
+          grep -Ex "OK $GITHUB_SHA localhost/glance-web@sha256:[a-f0-9]{64}" "$tmp/result" >> "$GITHUB_STEP_SUMMARY"
   publish:
     needs: verify
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'

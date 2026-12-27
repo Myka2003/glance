@@ -1,0 +1,123 @@
+/* Glance PWA —— 去掉「内容选择」这一项网页感。
+ *
+ * 网页和原生 App 最容易分辨的差别之一：网页上长按任何地方都会选中文字、
+ * 弹出 Copy / Look Up / Share 的菜单；原生 App 的界面不会这样。
+ * 这里在外壳上把两者都关掉，但按场景保留真正需要它们的地方——
+ * 全部关死会让搜索框和待办输入框没法用。
+ *
+ * 注入位置：document.html 里在 bundle.css 和 theme-style 之后，
+ * 所以覆盖得住上游样式。
+ */
+
+/* 外壳：不可选，长按不弹菜单 */
+html,
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 输入框必须能选、能改，否则搜索和待办就坏了 */
+input,
+textarea,
+select,
+[contenteditable],
+[contenteditable] * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* 链接保留长按菜单（在新标签打开 / 分享）。
+ * 看板里书签很多，这个动作是真有用的。
+ * 想彻底关掉就把下面这段删掉。 */
+a[href] {
+  -webkit-touch-callout: default;
+}
+
+/* ── 滚动条：隐藏，但滚动照旧 ──
+ *
+ * 只隐藏滚动条，不碰 overflow，所以能不能滚完全不变。
+ * 原生 App 普遍没有滚动条；网页上那条右侧的竖条是「你在浏览器里」的一个持续提示。
+ *
+ * WebKit / Safari / Chrome / iOS 走伪元素：display:none 整个去掉，
+ * 和上游 ::-webkit-scrollbar {width:10px} 同优先级，本文件后加载故覆盖。
+ *
+ * Firefox / Safari 18.2+ 走 scrollbar-width：上游在 .widget-group-header 和
+ * .cards-horizontal 上写了 thin，用 * 压不住（优先级更低），所以这里同名列出。
+ */
+*::-webkit-scrollbar {
+  display: none;
+}
+
+html,
+body,
+.widget-group-header,
+.cards-horizontal,
+.desktop-navigation,
+.mobile-navigation-page-links {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+/* ── 数据色板（主题适配：深色默认，浅色在 [data-scheme=light] 收饱和、提对比）──
+ * 热力图/折线/堆叠/详情曲线共用这一组变量，模板里只写 var(--lifelog-*)，
+ * 不再写死 hex。浅色下空日格不再是深色砖块，数据色加深一档保证可读对比。 */
+:root {
+  --lifelog-empty: #161b22;
+  --lifelog-g1: #24472a;
+  --lifelog-g2: #2f753a;
+  --lifelog-g3: #32a446;
+  --lifelog-g4: #39d353;
+  --lifelog-s0: #3fb950;
+  --lifelog-s1: #58a6ff;
+  --lifelog-s2: #d29922;
+  --lifelog-s3: #f778ba;
+  --lifelog-s4: #a371f7;
+  --lifelog-s5: #39c5cf;
+  --lifelog-s6: #ff7b72;
+  --lifelog-s7: #79c0ff;
+  --lifelog-hr: #ff4487;
+  --lifelog-pace: #74ecff;
+  --lifelog-elev: #ffffff;
+}
+:root[data-scheme='light'] {
+  --lifelog-empty: #e3e6ea;
+  --lifelog-g1: #b7e3c0;
+  --lifelog-g2: #7cc98c;
+  --lifelog-g3: #4caf68;
+  --lifelog-g4: #2e9e4f;
+  --lifelog-s0: #1a7f37;
+  --lifelog-s1: #0969da;
+  --lifelog-s2: #9a6700;
+  --lifelog-s3: #d6336c;
+  --lifelog-s4: #8250df;
+  --lifelog-s5: #1b7c8c;
+  --lifelog-s6: #d1242f;
+  --lifelog-s7: #0550ae;
+  --lifelog-hr: #dd0447;
+  --lifelog-pace: #34ace4;
+  --lifelog-elev: #cccccc;
+}
+
+lifelog-visual {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.lifelog-tip {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 1000;
+  pointer-events: none;
+  background: var(--color-widget-background);
+  border: 1px solid var(--color-widget-content-border);
+  border-radius: var(--border-radius);
+  padding: 8px 10px;
+  max-width: min(42rem, calc(100vw - 12px));
+  max-height: 70vh;
+  overflow: hidden;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-highlight);
+}

@@ -1,0 +1,30 @@
+{{- $head := .JSON -}}
+{{- $hn := ($head.Array "results.detailHead.frames.0.data.values.0" | len) -}}
+
+{{- $havg := 0.0 }}{{ $hmax := 0.0 }}{{ $hdist := 0.0 }}{{ $hdur := 0.0 }}{{ $hcal := 0.0 -}}
+{{- if gt $hn 0 -}}
+{{- $ht := ((index ($head.Array "results.detailHead.frames.0.data.values.0") 0).String "") -}}
+{{- $ho := ((index ($head.Array "results.detailHead.frames.0.data.values.1") 0).String "") -}}
+{{- $hy := ((index ($head.Array "results.detailHead.frames.0.data.values.2") 0).String "") -}}
+{{- $hdist = (index ($head.Array "results.detailHead.frames.0.data.values.3") 0).Float "" -}}
+{{- $hdur = (index ($head.Array "results.detailHead.frames.0.data.values.4") 0).Float "" -}}
+{{- $havg = (index ($head.Array "results.detailHead.frames.0.data.values.5") 0).Float "" -}}
+{{- $hmax = (index ($head.Array "results.detailHead.frames.0.data.values.6") 0).Float "" -}}
+{{- $hcal = (index ($head.Array "results.detailHead.frames.0.data.values.7") 0).Float "" -}}
+{{- $paceAvg := 0.0 }}{{ if gt $hdist 1.0 }}{{ $paceAvg = div (div $hdur 60.0) (div $hdist 1000.0) }}{{ end -}}
+{{- $durTot := toInt $hdur }}{{ $durH := div $durTot 3600 }}{{ $durM := div (mod $durTot 3600) 60 }}{{ $durRest := mod $durTot 60 -}}
+{{- $paceM := toInt $paceAvg }}{{ $paceS := toInt (mul (sub $paceAvg (toFloat $paceM)) 60.0) -}}
+  <div class="lifelog-detail-titlebar">
+    <div class="lifelog-detail-name size-h3 color-highlight">{{ $ht }}</div>
+    <div class="list-horizontal-text size-h6 color-subdue lifelog-detail-subline">{{ if ne $ho "" }}<span>{{ $ho }}</span>{{ end }}{{ if ne $hy "" }}<span>{{ $hy }}</span>{{ end }}</div>
+  </div>
+  <div class="lifelog-detail-kpis">
+    {{ if gt $hdist 0.0 }}<div class="lifelog-detail-kpi"><div><span class="lifelog-detail-kpi-v size-h1">{{ printf "%.2f" (div $hdist 1000.0) }}</span><span class="lifelog-detail-kpi-u size-base"> 公里</span></div><div class="size-h6 color-subdue">距离</div></div>{{ end }}
+    {{ if gt $hdur 0.0 }}<div class="lifelog-detail-kpi"><div><span class="lifelog-detail-kpi-v size-h1">{{ if gt $durH 0 }}{{ printf "%d:%02d:%02d" $durH $durM $durRest }}{{ else }}{{ printf "%d:%02d" $durM $durRest }}{{ end }}</span></div><div class="size-h6 color-subdue">时间</div></div>{{ end }}
+    {{ if gt $paceAvg 0.0 }}<div class="lifelog-detail-kpi"><div><span class="lifelog-detail-kpi-v size-h1">{{ printf "%d:%02d" $paceM $paceS }}</span><span class="lifelog-detail-kpi-u size-base"> /公里</span></div><div class="size-h6 color-subdue">平均配速</div></div>{{ end }}
+    {{ if gt $havg 0.0 }}<div class="lifelog-detail-kpi"><div><span class="lifelog-detail-kpi-v size-h1">{{ printf "%.0f" $havg }}</span><span class="lifelog-detail-kpi-u size-base"> bpm</span></div><div class="size-h6 color-subdue">平均心率</div></div>{{ end }}
+    {{ if gt $hcal 0.0 }}<div class="lifelog-detail-kpi"><div><span class="lifelog-detail-kpi-v size-h1">{{ printf "%.0f" $hcal }}</span></div><div class="size-h6 color-subdue">热量消耗</div></div>{{ end }}
+  </div>
+{{- end -}}
+
+<lifelog-visual data-scope="private" data-type="detail" data-values="{{ .JSON.String "results.detailPts.frames.0.data.values" }}"></lifelog-visual>

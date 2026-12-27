@@ -1,0 +1,38 @@
+- name: Home
+  head-widgets:
+    # Grid Hero 源码在 Myka2003/grid-hero，构建时由 Dockerfile 取进 assets/grid/。
+    - type: iframe
+      title: Grid Hero
+      hide-header: true
+      source: /assets/grid/
+      height: 388
+  columns:
+    - size: small
+      widgets:
+        - type: clock
+          hour-format: 24h
+
+        - type: weather
+          location: Shenzhen, China
+
+        - type: monitor
+          title: Apps
+          cache: 5m
+          sites:
+            - title: Lifelog Query
+              url: https://www.chenmingkai.com/
+              check-url: ${LIFELOG_QUERY_URL}/api/health
+              icon: si:postgresql
+              timeout: 10s
+
+    - size: full
+      widgets:
+        - type: custom-api
+          title: 文娱总览
+          body-type: string
+          skip-json-validation: true
+          cache: 15m
+          template: |
+            <ul class="list list-gap-10">
+              <li><a class="size-h4 color-highlight block" href="/%E6%96%87%E5%A8%B1" target="_blank" rel="noreferrer">文娱主页 →</a></li>
+            </ul>

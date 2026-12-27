@@ -1,0 +1,41 @@
+name: glance-edge
+services:
+  https:
+    image: mirror.ccs.tencentyun.com/library/caddy@sha256:fc9cbc100585871d18d4e451cca7021785c90a7006087427ae5ceb3e4efe6424
+    user: "10002:10002"
+    restart: unless-stopped
+    pull_policy: never
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    stop_grace_period: 15s
+    environment:
+      PUBLIC_IP: ${PUBLIC_IP:?Set the verified public IPv4 address}
+      ROUTES: ${ROUTES:-closed}
+      GOMEMLIMIT: 84MiB
+      GOMAXPROCS: "1"
+    ports:
+      - "0.0.0.0:80:80/tcp"
+      - "0.0.0.0:443:443/tcp"
+    volumes:
+      - ./conf:/etc/caddy:ro
+      - ./state:/data
+    tmpfs:
+      - /config:uid=10002,gid=10002,mode=0700,size=4m
+      - /tmp:uid=10002,gid=10002,mode=0700,size=4m
+    networks: [site]
+    healthcheck:
+      test: ["CMD","wget","-q","-O","/dev/null","http://127.0.0.1:2018/health"]
+      timeout: 3s
+      interval: 45s
+      start_period: 8s
+      retries: 3
+networks:
+  site:
+    external: true
+    name: ${GLANCE_NETWORK:?}

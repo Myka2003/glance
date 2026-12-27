@@ -1,0 +1,31 @@
+encode zstd gzip
+
+@pages {
+	method GET HEAD
+	path / /home /文娱 /manifest.json /api/pages/home/content/ /api/pages/文娱/content/ /static/* /assets/grid/ /assets/app.css /assets/app-icon.png /assets/favicon.svg /assets/pw-jump.js /assets/visuals/runtime.mjs /assets/visuals/public/*.mjs
+}
+@covers {
+	method GET HEAD
+	path_regexp covers ^/assets/covers/(film|game|music|book)/[0-9]+[.](jpg|png)$
+}
+@grid {
+	method GET HEAD
+	path_regexp grid ^/assets/grid/([A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+[.](css|mjs|js|json|woff2?|png|webp|svg|jpg)$
+}
+@theme {
+	method POST
+	path /api/set-theme/default /api/set-theme/default-light
+}
+route {
+	request_body {
+		max_size 8KB
+	}
+	request_header -Authorization
+	request_header -Proxy-Authorization
+	request_header -X-Real-IP
+	reverse_proxy @pages web:8080
+	reverse_proxy @covers web:8080
+	reverse_proxy @grid web:8080
+	reverse_proxy @theme web:8080
+	respond 404
+}

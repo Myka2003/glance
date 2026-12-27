@@ -1,0 +1,46 @@
+{
+	admin off
+	persist_config off
+	default_sni {$PUBLIC_IP}
+	servers {
+		protocols h1 h2
+		max_header_size 16KB
+		timeouts {
+			read_header 10s
+			read_body 15s
+			write 30s
+			idle 1m
+		}
+	}
+}
+
+http://127.0.0.1:2018 {
+	bind 127.0.0.1
+	respond /health 200
+	respond 404
+}
+
+http://:80, https://:443 {
+	respond 421
+}
+
+http://{$PUBLIC_IP} {
+	redir https://{$PUBLIC_IP}{uri} 308
+}
+
+https://{$PUBLIC_IP} {
+	tls {
+		issuer acme {
+			dir https://acme-v02.api.letsencrypt.org/directory
+			profile shortlived
+		}
+	}
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options SAMEORIGIN
+		Content-Security-Policy "frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
+	}
+	import /etc/caddy/{$ROUTES:closed}.caddy
+}

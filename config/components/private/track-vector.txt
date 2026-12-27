@@ -1,0 +1,29 @@
+{{- $names := .JSON.Array "results.actWall.frames.0.data.values.1" -}}
+{{- $dates := .JSON.Array "results.actWall.frames.0.data.values.3" -}}
+{{- $dists := .JSON.Array "results.actWall.frames.0.data.values.4" -}}
+{{- $durs := .JSON.Array "results.actWall.frames.0.data.values.5" -}}
+{{- $avghrs := .JSON.Array "results.actWall.frames.0.data.values.6" -}}
+{{- $modes := .JSON.Array "results.actWall.frames.0.data.values.10" -}}
+{{- $sigs := .JSON.Array "results.actWall.frames.0.data.values.11" -}}
+<div class="lifelog-act-wall">
+<ul class="lifelog-act-grid">
+{{- range $i, $name := $names -}}
+{{- $mode := (index $modes $i).String "" -}}
+{{- $sig := (index $sigs $i).String "" -}}
+  <li class="lifelog-act-cell">
+    <div class="lifelog-act-cover">
+{{- if and (ne $mode "none") (ne $sig "") -}}
+      <svg class="lifelog-act-sig" viewBox="0 0 252 252" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><path d="{{ $sig }}" fill="none" stroke="{{ if eq $mode "gps" }}var(--lifelog-pace){{ else }}var(--lifelog-hr){{ end }}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>
+{{- else -}}
+      <div class="lifelog-act-empty size-h6 color-subdue">无签名</div>
+{{- end -}}
+    </div>
+    <div class="lifelog-act-meta2">
+      <div class="lifelog-act-title2 size-h6 color-highlight text-truncate">{{  $name.String "" }}</div>
+      <div class="lifelog-act-sub2 size-h6 color-subdue">{{ slice ((index $dates $i).String "") 5 }}{{ if gt ((index $dists $i).Float "") 0.0 }} · {{ printf "%.1f km" (div ((index $dists $i).Float "") 1000.0) }}{{ end }}</div>
+      <div class="lifelog-act-sub2 size-h6 color-subdue">{{ if gt ((index $durs $i).Float "") 0.0 }}{{ printf "%.0f 分钟" (div ((index $durs $i).Float "") 60.0) }}{{ end }}{{ if gt ((index $avghrs $i).Float "") 0.0 }} · ❤️{{ printf "%.0f" ((index $avghrs $i).Float "") }}{{ end }}{{ if and (not (gt ((index $durs $i).Float "") 0.0)) (not (gt ((index $avghrs $i).Float "") 0.0)) }}&nbsp;{{ end }}</div>
+    </div>
+  </li>
+{{- end -}}
+</ul>
+</div>

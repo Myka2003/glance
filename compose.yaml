@@ -1,0 +1,44 @@
+# Only web:8080 gets a PaaS domain. No host port mappings, volumes or external networks.
+services:
+  web:
+    image: ghcr.io/myka2003/glance@sha256:${WEB_SHA256:?}
+    restart: unless-stopped
+    expose: ["8080"]
+    cpus: 1.0
+    mem_limit: 256m
+    pids_limit: 64
+    stop_grace_period: 15s
+    environment:
+      PORT: "8080"
+      GOMEMLIMIT: 192MiB
+      GOMAXPROCS: "1"
+      LIFELOG_QUERY_URL: http://query:18083
+      LIFELOG_QUERY_TOKEN: ${QUERY_TOKEN:?}
+    depends_on:
+      query:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  query:
+    image: ghcr.io/myka2003/lifelog-query@sha256:${QUERY_SHA256:?}
+    restart: unless-stopped
+    expose: ["18083"]
+    cpus: 0.5
+    mem_limit: 192m
+    pids_limit: 64
+    stop_grace_period: 15s
+    environment:
+      HOST: 0.0.0.0
+      PORT: "18083"
+      QUERY_PROFILE: public
+      MAX_REQUESTS: "40"
+      DB_CONCURRENCY: "6"
+      QUERY_TIMEOUT_MS: "4500"
+      CACHE_KIB: "2048"
+      CACHE_TTL_MS: "30000"
+      DRAIN_MS: "10000"
+      QUERY_TOKEN: ${QUERY_TOKEN:?}
+      DATABASE_URL: ${DATABASE_URL:?}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

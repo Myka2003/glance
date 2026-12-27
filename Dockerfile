@@ -1,24 +1,24 @@
-# Vercel 容器构建入口。
-# Glance 官方镜像的 ENTRYPOINT 是 /app/glance --config /app/config/glance.yml，
-# 所以只要把仓库里的 config/ 拷到 /app/config 即可，无需改 CMD。
-
-# 首页 Grid Hero 的源码在独立仓库 Myka2003/grid-hero。
-# 构建时按固定提交取一次，这个仓库里不存副本，改画面只需要去那个仓库改 scene.json。
-FROM alpine:3.20 AS grid-hero
-ARG GRID_HERO_REF=f7e15acd6d7c84ecdecc9321da50518e53491468
+# Only fetch the pinned Grid Hero source during the build.
+FROM docker.io/library/alpine:3.23 AS grid-hero
+ARG GRID_HERO_REF=e2cb3568384bc29fabeb22672ac7b5a5ab1b02a1
+ARG GRID_HERO_ARCHIVES=https://codeload.github.com/Myka2003/grid-hero/tar.gz
 RUN apk add --no-cache curl ca-certificates \
  && mkdir -p /src \
- && curl -fsSL "https://codeload.github.com/Myka2003/grid-hero/tar.gz/${GRID_HERO_REF}" \
-    | tar -xz -C /src --strip-components=1
+ && curl -fsSL --retry 2 "${GRID_HERO_ARCHIVES}/${GRID_HERO_REF}" -o /tmp/grid.tar.gz \
+ && tar -xzf /tmp/grid.tar.gz -C /src --strip-components=1
 
-FROM glanceapp/glance:v0.8.8
-
-COPY ./config /app/config
-
-# 保持独立仓库的相对路径：index.html 引用 ./src/，模块取 ../scene.json、../presets/ 和 ../images/。
-# 这里逐项列出要发布的文件，避免把 docs/、tests/ 一起打进镜像；
-# 独立仓库新增顶层目录时，这一行也要跟着改（tests/grid-package.test.mjs 会检查）。
+FROM docker.io/glanceapp/glance:v0.8.8
+ENV PORT=8080 GLANCE_HOST=0.0.0.0 GLANCE_ASSETS_PATH=/app/config/assets GLANCE_STYLE=app GOMEMLIMIT=192MiB GOMAXPROCS=1
+COPY config/glance.yml /app/config/glance.yml
+COPY config/pages/home.yml config/pages/media.yml /app/config/pages/
+COPY config/components/public/ /app/config/components/public/
+COPY config/assets/visuals/runtime.mjs /app/config/assets/visuals/
+COPY config/assets/visuals/public/ /app/config/assets/visuals/public/
+COPY config/assets/app.css config/assets/pw-jump.js config/assets/favicon.svg config/assets/app-icon.png /app/config/assets/
 COPY --from=grid-hero /src/index.html /src/scene.json /app/config/assets/grid/
 COPY --from=grid-hero /src/src /app/config/assets/grid/src
 COPY --from=grid-hero /src/presets /app/config/assets/grid/presets
 COPY --from=grid-hero /src/images /app/config/assets/grid/images
+USER 65532:65532
+EXPOSE 8080
+HEALTHCHECK --interval=60s --timeout=3s --start-period=10s --retries=3 CMD wget -q -O /dev/null "http://127.0.0.1:${PORT}/api/healthz" || exit 1

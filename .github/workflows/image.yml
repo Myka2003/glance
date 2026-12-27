@@ -1,0 +1,64 @@
+name: Glance public image
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test && bash -n dev.sh
+      - name: Verify generated files and visibility boundaries
+        run: node scripts/components.mjs --check
+      - name: Verify pinned upstream releases before publishing
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        run: node scripts/components.mjs --verify-upstream
+      - name: Validate deployment contract without credentials
+        run: |
+          export WEB_SHA256=$(printf '%064d' 1) QUERY_SHA256=$(printf '%064d' 2)
+          export QUERY_TOKEN=ci-only DATABASE_URL=postgres://example.invalid/db
+          docker compose config --quiet
+          docker compose config --format json | jq -e '.services | (.web.ports == null and .query.ports == null and .web.environment.DATABASE_URL == null and .query.environment.QUERY_PROFILE == "public" and .query.environment.QUERY_TOKEN == .web.environment.LIFELOG_QUERY_TOKEN)'
+      - name: Check exact image, without a database
+        run: |
+          docker build -t checked-web .
+          docker run --rm --network none -e LIFELOG_QUERY_URL=http://query:18083 -e LIFELOG_QUERY_TOKEN=ci-only checked-web config:validate
+          docker run --rm --network none --entrypoint sh checked-web -ec 'test -s /app/config/assets/grid/index.html && test ! -e /app/config/pages/health.yml && test ! -e /app/config/local.yml && test ! -e /app/config/components/private && test ! -e /app/config/assets/visuals/private && test ! -e /app/config/assets/local.css'
+      - if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        run: docker save checked-web -o image.tar
+      - if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-image
+          path: image.tar
+          retention-days: 1
+  publish:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-image
+      - name: Push tested image and record digest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker load -i image.tar
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+          docker tag checked-web "$image"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image"
+          docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$image" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,856 @@
+/* Glance PWA —— 去掉「内容选择」这一项网页感。
+ *
+ * 网页和原生 App 最容易分辨的差别之一：网页上长按任何地方都会选中文字、
+ * 弹出 Copy / Look Up / Share 的菜单；原生 App 的界面不会这样。
+ * 这里在外壳上把两者都关掉，但按场景保留真正需要它们的地方——
+ * 全部关死会让搜索框和待办输入框没法用。
+ *
+ * 注入位置：document.html 里在 bundle.css 和 theme-style 之后，
+ * 所以覆盖得住上游样式。
+ */
+
+/* 外壳：不可选，长按不弹菜单 */
+html,
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 输入框必须能选、能改，否则搜索和待办就坏了 */
+input,
+textarea,
+select,
+[contenteditable],
+[contenteditable] * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* 链接保留长按菜单（在新标签打开 / 分享）。
+ * 看板里书签很多，这个动作是真有用的。
+ * 想彻底关掉就把下面这段删掉。 */
+a[href] {
+  -webkit-touch-callout: default;
+}
+
+/* ── 滚动条：隐藏，但滚动照旧 ──
+ *
+ * 只隐藏滚动条，不碰 overflow，所以能不能滚完全不变。
+ * 原生 App 普遍没有滚动条；网页上那条右侧的竖条是「你在浏览器里」的一个持续提示。
+ *
+ * WebKit / Safari / Chrome / iOS 走伪元素：display:none 整个去掉，
+ * 和上游 ::-webkit-scrollbar {width:10px} 同优先级，本文件后加载故覆盖。
+ *
+ * Firefox / Safari 18.2+ 走 scrollbar-width：上游在 .widget-group-header 和
+ * .cards-horizontal 上写了 thin，用 * 压不住（优先级更低），所以这里同名列出。
+ */
+*::-webkit-scrollbar {
+  display: none;
+}
+
+html,
+body,
+.widget-group-header,
+.cards-horizontal,
+.desktop-navigation,
+.mobile-navigation-page-links {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+/* ── 数据色板（主题适配：深色默认，浅色在 [data-scheme=light] 收饱和、提对比）──
+ * 热力图/折线/堆叠/详情曲线共用这一组变量，模板里只写 var(--lifelog-*)，
+ * 不再写死 hex。浅色下空日格不再是深色砖块，数据色加深一档保证可读对比。 */
+:root {
+  --lifelog-empty: #161b22;
+  --lifelog-g1: #24472a;
+  --lifelog-g2: #2f753a;
+  --lifelog-g3: #32a446;
+  --lifelog-g4: #39d353;
+  --lifelog-s0: #3fb950;
+  --lifelog-s1: #58a6ff;
+  --lifelog-s2: #d29922;
+  --lifelog-s3: #f778ba;
+  --lifelog-s4: #a371f7;
+  --lifelog-s5: #39c5cf;
+  --lifelog-s6: #ff7b72;
+  --lifelog-s7: #79c0ff;
+  --lifelog-hr: #ff4487;
+  --lifelog-pace: #74ecff;
+  --lifelog-elev: #ffffff;
+}
+:root[data-scheme='light'] {
+  --lifelog-empty: #e3e6ea;
+  --lifelog-g1: #b7e3c0;
+  --lifelog-g2: #7cc98c;
+  --lifelog-g3: #4caf68;
+  --lifelog-g4: #2e9e4f;
+  --lifelog-s0: #1a7f37;
+  --lifelog-s1: #0969da;
+  --lifelog-s2: #9a6700;
+  --lifelog-s3: #d6336c;
+  --lifelog-s4: #8250df;
+  --lifelog-s5: #1b7c8c;
+  --lifelog-s6: #d1242f;
+  --lifelog-s7: #0550ae;
+  --lifelog-hr: #dd0447;
+  --lifelog-pace: #34ace4;
+  --lifelog-elev: #cccccc;
+}
+
+lifelog-visual {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.lifelog-tip {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 1000;
+  pointer-events: none;
+  background: var(--color-widget-background);
+  border: 1px solid var(--color-widget-content-border);
+  border-radius: var(--border-radius);
+  padding: 8px 10px;
+  max-width: min(42rem, calc(100vw - 12px));
+  max-height: 70vh;
+  overflow: hidden;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-highlight);
+}
+
+/* component: rating-card */
+/* ── 作品组件（文娱页四张卡共用同一套结构）──
+ *
+ * 全部字号走 Glance 原生变量（--font-size-h*），不写裸 rem/px；
+ * 颜色只用语义变量（--color-text-* / --color-positive）；
+ * 封面 54×72 固定框（无图占位灰块）；右列三行固定结构，行高与是否有值无关。
+ * ① 标题行 size-h3（单行截断）② 副行 size-h6 ③ 短评 size-h5 + 星级同行。
+ * 头部平均分 size-h2，计数 size-h6。
+ */
+.lifelog-work-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--list-half-gap, 8px);
+  margin-bottom: 12px;
+}
+.lifelog-work-starunit {
+  font-size: 0.62em;
+  vertical-align: 0.18em;
+  opacity: 0.85;
+}
+.lifelog-work-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--list-gap-14, 14px);
+}
+.lifelog-work-ph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--color-widget-background);
+}
+.lifelog-work-empty {
+  visibility: hidden;
+}
+.lifelog-work-stars {
+  flex: 0 0 auto;
+  font-size: var(--font-size-h3);
+  line-height: 1;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.lifelog-star.on {
+  color: var(--color-positive);
+}
+.lifelog-star.off {
+  color: var(--color-text-subdue);
+  opacity: 0.45;
+}
+/* ── Review 行（Letterboxd diary/review 行口径：小封面 + 标题行 + 评分行 + 短评成段）──
+ * 宽度红线：整行 max-width 420px（窄列/详情列用，全宽下不拉长）；封面 54×81（-p54 档，
+ * Letterboxd -p46/-p70 之间）；标题 h3 + 年份 h6 同行；评分行星星在前、原名/创作者/平台 h6 弱化跟随；
+ * 短评 h5 多行成段（不再单行截断），空时不渲染（不留空行高）。圆角随封面宽缩放，只走语义色。
+ */
+.lifelog-work-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  max-width: 420px;
+}
+.lifelog-work-cover {
+  flex: 0 0 54px;
+  width: 54px;
+  height: 81px;
+  position: relative;
+  border-radius: clamp(2px, 2cqw, 4px);
+  overflow: hidden;
+  background: var(--color-widget-background);
+  box-shadow:
+    0 1px 5px rgba(0, 0, 0, 0.18),
+    0 1px 10px rgba(0, 0, 0, 0.25);
+}
+.lifelog-work-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 var(--lifelog-frame-w, 1px)
+    var(--lifelog-frame-c, rgba(221, 238, 255, 0.35));
+  pointer-events: none;
+}
+.lifelog-work-meta {
+  gap: 4px;
+}
+.lifelog-work-titlerow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.lifelog-work-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+  min-height: 1.25em;
+}
+.lifelog-work-year {
+  flex: 0 0 auto;
+}
+.lifelog-work-raterow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  line-height: 1.35;
+}
+.lifelog-work-word {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.lifelog-work-commentline {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.45;
+  color: var(--color-text-paragraph);
+}
+
+.lifelog-work-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 81px;
+}
+
+/* component: poster-wall */
+.lifelog-poster-wall {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 14px 12px;
+  /* 标准页高（桌面 3 行）：海报高=宽×1.5，行高余量为 meta 一行(6+14.85≈21px，Letterboxd 同款只留星行) */
+  min-height: calc(3 * (150px * 1.5 + 21px) + 2 * 14px);
+}
+.lifelog-poster {
+  display: block;
+  min-width: 0;
+}
+.lifelog-poster-cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  border-radius: clamp(2px, 3cqw, 5px);
+  overflow: hidden;
+  background: var(--color-widget-background);
+  box-shadow:
+    0 1px 5px rgba(0, 0, 0, 0.18),
+    0 1px 10px rgba(0, 0, 0, 0.25);
+}
+.lifelog-poster-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: inherit;
+}
+.lifelog-poster-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  min-width: 0;
+}
+.lifelog-poster-review {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.35;
+  min-height: 1.35em;
+}
+.lifelog-poster-comment {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-h6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-paragraph);
+}
+.lifelog-poster-stars {
+  font-size: var(--font-size-h6);
+  letter-spacing: 0;
+}
+
+.lifelog-poster-pager-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 12px;
+}
+.lifelog-poster-pager-btns button {
+  padding: 2px 10px;
+  border: 1px solid var(--color-widget-content-border);
+  border-radius: var(--border-radius);
+  background: none;
+  cursor: pointer;
+  color: var(--color-text-subdue);
+  font-size: var(--font-size-h6);
+  line-height: 1.8;
+}
+.lifelog-poster-pager-btns [aria-current='page'] {
+  color: var(--color-text-highlight);
+  border-color: var(--color-primary);
+}
+lifelog-visual[data-type='poster-wall'] {
+  min-height: 766px;
+}
+@container widget (min-width:1101px) {
+  .lifelog-poster-wall {
+    grid-template-columns: repeat(8, 1fr);
+  }
+}
+@container widget (max-width:650px) {
+  .lifelog-poster-wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: 847px;
+  }
+  lifelog-visual[data-type='poster-wall'] {
+    min-height: 847px;
+  }
+}
+.lifelog-poster-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(0, 0, 0, 0);
+  transition: background-color 0.2s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+/* 不按 (hover:hover) 门控：真机 Chrome/无头默认报 hover:none 会误杀桌面悬停；
+       触屏没有 hover 指针，自然不会误触发，反而安全。 */
+.lifelog-poster-cover:hover::before {
+  background: rgba(0, 0, 0, 0.28);
+}
+.lifelog-poster-cover:focus-visible::before {
+  background: rgba(0, 0, 0, 0.28);
+}
+
+/* component: list-strip */
+/* ── 海报细白边（两组件共用，按海报宽缩放）──
+ * Letterboxd 实测：.poster .frame 用 inset 0 0 0 1px rgba(221,238,255,alpha)，
+ * alpha 默认 .075、hover .5，走 --figure-frame-color-rgb(221,238,255) + --figure-frame-border-width。
+ * 同宽不同观感来历：边宽固定 1px 时，66px 小图上白边占宽比 150px 大图高 2.3 倍，
+ * 视觉粗细差一档。故按海报宽分档：≥118px 用原白边；<118px（列表小图）alpha 降至 .35 且
+ * 不叠加外框（外框 border 在小图上占 2px×2 再加一圈，显得更粗）。
+ * 浅色下白边在白底消失，改走语义边框色（本身随主题变深浅）。 */
+:root {
+  --lifelog-frame-w: 1px;
+  --lifelog-frame-c: rgba(221, 238, 255, 0.55);
+}
+:root[data-scheme='light'] {
+  --lifelog-frame-c: var(--color-widget-content-border);
+}
+
+/* ── List 总览条（Letterboxd poster-list-overlapped 式叠放拼条）──
+ * 每张海报是一块统一封装的圆角卡片：外环描边 + 内描边组成的“相框”，
+ * 图片只填在框内；拼条压叠时每张卡片各有环线与投影，像一摞封装好的卡。
+ * 封装三件套（与海报墙 .lifelog-poster-cover 同口径）：
+ *   border-radius 按海报宽逐级缩放（小图 3px / 墙面 5px），禁止一套弧度通吃全宽与 small
+ *   overflow: hidden                     强制图片裁进圆角，绝不露直角
+ *   border: 1px solid var(--color-widget-content-border)  外环
+ * 再加 ::after 内环贴在图面上方（Letterboxd .poster .frame 的浅描边），深浅主题都可见。
+ * 压叠：flex 横排，后项负边距按海报自身宽度压叠（6.84cqw = 海报宽 38%），
+ * 左侧最上层 z 递减，每张卡加右侧投影，像一摞卡片；容器 overflow:hidden 收边。
+ * 字号走原生变量(h4/h6)，颜色只用语义变量；标题/元信息 min-height 恒高占位。
+ * boardless 由 widget 的 `frameless: true` 实现（去掉外层边框/底板），海报卡本身保留封装；
+ * 内容安全区（bleed）在 .lifelog-list-strip 外层以 padding-inline 补回（= 卡片横向内边距，透明留白）。
+ */
+.lifelog-list-strip {
+  list-style: none;
+  margin: 0;
+  /* bleed 安全区（外层）：frameless 去掉了 widget 内边距，这里在 strip 上补回透明留白，
+     横向对齐卡片内边距 17px，使首张海报与标题文字、与上方卡片框线同一 x。 */
+  padding-inline: var(--widget-content-horizontal-padding, 17px);
+  container: list-strip / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.lifelog-list-item {
+  min-width: 0;
+}
+.lifelog-list-covers {
+  --poster-overlap: 13cqw;
+  display: flex;
+  overflow: hidden;
+  border-radius: 2px;
+  padding-block: 4px; /* 纵向留白：让海报阴影不贴标题行；横向 bleed 在 .lifelog-list-strip 上 */
+}
+.lifelog-list-covers a {
+  position: relative;
+  flex: 0 0 auto;
+  width: 34.5%;
+  min-width: 44px;
+  aspect-ratio: 2 / 3;
+  display: block;
+  background: var(--color-widget-background);
+  border-radius: clamp(2px, 1.2cqw, 3px);
+  overflow: hidden;
+  box-shadow:
+    0 1px 5px rgba(0, 0, 0, 0.18),
+    0 1px 10px rgba(0, 0, 0, 0.25);
+}
+.lifelog-list-covers a:not(:first-child) {
+  margin-inline-start: calc(-1 * var(--poster-overlap));
+}
+.lifelog-list-covers a:nth-child(1) {
+  z-index: 5;
+}
+.lifelog-list-covers a:nth-child(2) {
+  z-index: 4;
+  box-shadow:
+    2px 0 7px rgba(0, 0, 0, 0.6),
+    0 1px 5px rgba(0, 0, 0, 0.18),
+    0 1px 10px rgba(0, 0, 0, 0.25);
+}
+.lifelog-list-covers a:nth-child(3) {
+  z-index: 3;
+  box-shadow:
+    2px 0 7px rgba(0, 0, 0, 0.6),
+    0 1px 5px rgba(0, 0, 0, 0.18),
+    0 1px 10px rgba(0, 0, 0, 0.25);
+}
+.lifelog-list-covers a:nth-child(4) {
+  z-index: 2;
+  box-shadow:
+    2px 0 7px rgba(0, 0, 0, 0.6),
+    0 1px 5px rgba(0, 0, 0, 0.18),
+    0 1px 10px rgba(0, 0, 0, 0.25);
+}
+.lifelog-list-covers a:nth-child(5) {
+  z-index: 1;
+  box-shadow:
+    2px 0 7px rgba(0, 0, 0, 0.6),
+    0 1px 5px rgba(0, 0, 0, 0.18),
+    0 1px 10px rgba(0, 0, 0, 0.25);
+}
+.lifelog-list-covers img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: inherit;
+}
+.lifelog-list-covers a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 var(--lifelog-frame-w, 1px) rgba(221, 238, 255, 0.35);
+  pointer-events: none;
+}
+.lifelog-list-ph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--color-widget-background-highlight);
+}
+
+/* ── 移动端缩放（按 strip 容器宽分档，原生 @container 口径；容器须为祖先节点）──
+ * 桌面 small 列 ~266px 内容宽：22% 海报。手机全宽列 ~350px：若仍 22% 则海报过大、
+ * 叠放过浅；改为 18% + 压叠保持与桌面同比例（55px~77px 一档）。
+ * 窄于 300px（小屏 PWA / 分屏）：海报下限 44px 不变，允许横滑看全（不压扁）。 */
+@container list-strip (max-width: 420px) {
+  .lifelog-list-covers a {
+    width: 28%;
+  }
+  .lifelog-list-covers {
+    --poster-overlap: 10.6cqw;
+  }
+}
+@media (max-width: 550px) {
+  .lifelog-list-covers {
+    overflow-x: auto;
+  }
+}
+
+/* ── 中档列表（全宽列：190px 海报浅叠 + 尾卡引导）──
+ * strip 容器 >420px（全宽列内容宽约 1053px）：海报 190px 宽、步距 171px（压叠 19px），
+ * 5 张 + 1 张尾卡（+N）总宽约 1045px，右缘贴 bleed 内边（距内容右缘约 8px 阴影余量）。
+ * 尾卡即列表引导：显示「还有后面 N 个」文案（N = 总条数-5），点击同封面跳墙。
+ * 小列（≤420px）保持叠放紧凑档（见上方 base 规则），尾卡在小列隐藏。 */
+@container list-strip (min-width: 421px) {
+  .lifelog-list-covers {
+    display: flex;
+    gap: 0;
+    --poster-overlap: 1.8cqw;
+    padding-block: 6px;
+  }
+  .lifelog-list-covers a {
+    width: 190px;
+    flex: 0 0 190px;
+  }
+  .lifelog-list-covers a:not(:first-child) {
+    margin-inline-start: calc(-1 * var(--poster-overlap));
+  }
+  .lifelog-list-covers a:nth-child(1) {
+    z-index: 6;
+  }
+  .lifelog-list-covers a:nth-child(2) {
+    z-index: 5;
+    box-shadow:
+      2px 0 7px rgba(0, 0, 0, 0.6),
+      0 1px 5px rgba(0, 0, 0, 0.18),
+      0 1px 10px rgba(0, 0, 0, 0.25);
+  }
+  .lifelog-list-covers a:nth-child(3) {
+    z-index: 4;
+    box-shadow:
+      2px 0 7px rgba(0, 0, 0, 0.6),
+      0 1px 5px rgba(0, 0, 0, 0.18),
+      0 1px 10px rgba(0, 0, 0, 0.25);
+  }
+  .lifelog-list-covers a:nth-child(4) {
+    z-index: 3;
+    box-shadow:
+      2px 0 7px rgba(0, 0, 0, 0.6),
+      0 1px 5px rgba(0, 0, 0, 0.18),
+      0 1px 10px rgba(0, 0, 0, 0.25);
+  }
+  .lifelog-list-covers a:nth-child(5) {
+    z-index: 2;
+    box-shadow:
+      2px 0 7px rgba(0, 0, 0, 0.6),
+      0 1px 5px rgba(0, 0, 0, 0.18),
+      0 1px 10px rgba(0, 0, 0, 0.25);
+  }
+  .lifelog-list-covers a.lifelog-list-tail {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 190px;
+    width: 190px;
+    aspect-ratio: 2 / 3;
+    margin-inline-start: calc(-1 * var(--poster-overlap));
+    border-radius: clamp(2px, 3cqw, 5px);
+    overflow: hidden;
+    background: var(--color-widget-background-highlight);
+    border: 1px solid var(--color-widget-content-border);
+    box-shadow:
+      2px 0 7px rgba(0, 0, 0, 0.6),
+      0 1px 5px rgba(0, 0, 0, 0.18),
+      0 1px 10px rgba(0, 0, 0, 0.25);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-align: center;
+    line-height: normal;
+    color: var(--color-text-subdue);
+    text-decoration: none;
+    cursor: pointer;
+  }
+}
+/* 小列/手机不显示尾卡（容器 ≤420px 无 flex 规则，尾卡走默认行内会破版） */
+@container list-strip (max-width: 420px) {
+  .lifelog-list-covers a.lifelog-list-tail {
+    display: none;
+  }
+}
+.lifelog-list-covers a.lifelog-list-tail {
+  background: var(--color-widget-background-highlight);
+}
+.lifelog-list-covers a.lifelog-list-tail .lifelog-list-tail-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.92);
+  transform: scale(1.08);
+}
+:root[data-scheme='light'] .lifelog-list-covers a.lifelog-list-tail .lifelog-list-tail-bg {
+  filter: brightness(0.97);
+}
+/* 尾卡渐暗：从右到左的暗色渐变罩在封面之上（不用模糊、不加数字），
+ * 右缘最暗、向左淡出，像一摞卡片没翻完的阴影。浅色下同理用页面底色方向相反。 */
+.lifelog-list-covers a.lifelog-list-tail::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 55%);
+}
+:root[data-scheme='light'] .lifelog-list-covers a.lifelog-list-tail::before {
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 55%);
+}
+/* 列表堆叠：浅色下阴影减淡、白环改语义边框（白环在白底上消失，深色下保留白环） */
+:root[data-scheme='light'] .lifelog-list-covers a {
+  box-shadow:
+    0 1px 5px rgba(0, 0, 0, 0.08),
+    0 1px 10px rgba(0, 0, 0, 0.12);
+}
+:root[data-scheme='light'] .lifelog-list-covers a:nth-child(n + 2) {
+  box-shadow:
+    2px 0 7px rgba(0, 0, 0, 0.18),
+    0 1px 5px rgba(0, 0, 0, 0.08),
+    0 1px 10px rgba(0, 0, 0, 0.12);
+}
+:root[data-scheme='light'] .lifelog-list-covers a::after {
+  box-shadow: inset 0 0 0 1px var(--color-widget-content-border);
+}
+
+/* component: heatmap */
+.lifelog-heat-wrap {
+  width: 100%;
+  /* 与 .widget-content 同宽(父容器已限 max-width/padding), 不再单独居中限宽;
+     高度随 SVG viewBox 等比, 格子恒正方 */
+}
+.lifelog-heat-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lifelog-years > input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.lifelog-year-btn {
+  display: inline-block;
+  padding: 2px 10px;
+  margin: 0 4px 8px 0;
+  border-radius: var(--border-radius);
+  border: 1px solid var(--color-widget-content-border);
+  color: var(--color-text-subdue);
+  cursor: pointer;
+  font-size: var(--font-size-h6);
+  line-height: 1.8;
+}
+.lifelog-years > input[type='radio']:checked + .lifelog-year-btn {
+  color: var(--color-text-highlight);
+  border-color: var(--color-primary);
+  background: var(--color-widget-background-highlight);
+}
+.lifelog-heat-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.lifelog-heat-scroll::-webkit-scrollbar {
+  display: none;
+}
+.lifelog-heat-scroll .lifelog-heat-svg {
+  display: block;
+  min-width: 760px;
+  width: 100%;
+  height: auto;
+}
+@media (hover: none) and (pointer: coarse) {
+  .lifelog-heat-cell {
+    stroke: transparent;
+  }
+}
+lifelog-visual[data-type='heatmap'] {
+  min-height: 155px;
+}
+.lifelog-years > input:focus-visible + label {
+  outline: 2px solid var(--color-primary);
+}
+.lifelog-heat-cell {
+  cursor: default;
+}
+
+/* component: line */
+/* glance-line · 多系列折线（通用） */
+.lifelog-line-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.lifelog-line-scroll::-webkit-scrollbar {
+  display: none;
+}
+.lifelog-line-wrap {
+  width: 100%;
+  min-width: 520px;
+}
+.lifelog-line-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lifelog-line-legend {
+  margin-top: 4px;
+  text-align: center;
+}
+lifelog-visual[data-type='line'] {
+  aspect-ratio: 720/150;
+}
+
+/* component: stack */
+/* glance-stackbar · 多系列堆叠柱（通用） */
+.lifelog-stack-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.lifelog-stack-scroll::-webkit-scrollbar {
+  display: none;
+}
+.lifelog-stack-wrap {
+  width: 100%;
+  min-width: 520px;
+}
+.lifelog-stack-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lifelog-stack-legend {
+  margin-top: 4px;
+  text-align: center;
+}
+lifelog-visual[data-type='stack'] {
+  aspect-ratio: 720/150;
+}
+
+/* component: detail */
+.lifelog-detail-titlebar {
+  margin-bottom: 0.6rem;
+} /* §三: 卡头下边距同级(0.9rem为原生widget-header, 此为卡内标题块用相对尺) */
+.lifelog-detail-subline {
+  margin-top: 0.2rem;
+}
+.lifelog-detail-name {
+  margin-bottom: 2px;
+}
+.lifelog-detail-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1.2rem 2.2rem;
+  margin: 1.1rem 0 1.3rem;
+}
+.lifelog-detail-kpi-v {
+  font-weight: 400;
+  line-height: 1.1;
+}
+.lifelog-detail-kpi-u {
+  font-weight: 400;
+}
+.lifelog-detail-hit {
+  cursor: pointer;
+}
+
+/* 活动详情·Intervals式纵叠带: 单图多带(配速/心率/海拔有则出), 带底填充, 同步悬停 */
+.lifelog-detail-stack {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lifelog-detail-stack .lifelog-detail-cursor {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  pointer-events: none;
+}
+lifelog-visual[data-type='detail'] {
+  min-height: 120px;
+}
+
+/* component: track-vector */
+/* 活动墙（poster wall + track-vector 签名）: 方格封面位 = 矢量签名, 下方标题/日期行恒高 */
+.lifelog-act-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.lifelog-act-cell {
+  min-width: 0;
+}
+.lifelog-act-cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  border-radius: clamp(2px, 3cqw, 6px);
+  overflow: hidden;
+  background: var(--color-widget-background);
+  border: 1px solid var(--color-widget-content-border);
+}
+.lifelog-act-sig {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.lifelog-act-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lifelog-act-meta2 {
+  margin-top: 4px;
+  min-width: 0;
+}
+.lifelog-act-title2 {
+  line-height: 1.3;
+  min-height: 1.3em;
+}
+.lifelog-act-sub2 {
+  line-height: 1.3;
+  min-height: 1.3em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container widget (max-width: 650px) {
+  .lifelog-act-grid {
+    grid-template-columns: repeat(2, minmax(104px, 1fr));
+  }
+}
+
+.lifelog-act-cell {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}

@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+const read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+
+test('only Home and media are included in the public config', () => {
+  const config = read('config/glance.yml');
+  assert.deepEqual(
+    [...config.matchAll(/\$include: (.*)/g)].map((m) => m[1]),
+    ['pages/home.yml', 'pages/media.yml'],
+  );
+  assert.doesNotMatch(config, /健康体育|activity\.session|geo\.track_points/);
+  assert.match(config, /port: \$\{PORT\}/);
+  const home = read('config/pages/home.yml');
+  assert.match(home, /^- name: Home/);
+  assert.doesNotMatch(home, /^\s*url: .*LIFELOG_QUERY_URL/m);
+  assert.match(home, /check-url: \$\{LIFELOG_QUERY_URL\}\/api\/health/);
+});
+
+test('all data widgets use the same runtime-only server address and token', () => {
+  for (const [name, urls, queries] of [
+    ['media', 13, 22],
+    ['health', 5, 7],
+  ]) {
+    const page = read(`config/pages/${name}.yml`);
+    assert.match(page, /^- name: /);
+    assert.equal((page.match(/\$\{LIFELOG_QUERY_URL\}\/api\/ds\/query/g) || []).length, urls);
+    assert.equal((page.match(/Bearer \$\{LIFELOG_QUERY_TOKEN\}/g) || []).length, urls);
+    assert.equal((page.match(/rawSql:/g) || []).length, queries);
+    assert.doesNotMatch(page, /vercel\.app|DATABASE_URL/);
+    if (name === 'media') assert.doesNotMatch(page, /activity\.session|geo\.|raw\.external_event/);
+  }
+});
+
+test('development never falls back to a public endpoint', () => {
+  const dev = read('dev.sh');
+  assert.doesNotMatch(dev, /vercel\.app|GRAFANA_VIEWER_TOKEN/);
+  assert.match(dev, /127\.0\.0\.1/);
+  const r = spawnSync('bash', ['dev.sh'], {
+    env: {
+      PATH: process.env.PATH,
+      HOME: process.env.HOME,
+      LIFELOG_QUERY_TOKEN: 'test',
+      LIFELOG_QUERY_URL: 'http://127.0.0.1:0',
+      GLANCE_BIN: '/bin/sh',
+    },
+    timeout: 4500,
+  });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr.toString(), /lifelog-query/);
+});
+
+test('public image only copies selected files; static exports never ship', () => {
+  assert.doesNotMatch(read('Dockerfile'), /COPY (?:\.\/)?config\/?\s|health\.yml|dist-static/);
+  assert.match(read('.dockerignore'), /config\/pages\/media.yml/);
+  assert.doesNotMatch(read('.dockerignore'), /!.*health\.yml/);
+});

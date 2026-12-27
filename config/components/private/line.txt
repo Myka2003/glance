@@ -1,0 +1,5 @@
+{{- $ref := .Options.StringOr "refId" "series" -}}
+<div class="lifelog-line-scroll"><div class="lifelog-line-wrap">
+  <lifelog-visual data-scope="private" data-type="line" data-values="{{ .JSON.String (printf "results.%s.frames.0.data.values" $ref) }}" data-unit="{{ .Options.StringOr "unit" "" }}"></lifelog-visual>
+</div></div>
+{{ with .Options.StringOr "legend" "" }}<div class="size-h6 color-subdue lifelog-line-legend">{{ . }}</div>{{ end }}

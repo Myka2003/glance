@@ -2,3 +2,9 @@
 .env*
 .neon
 .pi/
+
+dist-static/
+deploy/edge/state/
+deploy/edge/.env*
+deploy/edge/*.key
+deploy/edge/*.pem

@@ -1,0 +1,41 @@
+{{- $total := .JSON.Int "results.STATS.frames.0.data.values.0.0" -}}
+{{- $avg := .JSON.Float "results.STATS.frames.0.data.values.1.0" -}}
+{{- $titles := .JSON.Array "results.RECENT.frames.0.data.values.0" -}}
+{{- $originals := .JSON.Array "results.RECENT.frames.0.data.values.1" -}}
+{{- $years := .JSON.Array "results.RECENT.frames.0.data.values.2" -}}
+{{- $creators := .JSON.Array "results.RECENT.frames.0.data.values.3" -}}
+{{- $platforms := .JSON.Array "results.RECENT.frames.0.data.values.4" -}}
+{{- $ratings := .JSON.Array "results.RECENT.frames.0.data.values.5" -}}
+{{- $comments := .JSON.Array "results.RECENT.frames.0.data.values.6" -}}
+{{- $urls := .JSON.Array "results.RECENT.frames.0.data.values.7" -}}
+{{- $covers := .JSON.Array "results.RECENT.frames.0.data.values.8" -}}
+<div class="lifelog-work">
+  <div class="lifelog-work-head">
+    <span class="size-h2 color-highlight">{{ printf "%.2f" $avg }}<span class="lifelog-work-starunit">★</span></span>
+    <span class="size-h6 color-subdue">共 {{ $total }} {{ .Options.StringOr "unit" "" }}</span>
+  </div>
+  <ul class="lifelog-work-list">
+{{- range $i, $title := $titles -}}
+{{- $orig := index $originals $i -}}
+{{- $yr := index $years $i -}}
+{{- $cr := index $creators $i -}}
+{{- $pf := index $platforms $i -}}
+{{- $rt := index $ratings $i -}}
+{{- $cm := index $comments $i -}}
+{{- $url := index $urls $i -}}
+{{- $cov := index $covers $i -}}
+      <li class="lifelog-work-row">
+        <a class="lifelog-work-cover" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">
+          {{ if ne ($cov.String "") "" }}<img src="{{ $cov.String "" }}" alt="{{ $title.String "" }}" loading="lazy" decoding="async" width="54" height="81">{{ else }}<span class="lifelog-work-ph"></span>{{ end }}
+        </a>
+        <div class="lifelog-work-meta">
+          <div class="lifelog-work-titlerow"><a class="lifelog-work-title size-h3 color-highlight" href="{{ $url.String "" }}" target="_blank" rel="noreferrer">{{ $title.String "" }}</a>{{ if ne ($yr.String "") "" }}<span class="lifelog-work-year size-h6 color-subdue">{{ $yr.String "" }}</span>{{ end }}</div>
+          <div class="lifelog-work-raterow">
+            <span class="lifelog-work-stars" role="img" aria-label="{{ $rt.Int "" }} / 5">{{ range $j := 5 }}<span class="lifelog-star {{ if gt ($rt.Int "") $j }}on{{ else }}off{{ end }}">★</span>{{ end }}</span>{{ if ne ($orig.String "") ($title.String "") }}<span class="lifelog-work-word size-h6 color-subdue">{{ $orig.String "" }}</span>{{ end }}{{ if ne ($cr.String "") "" }}<span class="lifelog-work-word size-h6 color-subdue">{{ $cr.String "" }}</span>{{ end }}{{ if ne ($pf.String "") "" }}<span class="lifelog-work-word size-h6 color-subdue">{{ $pf.String "" }}</span>{{ end }}
+          </div>
+          {{ if ne ($cm.String "") "" }}<div class="lifelog-work-commentline size-h5">{{ $cm.String "" }}</div>{{ end }}
+        </div>
+      </li>
+{{- end -}}
+  </ul>
+</div>

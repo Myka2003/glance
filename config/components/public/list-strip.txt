@@ -1,0 +1,23 @@
+{{- $tab := .Options.StringOr "tab" "" -}}
+{{- $columns := .JSON.Array "results.LISTS.frames.0.data.values" -}}
+{{- if ge (len $columns) 7 -}}
+<ul class="lifelog-list-strip">
+{{- range $i, $name := (index $columns 0).Array "" }}
+  {{- $count := (index ((index $columns 6).Array "") $i).Int "" -}}
+  <li class="lifelog-list-item">
+    <div class="lifelog-list-covers">
+      {{- range $j := 6 }}
+        {{- $tail := eq $j 5 -}}
+        {{- $col := add $j 1 }}{{ if $tail }}{{ $col = 5 }}{{ end -}}
+        {{- $url := (index ((index $columns $col).Array "") $i).String "" -}}
+        {{- if and (ne $url "") (or (not $tail) (gt $count 5)) -}}
+          <a {{ if $tail }}class="lifelog-list-tail" {{ end }}href="#pw-wall" data-pw-tab="{{ $tab }}" aria-label="{{ $name.String "" }}">
+            <img {{ if $tail }}class="lifelog-list-tail-bg" {{ end }}src="{{ $url }}" alt="" loading="lazy" decoding="async">
+          </a>
+        {{- end }}
+      {{- end }}
+    </div>
+  </li>
+{{- end }}
+</ul>
+{{- end }}

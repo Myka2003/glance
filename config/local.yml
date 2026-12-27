@@ -1,3 +1,2 @@
 # Expanded as text before YAML parsing. Only used by dev.sh on loopback.
 $include: glance.yml
-  - $include: pages/health.yml

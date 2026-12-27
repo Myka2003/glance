@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { yearModel } from '../config/assets/visuals/public/heatmap.mjs';
-import { pathData } from '../config/assets/visuals/private/line.mjs';
+import { pathData } from '../config/assets/visuals/public/line.mjs';
 import { paginate, safeURL } from '../config/assets/visuals/public/poster-wall.mjs';
-import { nearest, area } from '../config/assets/visuals/private/detail.mjs';
-import { totals } from '../config/assets/visuals/private/stack.mjs';
+import { nearest, area } from '../config/assets/visuals/public/detail.mjs';
+import { totals } from '../config/assets/visuals/public/stack.mjs';
 
 test('calendar indexes dates once, handles a 54th partial week and per-series normalisation', () => {
   const rows = [
@@ -66,7 +66,7 @@ test('line and area preserve missing-data breaks, nearest point has bounded look
 test('public image has no private charts; idle probes do not hit a page', () => {
   const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
   assert.match(read('Dockerfile'), /\/api\/healthz/);
-  assert.doesNotMatch(read('Dockerfile'), /detail\.mjs|stack\.mjs|health\.yml/);
+  assert.doesNotMatch(read('Dockerfile'), /visuals\/private|components\/private|local\.yml/);
   assert.doesNotMatch(
     read('config/pages/media.yml'),
     /range \$i, \$d := \$dates|activity\.session/,

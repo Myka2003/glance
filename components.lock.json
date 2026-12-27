@@ -41,7 +41,7 @@
     },
     "line": {
       "repo": "Myka2003/glance-line",
-      "scope": "private",
+      "scope": "public",
       "ref": "3237833def9589f2d38510c466e5815d66253a66",
       "files": {
         "template.txt": "a39edb0a1213ea0085dd594e84237da403b8e1a3cfece6f5b1baf2ea81b4d1f2",
@@ -51,7 +51,7 @@
     },
     "stack": {
       "repo": "Myka2003/glance-stackbar",
-      "scope": "private",
+      "scope": "public",
       "ref": "82b20c7c3277c0b288e74ecb7daca15faf5968ea",
       "files": {
         "template.txt": "138c81d2891ecc4353a490c4e0212d43a02ada2722f7ded1a375614477ef4623",
@@ -61,7 +61,7 @@
     },
     "detail": {
       "repo": "Myka2003/glance-activity-detail",
-      "scope": "private",
+      "scope": "public",
       "ref": "15a9a5825a1720a819711d805aa4db29c02e34d1",
       "files": {
         "template.txt": "803fa341651223b1245ef3858f07fff02b3f29d1931c7ea6bd28bb142027591a",
@@ -71,7 +71,7 @@
     },
     "track-vector": {
       "repo": "Myka2003/track-vector",
-      "scope": "private",
+      "scope": "public",
       "ref": "a837cec014df85bdc04c93506e0fbd868161521d",
       "files": {
         "template.txt": "db3b27b59cb522dca512dd59dfcf64d164a7af376bb290f3dab82a224351041d",
@@ -79,7 +79,7 @@
       }
     }
   },
-  "inputs": "2d56d99e81543ec8ff60e6e505c9c83b6ea6deb1c8f8b366ed90a8815ad908bb",
+  "inputs": "cacc9a6263fc20a4bcea5aaa1564e17a22bff7174e2dfc9790d59036b9bc70c2",
   "outputs": {
     "config/components/public/rating-card.txt": "f160927237a4e76f278605c371ae1385b0aecd3ea32a09fbf943b274003df8a5",
     "config/components/public/poster-wall.txt": "8ba7dcec4064917afab04d095b534aa85af58f4579d2e404e6e73c5c9688bf35",
@@ -87,14 +87,14 @@
     "config/components/public/list-strip.txt": "38ded0195fd52cd2bb1a5aae25fb72c8c0ed5de507523b749a2d4d47270b047a",
     "config/components/public/heatmap.txt": "ee734445d7de216791ab69c331e774ca40379288436c76efca2283be8c5e58c9",
     "config/assets/visuals/public/heatmap.mjs": "e3dda1789c0d7d3041c64d35fb38a55f16416f07ba560494caf97187bf09c0cc",
-    "config/components/private/line.txt": "6d092523bc4c5b82d7b0645799a6f603f0f52430bbf7428c11907259dc55016c",
-    "config/assets/visuals/private/line.mjs": "ab5257d20ffce571c2ca61cd54edbc7b62dc9cf3988e4deb7e8734d3b3e22663",
-    "config/components/private/stack.txt": "bfab4d49be28f16c60b1d6c6330eef079b26396a57fa3e638311935643a8ff66",
-    "config/assets/visuals/private/stack.mjs": "ac8066329f7e76cfb08246574abda9e5af57f835f42105dfde467a8105426ddd",
-    "config/components/private/detail.txt": "885d092316476503800f7451d5c102d3d6aefd59c2ede92e3f5d6e0bd41ceb42",
-    "config/assets/visuals/private/detail.mjs": "99b2d35c30d52a81d2c601f19c3a21467dec85431cce215c6d34798c143455b8",
-    "config/components/private/track-vector.txt": "db3b27b59cb522dca512dd59dfcf64d164a7af376bb290f3dab82a224351041d",
-    "config/assets/app.css": "1dc2634cc256d88814bbda582c5d5c5e859c912322c7e1a731482d49375a1e77",
+    "config/components/public/line.txt": "6dc74f2dbb83269212e7f8248f8ee3b9ee5403f81cd8761f3bd13316fb9e7a4b",
+    "config/assets/visuals/public/line.mjs": "ab5257d20ffce571c2ca61cd54edbc7b62dc9cf3988e4deb7e8734d3b3e22663",
+    "config/components/public/stack.txt": "79dddacd2cb0cd542c4f2641e3f070a040901d43dc81cce37d7556eaf73b2609",
+    "config/assets/visuals/public/stack.mjs": "ac8066329f7e76cfb08246574abda9e5af57f835f42105dfde467a8105426ddd",
+    "config/components/public/detail.txt": "91e92df558f3028096b2f6c478963f4b628c2de121b05575f79c8586d721c604",
+    "config/assets/visuals/public/detail.mjs": "99b2d35c30d52a81d2c601f19c3a21467dec85431cce215c6d34798c143455b8",
+    "config/components/public/track-vector.txt": "db3b27b59cb522dca512dd59dfcf64d164a7af376bb290f3dab82a224351041d",
+    "config/assets/app.css": "464228aa8eeb02cfb4e39c1fba811d3f46360c2f71709a0c109c1d2c16554427",
     "config/assets/local.css": "464228aa8eeb02cfb4e39c1fba811d3f46360c2f71709a0c109c1d2c16554427"
   }
 }

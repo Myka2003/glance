@@ -696,3 +696,161 @@ lifelog-visual[data-type='heatmap'] {
 .lifelog-heat-cell {
   cursor: default;
 }
+
+/* component: line */
+/* glance-line · 多系列折线（通用） */
+.lifelog-line-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.lifelog-line-scroll::-webkit-scrollbar {
+  display: none;
+}
+.lifelog-line-wrap {
+  width: 100%;
+  min-width: 520px;
+}
+.lifelog-line-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lifelog-line-legend {
+  margin-top: 4px;
+  text-align: center;
+}
+lifelog-visual[data-type='line'] {
+  aspect-ratio: 720/150;
+}
+
+/* component: stack */
+/* glance-stackbar · 多系列堆叠柱（通用） */
+.lifelog-stack-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.lifelog-stack-scroll::-webkit-scrollbar {
+  display: none;
+}
+.lifelog-stack-wrap {
+  width: 100%;
+  min-width: 520px;
+}
+.lifelog-stack-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lifelog-stack-legend {
+  margin-top: 4px;
+  text-align: center;
+}
+lifelog-visual[data-type='stack'] {
+  aspect-ratio: 720/150;
+}
+
+/* component: detail */
+.lifelog-detail-titlebar {
+  margin-bottom: 0.6rem;
+} /* §三: 卡头下边距同级(0.9rem为原生widget-header, 此为卡内标题块用相对尺) */
+.lifelog-detail-subline {
+  margin-top: 0.2rem;
+}
+.lifelog-detail-name {
+  margin-bottom: 2px;
+}
+.lifelog-detail-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1.2rem 2.2rem;
+  margin: 1.1rem 0 1.3rem;
+}
+.lifelog-detail-kpi-v {
+  font-weight: 400;
+  line-height: 1.1;
+}
+.lifelog-detail-kpi-u {
+  font-weight: 400;
+}
+.lifelog-detail-hit {
+  cursor: pointer;
+}
+
+/* 活动详情·Intervals式纵叠带: 单图多带(配速/心率/海拔有则出), 带底填充, 同步悬停 */
+.lifelog-detail-stack {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lifelog-detail-stack .lifelog-detail-cursor {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  pointer-events: none;
+}
+lifelog-visual[data-type='detail'] {
+  min-height: 120px;
+}
+
+/* component: track-vector */
+/* 活动墙（poster wall + track-vector 签名）: 方格封面位 = 矢量签名, 下方标题/日期行恒高 */
+.lifelog-act-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.lifelog-act-cell {
+  min-width: 0;
+}
+.lifelog-act-cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  border-radius: clamp(2px, 3cqw, 6px);
+  overflow: hidden;
+  background: var(--color-widget-background);
+  border: 1px solid var(--color-widget-content-border);
+}
+.lifelog-act-sig {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.lifelog-act-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lifelog-act-meta2 {
+  margin-top: 4px;
+  min-width: 0;
+}
+.lifelog-act-title2 {
+  line-height: 1.3;
+  min-height: 1.3em;
+}
+.lifelog-act-sub2 {
+  line-height: 1.3;
+  min-height: 1.3em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container widget (max-width: 650px) {
+  .lifelog-act-grid {
+    grid-template-columns: repeat(2, minmax(104px, 1fr));
+  }
+}
+
+.lifelog-act-cell {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}

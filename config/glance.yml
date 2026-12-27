@@ -21,3 +21,4 @@ document:
 pages:
   - $include: pages/home.yml
   - $include: pages/media.yml
+  - $include: pages/health.yml

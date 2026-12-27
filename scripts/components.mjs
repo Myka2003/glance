@@ -142,7 +142,12 @@ async function main([mode, ...names]) {
       throw Error('Manifest, lock or base CSS changed; reassemble');
     for (const scope of scopes) {
       for (const dir of [`config/components/${scope}`, `config/assets/visuals/${scope}`]) {
-        for (const file of await readdir(join(root, dir)))
+        // Git does not retain empty directories when a visibility group has no packages.
+        const filesOnDisk = await readdir(join(root, dir)).catch(error => {
+          if (error.code === 'ENOENT' && !files.some(file => file.startsWith(dir + '/'))) return [];
+          throw error;
+        });
+        for (const file of filesOnDisk)
           if (!files.includes(`${dir}/${file}`)) throw Error(`Unmanaged artifact: ${dir}/${file}`);
       }
     }

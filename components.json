@@ -3,12 +3,11 @@
     "rating-card": "Myka2003/glance-rating-card",
     "poster-wall": "Myka2003/glance-poster-wall",
     "list-strip": "Myka2003/glance-list-strip",
-    "heatmap": "Myka2003/glance-heatmap"
-  },
-  "private": {
+    "heatmap": "Myka2003/glance-heatmap",
     "line": "Myka2003/glance-line",
     "stack": "Myka2003/glance-stackbar",
     "detail": "Myka2003/glance-activity-detail",
     "track-vector": "Myka2003/track-vector"
-  }
+  },
+  "private": {}
 }

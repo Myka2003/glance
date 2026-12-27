@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 const read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 
-test('only Home and media are included in the public config', () => {
+test('public config includes Home, media and sports through named projections', () => {
   const config = read('config/glance.yml');
   assert.deepEqual(
     [...config.matchAll(/\$include: (.*)/g)].map((m) => m[1]),
-    ['pages/home.yml', 'pages/media.yml'],
+    ['pages/home.yml', 'pages/media.yml', 'pages/health.yml'],
   );
   assert.doesNotMatch(config, /健康体育|activity\.session|geo\.track_points/);
   assert.match(config, /port: \$\{PORT\}/);
@@ -27,7 +27,8 @@ test('all data widgets use the same runtime-only server address and token', () =
     assert.match(page, /^- name: /);
     assert.equal((page.match(/\$\{LIFELOG_QUERY_URL\}\/api\/ds\/query/g) || []).length, urls);
     assert.equal((page.match(/Bearer \$\{LIFELOG_QUERY_TOKEN\}/g) || []).length, urls);
-    assert.equal((page.match(/rawSql:/g) || []).length, queries);
+    assert.equal((page.match(name === 'health' ? /queryId: sport\./g : /rawSql:/g) || []).length, queries);
+    if (name === 'health') assert.doesNotMatch(page, /rawSql:|activity\.session|raw\.|geo\.|location_name/);
     assert.doesNotMatch(page, /vercel\.app|DATABASE_URL/);
     if (name === 'media') assert.doesNotMatch(page, /activity\.session|geo\.|raw\.external_event/);
   }
@@ -52,7 +53,8 @@ test('development never falls back to a public endpoint', () => {
 });
 
 test('public image only copies selected files; static exports never ship', () => {
-  assert.doesNotMatch(read('Dockerfile'), /COPY (?:\.\/)?config\/?\s|health\.yml|dist-static/);
+  assert.doesNotMatch(read('Dockerfile'), /COPY (?:\.\/)?config\/?\s|local\.yml|dist-static/);
   assert.match(read('.dockerignore'), /config\/pages\/media.yml/);
-  assert.doesNotMatch(read('.dockerignore'), /!.*health\.yml/);
+  assert.match(read('.dockerignore'), /!config\/pages\/health\.yml/);
+  assert.doesNotMatch(read('.dockerignore'), /!.*private/);
 });

@@ -36,7 +36,7 @@ jobs:
         run: |
           docker build -t checked-web .
           docker run --rm --network none -e LIFELOG_QUERY_URL=http://query:18083 -e LIFELOG_QUERY_TOKEN=ci-only checked-web config:validate
-          docker run --rm --network none --entrypoint sh checked-web -ec 'test -s /app/config/assets/grid/index.html && test ! -e /app/config/pages/health.yml && test ! -e /app/config/local.yml && test ! -e /app/config/components/private && test ! -e /app/config/assets/visuals/private && test ! -e /app/config/assets/local.css'
+          docker run --rm --network none --entrypoint sh checked-web -ec 'test -s /app/config/assets/grid/index.html && test -s /app/config/pages/health.yml && test -s /app/config/assets/visuals/public/detail.mjs && ! grep -q rawSql /app/config/pages/health.yml && test ! -e /app/config/local.yml && test ! -e /app/config/components/private && test ! -e /app/config/assets/visuals/private && test ! -e /app/config/assets/local.css'
       - name: Package the verified image for the private receiver
         id: package
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Myka2003/glance' && vars.GLANCE_AUTO_DEPLOY == 'true'

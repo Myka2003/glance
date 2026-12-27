@@ -141,7 +141,29 @@ def get(port, path, status=200):
         return b""
 
 
-def probe(port):
+# Rollback to the last pre-sports web image must retain its original 404 contract.
+PRE_SPORTS_WEB = 'localhost/glance-web@sha256:04a09b434901a19dd94606ab8ee323e81763c2179c869674eaf27f86c9fc602f'
+
+
+def sports_probe(port, state):
+    slug = '%E5%81%A5%E5%BA%B7%E4%BD%93%E8%82%B2'
+    page, content = '/' + slug, '/api/pages/' + slug + '/content/'
+    if state['web']['image'] == PRE_SPORTS_WEB:
+        get(port, page, 404)
+        get(port, content, 404)
+        return
+    get(port, page)
+    html = get(port, content)
+    required = [b'lifelog-act-cell', b'lifelog-act-sig', b'data-type="heatmap"',
+                b'data-type="detail"', b'data-type="line"', b'data-type="stack"']
+    blocked = [b'widget-error', b'data-values="[]"', b'data-values=""', b'location_name',
+               b'rawSql', b'Bearer ', b'activity.session', b'geo.track_points', b'raw.external_event']
+    require(all(s in html for s in required) and not any(s in html for s in blocked), 'sports contract')
+    for name in ['detail', 'line', 'stack']:
+        get(port, '/assets/visuals/public/' + name + '.mjs')
+
+
+def probe(port, state):
     for path in ["/", "/assets/grid/", "/assets/grid/src/hero.mjs", "/assets/visuals/runtime.mjs"]:
         require(len(get(port, path)) > 100, "empty public file")
     media = get(port, "/api/pages/%E6%96%87%E5%A8%B1/content/")
@@ -151,9 +173,8 @@ def probe(port):
             and b'Bearer ' not in media and b'rawSql' not in media, "media contract")
     cover = re.search(rb"/assets/covers/[a-z]+/[0-9]+\.(?:png|jpg)", media)
     require(cover and get(port, cover[0].decode()).startswith((b"\xff\xd8", b"\x89PNG")), "cover unavailable")
-    private = "%E5%81%A5%E5%BA%B7%E4%BD%93%E8%82%B2"
-    for path in ["/" + private, "/api/pages/" + private + "/content/", "/assets/local.css",
-                 "/assets/visuals/private/detail.mjs"]:
+    sports_probe(port, state)
+    for path in ['/assets/local.css', '/assets/visuals/private/detail.mjs']:
         get(port, path, 404)
 
 
@@ -166,7 +187,7 @@ def smoke(state, tmp):
     cli = ("docker", "compose", "-p", "glance-delivery-test", "-f", str(spec))
     try:
         run(*cli, "up", "--pull", "never", "--no-build", "-d", "--wait", "--wait-timeout", "155", timeout=175)
-        probe(18086)
+        probe(18086, state)
         standby = run(*cli, "ps", "-q", "web")
         require(re.fullmatch("[a-f0-9]{64}", standby), "invalid standby id")
         require(run("docker", "network", "inspect", "glance-edge_handoff", "-f",
@@ -198,7 +219,7 @@ def wait_ready(state):
         time.sleep(2)
         try:
             if running(state):
-                probe(18085)
+                probe(18085, state)
                 return
         except (ValueError, OSError):
             continue
@@ -250,13 +271,13 @@ def main(role):
         if role == "check":
             platform(old)
             require(running(old), "running pair mismatch")
-            probe(18085)
+            probe(18085, old)
             return
         if role == "confirm-restored":
             require("pending" in history, "no interrupted delivery")
             platform(old)
             require(running(old), "base not restored")
-            probe(18085)
+            probe(18085, old)
             (ROOT / ("interrupted-" + str(time.time_ns()) + ".json")).write_bytes((ROOT / "state.json").read_bytes())
             del history["pending"]
             write_state(history)
@@ -278,7 +299,7 @@ def main(role):
                 deploy(history, target)
             else:
                 require(running(old), "runtime mismatch")
-                probe(18085)
+                probe(18085, old)
         report("OK " + sha + " " + ref)
 
 

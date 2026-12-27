@@ -2,7 +2,7 @@ encode zstd gzip
 
 @pages {
 	method GET HEAD
-	path / /home /文娱 /manifest.json /api/pages/home/content/ /api/pages/文娱/content/ /static/* /assets/grid/ /assets/app.css /assets/app-icon.png /assets/favicon.svg /assets/pw-jump.js /assets/visuals/runtime.mjs /assets/visuals/public/*.mjs
+	path / /home /文娱 /健康体育 /manifest.json /api/pages/home/content/ /api/pages/文娱/content/ /api/pages/健康体育/content/ /static/* /assets/grid/ /assets/app.css /assets/app-icon.png /assets/favicon.svg /assets/pw-jump.js /assets/visuals/runtime.mjs /assets/visuals/public/*.mjs
 }
 @covers {
 	method GET HEAD

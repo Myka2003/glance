@@ -76,8 +76,14 @@ async function verifyMedia(width, theme) {
   assert.equal(result.review, 20);
   assert.ok(result.heat <= 378 && result.heat >= 365);
 }
-async function verifyHealth() {
-  await navigate('健康体育', 'default');
+async function verifyHealth(width = 1440, theme = 'default') {
+  await navigate('健康体育', theme);
+  const first = await stats();
+  assert.ok(first.heat >= 365 && first.heat <= 378);
+  assert.equal(first.overflow, 0);
+  assert.equal(first.failed, 0);
+  await delay(350);
+  await c.shot(`sports-${width}-${theme}`);
   for (const type of ['detail', 'line', 'stack']) {
     await c.evaluate(
       `document.querySelector('[data-type="${type}"]').scrollIntoView({block:'center'})`,
@@ -87,11 +93,29 @@ async function verifyHealth() {
   const result = await c.evaluate(
     `({activities:document.querySelectorAll('.lifelog-act-cell').length,paths:document.querySelectorAll('.lifelog-detail-stack path').length,hits:document.querySelectorAll('.lifelog-detail-hit').length,cursors:document.querySelectorAll('.lifelog-detail-cursor').length,columns:document.querySelectorAll('.lifelog-stack-hit').length})`,
   );
-  console.log('local charts', result);
+  console.log('sports', width, theme, result);
   assert.equal(result.activities, 30);
   assert.ok(result.paths > 0 && result.columns > 0);
   assert.equal(result.hits, 1);
   assert.equal(result.cursors, 1);
+  assert.equal((await stats()).overflow, 0);
+  await c.shot(`sports-training-${width}-${theme}`);
+  if (width < 1000) {
+    await c.evaluate(`(() => {
+      const column = document.querySelector('.lifelog-act-wall').closest('.page-column');
+      const index = [...document.querySelectorAll('.page-column')].indexOf(column);
+      document.querySelector('.mobile-navigation-input[value="' + index + '"]').click();
+      window.scrollTo({top: 0, behavior: 'instant'});
+    })()`);
+    await check(`(() => {
+      const rect = document.querySelector('.lifelog-act-cell').getBoundingClientRect();
+      return rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top < innerHeight;
+    })()`, 'mobile activity column');
+    await delay(450);
+    await c.shot(`sports-activities-${width}-${theme}`);
+    assert.equal((await stats()).failed, 0);
+    return;
+  }
   for (const selector of ['.lifelog-line-svg', '.lifelog-detail-hit']) {
     await c.evaluate(
       `document.querySelector('${selector}').scrollIntoView({block:'center',behavior:'instant'})`,
@@ -154,8 +178,7 @@ try {
     await verifyHealth();
   } else {
     for (const path of [
-      '/健康体育',
-      '/api/pages/健康体育/content/',
+      '/api/pages/health-local/content/',
       '/assets/visuals/private/detail.mjs',
       '/assets/local.css',
     ])
@@ -165,7 +188,10 @@ try {
       [1440, 960],
     ]) {
       await c.viewport(w, h, w === 390);
-      for (const theme of ['default', 'default-light']) await verifyMedia(w, theme);
+      for (const theme of ['default', 'default-light']) {
+        await verifyMedia(w, theme);
+        await verifyHealth(w, theme);
+      }
     }
   }
   assert.equal(c.errors.length, 0, 'browser errors');

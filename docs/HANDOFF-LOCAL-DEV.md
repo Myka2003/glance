@@ -26,14 +26,14 @@ node --test
 
 `dev.sh` 限制站点和查询地址为回环，先检查 `/api/health`，不回退公网。默认从 Nix 缓存寻找二进制，也可指定 `GLANCE_BIN`；若未注入令牌则尝试本地 `~/.config/glance/lifelog-query.token`。`Glance` 镜像在构建时装入 Grid Hero，裸跑 CLI 不会自动下载动画。改环境变量要重启。
 
-**查看本地健康页**：两个终端都停止后，A 改为 `QUERY_PROFILE=local HOST=127.0.0.1 PORT=18083 npm start`，B 改为 `GLANCE_PROFILE=local ./dev.sh 18085`。`config/local.yml` 在预处理时追加健康页；不随公开镜像分发。不要通过公网隧道转发这个入口。`dist-static/` 存在历史健康快照，旧导出实验脚本也不兼容新入口，禁止当成公开制品部署。
+**健康体育**：公开版与本地版使用同一页，查询端须先部署 `sport.*` 命名查询和数据仓 `db/serving/public-health.sql` 的只读视图。不能用旧底表 SQL 替代。`config/local.yml` 仅是开发入口，旧的 `dist-static/` 快照不属于发布物。
 
 ## 日常改动
 
 - 主配置只引用页面，`pages/*.yml` 从 `- name:` 开始。`$include` 是文本展开，不能丢掉列表项的 `-`。Glance 动态注入的 widget 脚本不会自动执行；交互走 `document.head` 外部脚本和事件委托。
 - 模板不要依赖 `seq`、`splitList`、`append`，不能把 `slice` 当数组构造器。算术二元嵌套。列与 widgets 注意层级、标签成对闭合；`@container` 放在祖先上。设计真源见数据仓 `docs/2026-12-09-glance-ui-design-standard.md`。
 - 八个独立组件仓的 `component/` 为发布真源。组件或全局主题修改后按运行约定更新锁和生成快照，先推送依赖版本，再验证上游引用，最后发布站点。业务查询变更先在数据仓审查，再更新站点装配并审核查询清单差异，不能自动放行。两份镜像部署前跑 `node scripts/query-lock.mjs ../glance-site/config/pages --check`（在查询仓执行）。
-- 验收不仅看 200：核对 `/api/pages/<slug>/content/` 的 `widget-error`、实际内容条数和图片。桌面与 390px 分别切深浅主题，检查年份、列表跳墙、分页和横向溢出。每次发布另测匿名健康页面和对应内容接口都不可访问。
+- 验收不仅看 200：核对 `/api/pages/<slug>/content/` 的 `widget-error`、实际内容条数和图片。桌面与 390px 分别切深浅主题，检查年份、列表跳墙、分页和横向溢出。每次发布复查健康体育匿名访问、真实活动图和各图表；原始查询接口、未发布模块和本地样式不得公开。
 
 ## 自动交付与回退
 

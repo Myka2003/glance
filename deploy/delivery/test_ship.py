@@ -8,6 +8,21 @@ import ship
 
 
 class Delivery(unittest.TestCase):
+    def test_health_is_public_only_through_chart_projections(self):
+        state = {'web': {'image':'new'}}
+        sample = (b'lifelog-act-cell lifelog-act-sig ' +
+                  b' '.join(b'data-type="'+name+b'"' for name in (b'heatmap', b'detail', b'line', b'stack')))
+        for bad in (b'', b'widget-error', b'data-values="[]"', b'location_name', b'Bearer ', b'rawSql'):
+            with patch.object(ship, 'get', return_value=sample+bad):
+                if bad:
+                    with self.assertRaises(ValueError):
+                        ship.sports_probe(18086, state)
+                else:
+                    ship.sports_probe(18086, state)
+        with patch.object(ship, 'get') as fetch:
+            ship.sports_probe(18085, {'web': {'image':ship.PRE_SPORTS_WEB}})
+            self.assertEqual([c.args[-1] for c in fetch.call_args_list], [404,404])
+
     def test_stream_is_bounded_and_exact(self):
         data = b'candidate'
         header = f"23 1 {'a'*40} {hashlib.sha256(data).hexdigest()} 9\n".encode()

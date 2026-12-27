@@ -32,14 +32,16 @@ test('locked packages and profiles match actual page bindings', () => {
   const media = read('config/pages/media.yml'),
     health = read('config/pages/health.yml');
   assert.doesNotMatch(media, /components\/private|activity\.session|geo\./);
-  assert.doesNotMatch(read('config/assets/app.css'), /lifelog-detail-|lifelog-act-cell/);
+  assert.match(read('config/assets/app.css'), /lifelog-detail-/);
+  assert.match(read('config/assets/app.css'), /lifelog-act-cell/);
+  assert.doesNotMatch(health, /components\/private|rawSql:/);
   for (const [name, { scope, repo }] of registry(manifest)) {
     const pin = lock.packages[name];
     assert.equal(pin.repo, repo);
     assert.equal(pin.scope, scope);
     assert.match(pin.ref, /^[a-f0-9]{40}$/);
     const path = `components/${scope}/${name}.txt`;
-    assert.ok((scope === 'private' ? health : media).includes(path), name);
+    assert.ok(health.includes(path) || media.includes(path), name);
     const body = read('config/' + path);
     if (pin.files['view.mjs'])
       assert.ok(body.includes(`data-scope="${scope}" data-type="${name}"`));

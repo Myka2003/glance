@@ -10,7 +10,7 @@ RUN apk add --no-cache curl ca-certificates \
 FROM docker.io/glanceapp/glance:v0.8.8@sha256:4a56c333a0fb0431264bbf1c2e7f2c627fe18ae52c31e1d02c34daab2d800984
 ENV PORT=8080 GLANCE_HOST=0.0.0.0 GLANCE_ASSETS_PATH=/app/config/assets GLANCE_STYLE=app GOMEMLIMIT=192MiB GOMAXPROCS=1
 COPY config/glance.yml /app/config/glance.yml
-COPY config/pages/home.yml config/pages/media.yml /app/config/pages/
+COPY config/pages/home.yml config/pages/media.yml config/pages/health.yml /app/config/pages/
 COPY config/components/public/ /app/config/components/public/
 COPY config/assets/visuals/runtime.mjs /app/config/assets/visuals/
 COPY config/assets/visuals/public/ /app/config/assets/visuals/public/

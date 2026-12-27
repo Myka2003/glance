@@ -27,4 +27,4 @@
   </div>
 {{- end -}}
 
-<lifelog-visual data-scope="private" data-type="detail" data-values="{{ .JSON.String "results.detailPts.frames.0.data.values" }}"></lifelog-visual>
+<lifelog-visual data-scope="public" data-type="detail" data-values="{{ .JSON.String "results.detailPts.frames.0.data.values" }}"></lifelog-visual>

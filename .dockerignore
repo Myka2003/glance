@@ -6,6 +6,7 @@ config/*
 config/pages/*
 !config/pages/home.yml
 !config/pages/media.yml
+!config/pages/health.yml
 !config/components/
 config/components/*
 !config/components/public/

@@ -23,6 +23,20 @@ class Delivery(unittest.TestCase):
             ship.sports_probe(18085, {'web': {'image':ship.PRE_SPORTS_WEB}})
             self.assertEqual([c.args[-1] for c in fetch.call_args_list], [404,404])
 
+    def test_engineering_aggregate_only(self):
+        sample = (b'data-type="heatmap" data-values="[[&#34;2026-01-01&#34;],[0],[3],[2],[2],[&#34;&#34;]]" '
+                  b'data-activity-year="2026"')
+        for bad in (b'',b'widget-error',b'rawSql',b'repository_id',b'is_private',b'Bearer '):
+            with patch.object(ship, 'get', return_value=sample+bad):
+                if bad:
+                    with self.assertRaises(ValueError):
+                        ship.engineering_probe(18086, {'web':{'image':'new'}})
+                else:
+                    ship.engineering_probe(18086, {'web':{'image':'new'}})
+        with patch.object(ship,'get') as fetch:
+            ship.engineering_probe(18085,{'web':{'image':ship.PRE_ENGINEERING_WEB}})
+            self.assertEqual([c.args[-1] for c in fetch.call_args_list], [404,404])
+
     def test_stream_is_bounded_and_exact(self):
         data = b'candidate'
         header = f"23 1 {'a'*40} {hashlib.sha256(data).hexdigest()} 9\n".encode()

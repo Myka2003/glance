@@ -3,6 +3,7 @@
 ## 日常操作
 
 - 在 `Myka2003/glance` 或 `Myka2003/lifelog-query` 推送 main，查看各自 Actions 的 verify 和 deliver。PR 不交付。仅当前 main 的完整验证成功后，才能替换该仓对应的镜像；另一个服务继续使用上一次验收过的摘要。跨仓切换在服务器串行。两者在同一个 Coolify 服务中。通过隔离验收后，候选 web 会在专用内网暂时作为 Caddy 的后备上游，覆盖主实例重建窗口；这不是多机高可用，也不保证在途请求零丢失。
+- 工程页变更需先安装已审核的工程视图和兼容 query。`engineering_probe` 只接受按日汇总的六列热图和年度统计；前两代 web 镜像回退时保留工程页 404 契约。Caddy 和接收器不由 GitHub 工作流写入，须单独审核其更新。
 - **不要把依赖 main 当稳定版本。** 更新组件先发布组件仓，在站点运行 `node scripts/components.mjs --pin <name>`，检查并提交锁和生成物。Grid Hero 同理，提交更新后的 `GRID_HERO_REF`。组件仓的 push 不会直接改变站点。SQL 摘要、预载清单、封面发布、账号授权、基础 Compose 与接收器升级单独审核，不能由网页仓的构建产物修改。
 - Actions 变量 `GLANCE_AUTO_DEPLOY` 设为 `false` 可暂停该仓后续自动交付。需要紧急暂停时还要停用对应的主机 socket 并核对在途任务，不要在切换中间直接杀进程。重试请在当前 main 上 **Re-run all jobs**，不要只重跑 deliver。手动 workflow_dispatch 仍为可选 GHCR 发布，不替换生产。
 - 部署只接受同一个 verify 作业生成的镜像；传输不依赖服务器直接拉 GHCR。归档只留一天，公开仓的归档可能被公开读取，禁止把生产内容、密钥或私有页面打进镜像。Actions 中使用专用传输密钥；GitHub 上没有数据库、宿主管理员或 Coolify 控制面凭据。

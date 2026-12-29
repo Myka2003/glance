@@ -17,8 +17,10 @@ document:
   head: |
     <script type="module" src="/assets/visuals/runtime.mjs"></script>
     <script src="/assets/pw-jump.js" defer></script>
+    <script src="/assets/engineering.js" defer></script>
 
 pages:
   - $include: pages/home.yml
   - $include: pages/media.yml
   - $include: pages/health.yml
+  - $include: pages/engineering.yml

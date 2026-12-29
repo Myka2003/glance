@@ -1,6 +1,7 @@
 """Host-owned, socket-activated delivery. Never execute source or Compose sent by CI on the host."""
 from contextlib import contextmanager
 import fcntl
+from html import unescape
 import hashlib
 import json
 import os
@@ -163,6 +164,30 @@ def sports_probe(port, state):
         get(port, '/assets/visuals/public/' + name + '.mjs')
 
 
+PRE_ENGINEERING_WEB = 'localhost/glance-web@sha256:6c2535e4a4cf53711e38dcbb864d4f5694802c1ff424c065ee492f4847b3e976'
+
+
+def engineering_probe(port, state):
+    slug = '%E5%B7%A5%E7%A8%8B'
+    page, content = '/' + slug, '/api/pages/' + slug + '/content/'
+    if state['web']['image'] in (PRE_SPORTS_WEB, PRE_ENGINEERING_WEB):
+        get(port, page, 404)
+        get(port, content, 404)
+        return
+    get(port, page)
+    get(port, '/assets/engineering.js')
+    html = get(port, content)
+    blocked = [b'widget-error', b'rawSql', b'Bearer ', b'repository_id', b'is_private',
+               b'raw.external_event', b'engineering.repository', b'account_id']
+    match = re.search(rb'data-type="heatmap" data-values="([^"]+)"', html)
+    require(match and b'data-activity-year="' in html and not any(s in html for s in blocked), 'engineering contract')
+    dates, weeks, weekdays, counts, weights, labels = json.loads(unescape(match[1].decode()))
+    require(len(dates) > 0 and all(len(c) == len(dates) for c in (weeks, weekdays, counts, weights, labels))
+            and all(re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', d) for d in dates)
+            and all(type(n) is int and n >= 0 for c in (weeks, weekdays, counts) for n in c)
+            and counts == weights and all(s == '' for s in labels), 'engineering daily aggregates')
+
+
 def probe(port, state):
     for path in ["/", "/assets/grid/", "/assets/grid/src/hero.mjs", "/assets/visuals/runtime.mjs"]:
         require(len(get(port, path)) > 100, "empty public file")
@@ -174,6 +199,7 @@ def probe(port, state):
     cover = re.search(rb"/assets/covers/[a-z]+/[0-9]+\.(?:png|jpg)", media)
     require(cover and get(port, cover[0].decode()).startswith((b"\xff\xd8", b"\x89PNG")), "cover unavailable")
     sports_probe(port, state)
+    engineering_probe(port, state)
     for path in ['/assets/local.css', '/assets/visuals/private/detail.mjs']:
         get(port, path, 404)
 

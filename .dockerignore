@@ -7,6 +7,7 @@ config/pages/*
 !config/pages/home.yml
 !config/pages/media.yml
 !config/pages/health.yml
+!config/pages/engineering.yml
 !config/components/
 config/components/*
 !config/components/public/
@@ -20,5 +21,6 @@ config/assets/visuals/*
 !config/assets/visuals/public/*.mjs
 !config/assets/app.css
 !config/assets/pw-jump.js
+!config/assets/engineering.js
 !config/assets/favicon.svg
 !config/assets/app-icon.png

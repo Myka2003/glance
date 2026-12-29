@@ -76,6 +76,41 @@ async function verifyMedia(width, theme) {
   assert.equal(result.review, 20);
   assert.ok(result.heat <= 378 && result.heat >= 365);
 }
+async function verifyEngineering(width, theme) {
+  await navigate('工程',theme);
+  const calendar = await c.evaluate(`(() => {
+    const root = document.querySelector('.eng-calendar');
+    const years = [...root.querySelectorAll('input[type=radio]')];
+    if (!years.length) throw Error('No years');
+    const checks = [];
+    for (const button of [...years].reverse()) {
+      button.click();
+      const shown = root.querySelectorAll('[data-activity-year]:not([hidden])');
+      const row = shown[0];
+      const metrics = [...row.querySelectorAll('dd')].map(d=>parseInt(d.innerText,10));
+      checks.push(shown.length === 1 && row.dataset.activityYear === button.value &&
+        metrics.length === 3 && metrics.every(Number.isFinite) && metrics[0]>=metrics[1] && metrics[1]>=metrics[2]);
+    }
+    const scroller = root.querySelector('.lifelog-heat-scroll');
+    const x = scroller.getBoundingClientRect();
+    const cell = [...root.querySelectorAll('.lifelog-heat-cell')].at(-1);
+    const rect = cell.getBoundingClientRect();
+    checks.push(rect.left >= x.left - 1 && rect.right <= x.right + 1);
+    cell.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:100,clientY:100}));
+    const tooltip = document.querySelector('.lifelog-tip:not([hidden])')?.textContent;
+    scroller.dispatchEvent(new PointerEvent('pointerleave'));
+    return {ok:checks.every(Boolean),tooltip,years:years.length};
+  })()`);
+  assert.ok(calendar.ok);
+  assert.match(calendar.tooltip,/^\d{4}-\d{2}-\d{2} · \d+$/);
+  const result = await stats();
+  assert.equal(result.failed,0);
+  assert.equal(result.overflow,0);
+  assert.ok(result.heat > 0 && result.heat <= 378);
+  await delay(400);
+  await c.shot(`engineering-${width}-${theme}`);
+  console.log('engineering',width,theme,result.heat,calendar.years);
+}
 async function verifyHealth(width = 1440, theme = 'default') {
   await navigate('健康体育', theme);
   const first = await stats();
@@ -191,6 +226,7 @@ try {
       for (const theme of ['default', 'default-light']) {
         await verifyMedia(w, theme);
         await verifyHealth(w, theme);
+        await verifyEngineering(w, theme);
       }
     }
   }

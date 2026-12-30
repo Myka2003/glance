@@ -16,7 +16,6 @@ theme:
 document:
   head: |
     <script type="module" src="/assets/visuals/runtime.mjs"></script>
-    <script src="/assets/pw-jump.js" defer></script>
     <script src="/assets/engineering.js" defer></script>
 
 pages:

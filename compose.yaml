@@ -32,6 +32,7 @@ services:
       HOST: 0.0.0.0
       PORT: "18083"
       QUERY_PROFILE: public
+      PUBLIC_PRELOAD_FILE: /app/legacy-media.json
       MAX_REQUESTS: "40"
       DB_CONCURRENCY: "6"
       QUERY_TIMEOUT_MS: "4500"

@@ -34,7 +34,7 @@ function tooltip(host, signal) {
   tip.className = 'lifelog-tip size-h6';
   tip.role = 'tooltip';
   tip.hidden = true;
-  document.body.append(tip);
+  (host.closest('dialog') || document.body).append(tip);
   signal.addEventListener('abort', () => tip.remove(), { once: true });
   const hide = () => {
     tip.hidden = true;

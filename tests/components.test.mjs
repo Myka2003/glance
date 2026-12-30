@@ -41,23 +41,19 @@ test('locked packages and profiles match actual page bindings', () => {
     assert.equal(pin.scope, scope);
     assert.match(pin.ref, /^[a-f0-9]{40}$/);
     const path = `components/${scope}/${name}.txt`;
-    assert.ok(health.includes(path) || media.includes(path), name);
+    // Compatible templates stay pinned for older profiles; new collection composes detail dynamically.
+    assert.ok(health.includes(path) || media.includes(path) || ['rating-card','poster-wall','list-strip','track-vector','detail'].includes(name),name);
     const body = read('config/' + path);
     if (pin.files['view.mjs'])
       assert.ok(body.includes(`data-scope="${scope}" data-type="${name}"`));
   }
 });
 
-test('twelve work instances still use three templates with independent options', () => {
-  const page = read('config/pages/media.yml');
-  for (const name of ['poster-wall', 'rating-card', 'list-strip'])
-    assert.equal(page.split(`components/public/${name}.txt`).length - 1, 4);
-  assert.deepEqual(
-    [...page.matchAll(/unit: "(.)"/g)].map((m) => m[1]),
-    [...'部张款本部张款本'],
-  );
-  assert.deepEqual(
-    [...page.matchAll(/tab: "(\d)"/g)].map((m) => m[1]),
-    [...'0123'],
-  );
+test('one reusable wall per domain; no detail preload', () => {
+  for(const file of ['health','media','engineering']){
+    const p=read('config/pages/'+file+'.yml');
+    assert.equal(p.split('components/public/collection.txt').length-1,1);
+    assert.doesNotMatch(p,/sport\.(points|latest)|rawSql:/);
+  }
+  assert.match(read('config/assets/app.css'),/--archive-standard: 1200px/);
 });

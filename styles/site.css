@@ -138,3 +138,34 @@ lifelog-visual {
 .eng-calendar .eng-stats dd { margin: 0; }
 .eng-calendar [hidden] { display: none; }
 engineering-calendar { display: block; }
+
+/* Archive shell: one horizontal measure, local section grids, full-width wall. */
+:root {
+  --archive-standard: 1200px;
+  --archive-wide: 1440px;
+  --archive-reading: 760px;
+}
+html body { --content-bounds-padding: clamp(16px, 3vw, 32px); --widget-gap: 24px; }
+body .content-bounds {
+  max-width: calc(var(--archive-standard) + 2 * var(--content-bounds-padding));
+}
+body:has([data-library]) .content-bounds { max-width:calc(var(--archive-wide) + 2 * var(--content-bounds-padding)); }
+body:has([data-library]) .head-widgets,
+body:has([data-library]) .page-column > .widget:not(.archive-shell) { display:none; }
+.page-column:has(.archive-trend), .page-column:has(.archive-utility), .archive-home {
+  display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:var(--widget-gap); align-items:start;
+}
+.page-column:has(.archive-trend) > .widget,
+.page-column:has(.archive-utility) > .widget { grid-column:1/-1; margin:0; min-width:0; }
+.page-column:has(.archive-trend) > .archive-trend { grid-column:span 6; }
+.page-column:has(.archive-utility) > .archive-utility,.archive-home a { grid-column:span 4; }
+.archive-home { grid-column:1/-1; }
+.archive-home a { display:grid; gap:.8rem; border-top:1px solid var(--color-separator); padding-block:1.6rem; }
+.archive-home strong { font-size:var(--font-size-h1); font-weight:500; color:var(--color-text-highlight); }
+.archive-home a:hover strong { color:var(--color-primary); }
+@media(max-width:800px){
+  html body { --widget-gap:16px; }
+  .page-column:has(.archive-trend) > .archive-trend,.page-column:has(.archive-utility) > .archive-utility,.archive-home a { grid-column:1/-1; }
+  .archive-home { gap:0; }
+}
+@media(max-width:550px){ html body { --content-bounds-padding:16px; } }

@@ -77,9 +77,19 @@
         "template.txt": "db3b27b59cb522dca512dd59dfcf64d164a7af376bb290f3dab82a224351041d",
         "style.css": "64d312dca11930cb180fb1838a733b08b8bacd8b4c4142a60894c7cbfcba4a7e"
       }
+    },
+    "collection": {
+      "repo": "Myka2003/glance-collection",
+      "scope": "public",
+      "ref": "5e2d2d83cf9b2770a8490c4d7646c1ceb2e46f4a",
+      "files": {
+        "template.txt": "6a534b1db81251a20eb579272b1efa8cb2f258bc41b3cb0f0976ec0d69d77c4b",
+        "style.css": "4b27e16fdb2e3e91ab6be33bad21a4a107fffc993048af46c957905be0c03dd1",
+        "view.mjs": "18341d81c937c84eb1004252109d8647c7dd426d02a0f86fac94b1e90eda2762"
+      }
     }
   },
-  "inputs": "83bf5affa7f72709f72ff8059b7e1c6b81b23d74cb1b2f033b4913dd7c5c55f7",
+  "inputs": "3a364a8fb19d0f07188bf6a936bc777aadc4bf9b4435de1e61c5dc1897671140",
   "outputs": {
     "config/components/public/rating-card.txt": "f160927237a4e76f278605c371ae1385b0aecd3ea32a09fbf943b274003df8a5",
     "config/components/public/poster-wall.txt": "8ba7dcec4064917afab04d095b534aa85af58f4579d2e404e6e73c5c9688bf35",
@@ -94,7 +104,9 @@
     "config/components/public/detail.txt": "91e92df558f3028096b2f6c478963f4b628c2de121b05575f79c8586d721c604",
     "config/assets/visuals/public/detail.mjs": "99b2d35c30d52a81d2c601f19c3a21467dec85431cce215c6d34798c143455b8",
     "config/components/public/track-vector.txt": "db3b27b59cb522dca512dd59dfcf64d164a7af376bb290f3dab82a224351041d",
-    "config/assets/app.css": "1e3d8118ba96103a0052b65a09c3b68633316d7941fa798723a76282aaaaec54",
-    "config/assets/local.css": "1e3d8118ba96103a0052b65a09c3b68633316d7941fa798723a76282aaaaec54"
+    "config/components/public/collection.txt": "d807cf001bc64362d6ff16839ee50af2de86b50439b29c83e056fc1013e302a3",
+    "config/assets/visuals/public/collection.mjs": "18341d81c937c84eb1004252109d8647c7dd426d02a0f86fac94b1e90eda2762",
+    "config/assets/app.css": "588e395cc7be600751aa9e5c5d4bb2b6475e4884106fb401e852c2d713ee3c12",
+    "config/assets/local.css": "588e395cc7be600751aa9e5c5d4bb2b6475e4884106fb401e852c2d713ee3c12"
   }
 }

@@ -4,6 +4,11 @@ encode zstd gzip
 	method GET HEAD
 	path / /home /文娱 /健康体育 /工程 /manifest.json /api/pages/home/content/ /api/pages/文娱/content/ /api/pages/健康体育/content/ /api/pages/工程/content/ /static/* /assets/grid/ /assets/app.css /assets/app-icon.png /assets/favicon.svg /assets/pw-jump.js /assets/engineering.js /assets/visuals/runtime.mjs /assets/visuals/public/*.mjs
 }
+# No generic proxy to query: published, precomputed documents only.
+@archive {
+	method GET
+	path_regexp archive ^/archive/v1/(media|sport|engineering)/(index|[0-9a-f-]{36})$
+}
 @covers {
 	method GET HEAD
 	path_regexp covers ^/assets/covers/(film|game|music|book)/[0-9]+[.](jpg|png)$
@@ -23,6 +28,16 @@ route {
 	request_header -Authorization
 	request_header -Proxy-Authorization
 	request_header -X-Real-IP
+	# Cookies are shared across ports. Only the Glance theme may reach the app.
+	request_header Cookie "theme={cookie.theme}"
+	reverse_proxy @archive query:18083 ship-index:18083 {
+		header_up -Cookie
+		lb_policy first
+		lb_try_duration 4s
+		lb_try_interval 150ms
+		fail_duration 2s
+		unhealthy_status 503
+	}
 	import glance_proxy @pages
 	import glance_proxy @covers
 	import glance_proxy @grid

@@ -8,21 +8,23 @@
 
 ## 页面
 
-| 页面 | 全宽头部 | 主列 `full` | 侧列 `small` |
+| 页面 | 总览 | 精选 | 记录库 |
 | --- | --- | --- | --- |
-| Home | Grid Hero iframe | 文娱入口 | 时钟、深圳天气、Apps 探活 |
-| 文娱 | 按年热力图 | 影视、音乐、游戏、读书列表条 → 同媒介海报墙标签，客户端分页 | 四类 Review |
-| 健康体育 | 运动热力图 | 最近一场详情、周训练量、睡眠分期 | 最近活动与轨迹缩略图 |
-| 工程 | GitHub 个人活动热力图 | 年度活动、活跃天数、年内最长连续 | — |
+| Home | Grid Hero | 三个领域入口 | 时钟、深圳天气、Apps |
+| 文娱 | 热力图 | 最近评价、我的列表 | 四媒介，作品与经历，豆列按名次过滤 |
+| 健康体育 | 运动热力 | 训练、睡眠 | 一场一卡，按需看运动签名和抽样曲线 |
+| 工程 | 个人活动与年度统计 | 最近创建、仓库主语言 | 已核定的项目与公开仓库、多对多关联 |
 
-窄屏默认显示第一个 `full` 列，用底部圆点切列。首页动画由浏览器运行，不需要单独的 Web 服务。
+单列纵向 Section；Standard 1200px，库 1440px，长文 760px。URL 使用 ?library=1 和 ?item=<公开 UUID>，可组合筛选、页码和详情。浏览器返回保留上下文，移动端详情为全屏。见[设计规范](https://github.com/Myka2003/lifelog-db-schema/blob/main/docs/superpowers/specs/2026-12-30-archive-design.md)。
+
+本地联调：用公开 reader 和已验证的同源图片映射运行查询服务，PUBLIC_PRELOAD_FILE 指向查询仓 scripts/legacy-media.json。运行 ./dev.sh 18080 后，再运行 PREVIEW_PORT=18081 WEB_PORT=18080 QUERY_PORT=18083 node scripts/preview-router.mjs，浏览 http://127.0.0.1:18081/。封面目录和 Grid Hero 另按部署约定装配。
 
 ## 改动入口
 
 | 改什么 | 仓库或文件 |
 | --- | --- |
 | 页面布局、查询装配、模板实例 | [config/glance.yml](config/glance.yml) |
-| 公共主题、按需渲染与跨组件跳转 | [site.css](styles/site.css)、[runtime.mjs](config/assets/visuals/runtime.mjs)、[pw-jump.js](config/assets/pw-jump.js) |
+| 公共主题、按需渲染与跨组件跳转 | [site.css](styles/site.css)、[runtime.mjs](config/assets/visuals/runtime.mjs)、[Collection](https://github.com/Myka2003/glance-collection) |
 | Schema、业务 SQL、附件关系、桶定义 | [lifelog-db-schema](https://github.com/Myka2003/lifelog-db-schema) 的 `db/schema/`、`db/queries/`、`neon.ts` |
 | 请求鉴权、只读查询、列式响应 | [lifelog-query](https://github.com/Myka2003/lifelog-query) |
 | 首页动画、场景和预设 | [grid-hero](https://github.com/Myka2003/grid-hero) |
@@ -44,7 +46,9 @@
 
 ## 访问边界
 
-工程仅展示已选个人仓库的日总量与年度汇总，含获准的私有活动，不等同于 GitHub 个人资料页。
+工程热力含获准的个人私有活动日汇总，不等同于 GitHub 个人资料页。工程目录仅收录额外审核的公开仓库及其关联项目。
+
+部署需要服务端公开预载和同源档案路由（见 deploy/edge/conf/public.caddy）：只允许 GET /archive/v1/{media,sport,engineering}/index 或 /<公开 UUID>，不代理通用 query、管理路径或未处理的动态 SQL。域页内的 preview 请求由 Glance 发出。不要把浏览器直接连到查询服务。
 
 首页、文娱、健康体育、工程及其页面内容接口均公开，无需登录。健康页的 7 个命名查询只读已审核的 `serving.sport_*` 图表视图，展示训练与睡眠统计、心率等相对时间曲线和抽稀轨迹图。图形可能被识别，公开数据可被复制。原始经纬度、具体地点、原始活动名、会话和设备标识及原始 JSON 不属于展示契约。查询令牌仅限服务间使用，不能交给浏览器。
 

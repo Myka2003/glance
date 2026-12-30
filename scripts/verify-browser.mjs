@@ -17,10 +17,7 @@ if (process.env.GLANCE_PUBLIC_ORIGIN) {
 }
 const c = await launch();
 const check = (expr, what) => waitFor(() => c.evaluate(expr), what, 18000);
-const stats = () =>
-  c.evaluate(
-    `({overflow:document.documentElement.scrollWidth-innerWidth,failed:document.querySelectorAll('[data-error],.widget-error').length,heat:document.querySelectorAll('.lifelog-heat-cell').length,posters:document.querySelectorAll('.lifelog-poster-cover').length,review:document.querySelectorAll('.lifelog-work-row').length,images:[...document.images].filter(img=>img.naturalWidth).length})`,
-  );
+const stats = () => c.evaluate('({overflow:document.documentElement.scrollWidth-innerWidth,failed:document.querySelectorAll("[data-error],.widget-error").length,heat:document.querySelectorAll(".lifelog-heat-cell").length,tiles:document.querySelectorAll(".arc-tile").length})');
 async function navigate(page, theme) {
   await c.send('Network.setCookie', { url: origin, name: 'theme', value: theme });
   await c.navigate(`${origin}/${page}`);
@@ -28,53 +25,6 @@ async function navigate(page, theme) {
     `document.querySelector('.lifelog-heat-cell') && document.documentElement.dataset.scheme==='${theme === 'default' ? 'dark' : 'light'}'`,
     'heatmap',
   );
-}
-async function verifyMedia(width, theme) {
-  await navigate('文娱', theme);
-  const first = await c.evaluate(`document.querySelector('.lifelog-year-btn').textContent`);
-  await c.evaluate(`document.querySelectorAll('.lifelog-year-btn')[1].click()`);
-  assert.notEqual(
-    await c.evaluate(`document.querySelector('.lifelog-years :checked+label').textContent`),
-    first,
-  );
-  await c.evaluate(`document.querySelector('.lifelog-year-btn').click()`);
-  if (process.env.CHECK_IMAGES === '1')
-    await check(
-      `[...document.querySelectorAll('.lifelog-list-covers img')].filter(i=>i.naturalWidth).length>=12`,
-      'cover images',
-    );
-  if (process.env.GLANCE_PUBLIC_ORIGIN)
-    await check(`(() => {
-      const visible = [...document.images].filter(i => {
-        const r = i.getBoundingClientRect();
-        return r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
-      });
-      return visible.length > 0 && visible.every(i =>
-        i.naturalWidth && new URL(i.src).origin === location.origin && Number(getComputedStyle(i).opacity) > 0.95);
-    })()`, 'visible same-origin images');
-  await delay(350);
-  await c.shot(`${width}-${theme}`);
-  await c.evaluate(`document.querySelector('[data-pw-tab="2"]').click()`);
-  await check(
-    `document.querySelectorAll('.lifelog-poster-pager')[2].querySelector('.lifelog-poster-cover')`,
-    'list jump',
-  );
-  const pageSize = width === 390 ? 6 : 24;
-  await check(
-    `document.querySelectorAll('.lifelog-poster-cover').length===${pageSize}`,
-    'visible page only',
-  );
-  const selector = `document.querySelectorAll('.lifelog-poster-pager')[2]`;
-  const before = await c.evaluate(`${selector}.querySelector('a').href`);
-  await c.evaluate(`${selector}.querySelector('button[data-index="${pageSize}"]').click()`);
-  assert.notEqual(await c.evaluate(`${selector}.querySelector('a').href`), before);
-  const result = await stats();
-  console.log(width, theme, result);
-  assert.equal(result.overflow, 0);
-  assert.equal(result.failed, 0);
-  assert.equal(result.posters, pageSize);
-  assert.equal(result.review, 20);
-  assert.ok(result.heat <= 378 && result.heat >= 365);
 }
 async function verifyEngineering(width, theme) {
   await navigate('工程',theme);
@@ -111,47 +61,9 @@ async function verifyEngineering(width, theme) {
   await c.shot(`engineering-${width}-${theme}`);
   console.log('engineering',width,theme,result.heat,calendar.years);
 }
-async function verifyHealth(width = 1440, theme = 'default') {
-  await navigate('健康体育', theme);
-  const first = await stats();
-  assert.ok(first.heat >= 365 && first.heat <= 378);
-  assert.equal(first.overflow, 0);
-  assert.equal(first.failed, 0);
-  await delay(350);
-  await c.shot(`sports-${width}-${theme}`);
-  for (const type of ['detail', 'line', 'stack']) {
-    await c.evaluate(
-      `document.querySelector('[data-type="${type}"]').scrollIntoView({block:'center'})`,
-    );
-    await check(`document.querySelector('[data-type="${type}"][data-ready] svg')`, type);
-  }
-  const result = await c.evaluate(
-    `({activities:document.querySelectorAll('.lifelog-act-cell').length,paths:document.querySelectorAll('.lifelog-detail-stack path').length,hits:document.querySelectorAll('.lifelog-detail-hit').length,cursors:document.querySelectorAll('.lifelog-detail-cursor').length,columns:document.querySelectorAll('.lifelog-stack-hit').length})`,
-  );
-  console.log('sports', width, theme, result);
-  assert.equal(result.activities, 30);
-  assert.ok(result.paths > 0 && result.columns > 0);
-  assert.equal(result.hits, 1);
-  assert.equal(result.cursors, 1);
-  assert.equal((await stats()).overflow, 0);
-  await c.shot(`sports-training-${width}-${theme}`);
-  if (width < 1000) {
-    await c.evaluate(`(() => {
-      const column = document.querySelector('.lifelog-act-wall').closest('.page-column');
-      const index = [...document.querySelectorAll('.page-column')].indexOf(column);
-      document.querySelector('.mobile-navigation-input[value="' + index + '"]').click();
-      window.scrollTo({top: 0, behavior: 'instant'});
-    })()`);
-    await check(`(() => {
-      const rect = document.querySelector('.lifelog-act-cell').getBoundingClientRect();
-      return rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top < innerHeight;
-    })()`, 'mobile activity column');
-    await delay(450);
-    await c.shot(`sports-activities-${width}-${theme}`);
-    assert.equal((await stats()).failed, 0);
-    return;
-  }
-  for (const selector of ['.lifelog-line-svg', '.lifelog-detail-hit']) {
+const click=async selector=>c.evaluate('document.querySelector('+JSON.stringify(selector)+').click()');
+async function hoverChart(){
+  for (const selector of ['.lifelog-detail-hit']) {
     await c.evaluate(
       `document.querySelector('${selector}').scrollIntoView({block:'center',behavior:'instant'})`,
     );
@@ -169,71 +81,62 @@ async function verifyHealth(width = 1440, theme = 'default') {
   }
   assert.equal((await stats()).failed, 0);
 }
-try {
-  await c.open();
-  await c.send('Network.enable');
-  if (process.env.GLANCE_COVER_PROXY === '1') {
-    // Optional proxy for local networks where Chromium cannot fetch the public bucket directly.
-    await c.send('Fetch.enable', {
-      patterns: [{ urlPattern: 'https://*.neon.tech/lifelog-covers/*' }],
-    });
-    const cache = new Map();
-    c.hooks.request.push(async ({ requestId, request }) => {
-      try {
-        const url = new URL(request.url);
-        if (
-          !url.hostname.endsWith('.neon.tech') ||
-          !/^\/lifelog-covers\/[a-z]+\/\d+\.jpg$/.test(url.pathname)
-        )
-          throw Error();
-        if (!cache.has(url.href))
-          cache.set(
-            url.href,
-            fetch(url, { signal: AbortSignal.timeout(12000), redirect: 'error' }).then(
-              async (r) => {
-                if (!r.ok) throw Error();
-                return Buffer.from(await r.arrayBuffer()).toString('base64');
-              },
-            ),
-          );
-        const body = await cache.get(url.href);
-        await c.send('Fetch.fulfillRequest', {
-          requestId,
-          responseCode: 200,
-          responseHeaders: [{ name: 'Content-Type', value: 'image/jpeg' }],
-          body,
-        });
-      } catch {
-        await c.send('Fetch.failRequest', { requestId, errorReason: 'Failed' }).catch(() => {});
-      }
-    });
+
+async function verify(page,w,theme){
+  if(page==='工程')await verifyEngineering(w,theme);else await navigate(page,theme);
+  await check('document.querySelector(".arc-tile") && document.querySelector(".lifelog-heat-cell")','preview');
+  const box=await c.evaluate('document.querySelector(".page-columns").getBoundingClientRect().width');
+  assert.ok(Math.abs(box-(w===390?358:1200))<=1);
+  const initial=await stats();assert.equal(initial.failed+initial.overflow,0);assert.ok(initial.tiles>0 && initial.tiles<=8);
+  if(page==='文娱') {
+    await check('[...document.querySelectorAll(".arc-review img,.arc-strip img")].every(i=>i.naturalWidth && i.src.startsWith(location.origin+"/assets/covers/") && Number(getComputedStyle(i).opacity)>.99)','loaded same-origin covers');
+    assert.equal(await c.evaluate('document.querySelectorAll(".arc-review").length'),3);
   }
-  if (local) {
-    await c.viewport(1440, 960, false);
-    await verifyHealth();
-  } else {
-    for (const path of [
-      '/api/pages/health-local/content/',
-      '/assets/visuals/private/detail.mjs',
-      '/assets/local.css',
-    ])
-      assert.equal((await fetch(origin + path)).status, 404);
-    for (const [w, h] of [
-      [390, 844],
-      [1440, 960],
-    ]) {
-      await c.viewport(w, h, w === 390);
-      for (const theme of ['default', 'default-light']) {
-        await verifyMedia(w, theme);
-        await verifyHealth(w, theme);
-        await verifyEngineering(w, theme);
-      }
-    }
+  if(page==='健康体育')await check('document.querySelector(".lifelog-stack-hit") && document.querySelector(".lifelog-line-svg")','charts');
+  await delay(400);await c.shot(page+'-'+w+'-'+theme);
+  if(page==='文娱'){
+    await click('.arc-list');await check('document.querySelector("[data-library] .arc-tile") && location.search.includes("list=")','rank filter');
+    assert.ok(await c.evaluate('document.querySelectorAll(".arc-tile").length<=10 && document.querySelector(".arc-tile").textContent.includes("#1")'));
+    await c.evaluate('history.back()');await check('document.querySelector(".arc-review")','back to preview');
   }
-  assert.equal(c.errors.length, 0, 'browser errors');
-} catch (e) {
-  console.error('Browser check failed:', e.message, await stats().catch(() => null));
-  process.exitCode = 1;
-} finally {
-  await c.close();
+  await click('.arc-preview .arc-heading a');await check('document.querySelector(".arc-tools input")','library');
+  if(page==='文娱'){
+    await click('.arc-pages a:last-child');await check('location.search.includes("page=2")','pagination');
+    await c.evaluate('window.scrollTo({top:340,behavior:"instant"})');await delay(100);
+  }
+  if(page==='工程'){
+    await click('.arc-tabs a:last-child');await check('location.search.includes("kind=repository")','repo selection');
+  }
+  await delay(300);await c.shot(page+'-library-'+w+'-'+theme);
+  const before=await c.evaluate('[location.href,scrollY,document.querySelector(".arc-tile").href]');
+  await click('.arc-tile');await check('document.querySelector("dialog[open] .arc-article")','detail');
+  assert.equal(await c.evaluate('location.href'),before[2]);
+  if(page==='文娱')await check('document.querySelector(".arc-note") && document.querySelector(".arc-article img")?.naturalWidth','media detail');
+  if(page==='健康体育'){
+    await check('document.querySelector("dialog .lifelog-detail-hit")','detail chart');
+    if(w>1000)await hoverChart();
+  }
+  if(page==='工程')assert.ok(await c.evaluate('document.querySelector(".arc-external").href.startsWith("https://github.com/Myka2003/")'));
+  await delay(300);await c.shot(page+'-detail-'+w+'-'+theme);
+  assert.ok(await c.evaluate('document.querySelector("dialog").scrollWidth<=document.querySelector("dialog").clientWidth+1'));
+  await click('dialog .arc-button');await check('!document.querySelector("dialog[open]")','close');await delay(140);
+  assert.equal(await c.evaluate('location.href'),before[0]);
+  assert.ok(Math.abs(await c.evaluate('scrollY')-before[1])<3);
+  await c.evaluate('history.forward()');await check('document.querySelector("dialog[open] .arc-article")','forward');
+  if(w===1440&&theme==='default'){
+    await c.send('Page.reload',{ignoreCache:true});await delay(400);await check('document.querySelector("dialog[open] .arc-article")','deep link');
+  }
+  await click('dialog .arc-button');await check('document.querySelector(".arc-tools input")&&!document.querySelector("dialog[open]")','return');
+  await c.evaluate('(()=>{const el=document.querySelector(".arc-tools input");el.value="xyzinvalid-noresults";el.dispatchEvent(new Event("input"))})()');
+  await check('document.querySelector(".arc-results .arc-blank")','empty filter');
+  const end=await stats();assert.equal(end.failed,0);assert.equal(end.overflow,0);console.log(page,w,theme,initial);
 }
+try {
+  await c.open();await c.send('Network.enable');
+  for(const path of ['/api/pages/health-local/content/','/assets/visuals/private/detail.mjs','/assets/local.css','/archive/v1/media/42','/archive/v1/sport/index?sql=test'])assert.equal((await fetch(origin+path)).status,404);
+  for(const w of [390,1440]){
+    await c.viewport(w,w===390?844:1080,w===390);
+    for(const theme of ['default','default-light'])for(const page of ['文娱','健康体育','工程'])await verify(page,w,theme);
+  }
+  assert.equal(c.errors.length,0,'browser errors');
+}catch(e){console.error('Browser check failed:',e.message,await stats().catch(()=>null));process.exitCode=1;}finally{await c.close()}

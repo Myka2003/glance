@@ -1,5 +1,4 @@
 - name: 工程
-  width: wide
   columns:
     - size: full
       widgets:
@@ -38,3 +37,14 @@
             {{- end -}}
             </div>
             </engineering-calendar>
+        - type: custom-api
+          title: 记录库
+          hide-header: true
+          frameless: true
+          css-class: archive-shell
+          url: ${LIFELOG_QUERY_URL}/archive/v1/engineering/preview
+          cache: 15m
+          options:
+            layout: project
+          template: |
+            $include: ../components/public/collection.txt

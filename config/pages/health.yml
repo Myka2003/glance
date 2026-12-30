@@ -1,5 +1,4 @@
 - name: 健康体育
-  width: wide
   head-widgets:
     - type: custom-api
       title: 运动热力
@@ -19,43 +18,10 @@
       template: |
         $include: ../components/public/heatmap.txt
   columns:
-    - size: small
-      widgets:
-        - type: custom-api
-          title: 最近活动
-          url: ${LIFELOG_QUERY_URL}/api/ds/query
-          method: POST
-          cache: 15m
-          headers:
-            Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
-            Content-Type: application/json
-          body-type: json
-          body:
-            queries:
-              - refId: actWall
-                queryId: sport.wall
-          template: |
-            $include: ../components/public/track-vector.txt
     - size: full
       widgets:
         - type: custom-api
-          title: 活动详情（最近一场）
-          url: ${LIFELOG_QUERY_URL}/api/ds/query
-          method: POST
-          cache: 15m
-          headers:
-            Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
-            Content-Type: application/json
-          body-type: json
-          body:
-            queries:
-              - refId: detailPts
-                queryId: sport.points
-              - refId: detailHead
-                queryId: sport.latest
-          template: |
-            $include: ../components/public/detail.txt
-        - type: custom-api
+          css-class: archive-trend
           title: 周训练量
           url: ${LIFELOG_QUERY_URL}/api/ds/query
           method: POST
@@ -75,6 +41,7 @@
           template: |
             $include: ../components/public/line.txt
         - type: custom-api
+          css-class: archive-trend
           title: 睡眠分期
           url: ${LIFELOG_QUERY_URL}/api/ds/query
           method: POST
@@ -93,3 +60,14 @@
             legend: "深睡 | 浅睡 | REM"
           template: |
             $include: ../components/public/stack.txt
+        - type: custom-api
+          title: 记录库
+          hide-header: true
+          frameless: true
+          css-class: archive-shell
+          url: ${LIFELOG_QUERY_URL}/archive/v1/sport/preview
+          cache: 15m
+          options:
+            layout: track
+          template: |
+            $include: ../components/public/collection.txt

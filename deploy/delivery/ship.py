@@ -146,6 +146,22 @@ def get(port, path, status=200):
 PRE_SPORTS_WEB = 'localhost/glance-web@sha256:04a09b434901a19dd94606ab8ee323e81763c2179c869674eaf27f86c9fc602f'
 
 
+PRE_ARCHIVE_WEB = 'localhost/glance-web@sha256:e5f41b53bb50b2b09f27727bb9ca6171e4f5bc415ab4b272cc4ea62c3710f8c7'
+
+
+def has_archive(state):
+    return state['web']['image'] not in (PRE_SPORTS_WEB, PRE_ENGINEERING_WEB, PRE_ARCHIVE_WEB)
+
+
+def archive_probe(html, domain):
+    match = re.search(rb'data-type="collection"[^>]+data-values="([^"]+)"', html)
+    blocked = [b'widget-error', b'rawSql', b'Bearer ', b'repository_id', b'is_private', b'location_name',
+               b'raw.external_event', b'engineering.repository', b'account_id', b'session_id', b'latitude', b'longitude']
+    require(match and not any(k in html for k in blocked), 'archive preview unavailable')
+    [name], [model] = json.loads(unescape(match[1].decode()))
+    require(name == domain and model['total'] > 0 and model['tabs'][0]['items'], 'empty archive')
+
+
 def sports_probe(port, state):
     slug = '%E5%81%A5%E5%BA%B7%E4%BD%93%E8%82%B2'
     page, content = '/' + slug, '/api/pages/' + slug + '/content/'
@@ -157,6 +173,9 @@ def sports_probe(port, state):
     html = get(port, content)
     required = [b'lifelog-act-cell', b'lifelog-act-sig', b'data-type="heatmap"',
                 b'data-type="detail"', b'data-type="line"', b'data-type="stack"']
+    if has_archive(state):
+        archive_probe(html, 'sport')
+        required = [b'data-type="heatmap"', b'data-type="line"', b'data-type="stack"']
     blocked = [b'widget-error', b'data-values="[]"', b'data-values=""', b'location_name',
                b'rawSql', b'Bearer ', b'activity.session', b'geo.track_points', b'raw.external_event']
     require(all(s in html for s in required) and not any(s in html for s in blocked), 'sports contract')
@@ -192,7 +211,11 @@ def probe(port, state):
     for path in ["/", "/assets/grid/", "/assets/grid/src/hero.mjs", "/assets/visuals/runtime.mjs"]:
         require(len(get(port, path)) > 100, "empty public file")
     media = get(port, "/api/pages/%E6%96%87%E5%A8%B1/content/")
-    require(media.count(b"lifelog-work-row") >= 1 and media.count(b"/assets/covers/") >= 20
+    if has_archive(state):
+        archive_probe(media, 'media')
+        archive_probe(get(port,'/api/pages/%E5%B7%A5%E7%A8%8B/content/'), 'engineering')
+        get(port, '/assets/visuals/public/collection.mjs')
+    require((has_archive(state) or media.count(b"lifelog-work-row") >= 1) and media.count(b"/assets/covers/") >= 20
             and b'heatmap' in media and b'widget-error' not in media and b'/lifelog-covers/' not in media
             and b'data-values="[]"' not in media and b'data-values=""' not in media
             and b'Bearer ' not in media and b'rawSql' not in media, "media contract")
@@ -221,6 +244,13 @@ def smoke(state, tmp):
         run("docker", "network", "connect", "--alias", "ship-standby", "glance-edge_handoff", standby)
         run("docker", "exec", "glance-edge-https-1", "wget", "-q", "-T", "5", "-O", "/dev/null",
             "http://ship-standby:8080/api/healthz")
+        if has_archive(state):
+            query = run(*cli, 'ps', '-q', 'query')
+            require(re.fullmatch('[0-9a-f]{64}', query), 'invalid query standby')
+            run('docker', 'network', 'connect', '--alias', 'ship-index', 'glance-edge_handoff', query)
+            for domain in ('media','sport','engineering'):
+                run('docker','exec','glance-edge-https-1','wget','-q','-T','5','-O','/dev/null',
+                    'http://ship-index:18083/archive/v1/' + domain + '/index')
         yield
         time.sleep(3)  # Outlast Caddy's passive failure window before retiring the standby.
     finally:

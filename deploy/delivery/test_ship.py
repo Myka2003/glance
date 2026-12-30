@@ -9,7 +9,7 @@ import ship
 
 class Delivery(unittest.TestCase):
     def test_health_is_public_only_through_chart_projections(self):
-        state = {'web': {'image':'new'}}
+        state = {'web': {'image':ship.PRE_ARCHIVE_WEB}}
         sample = (b'lifelog-act-cell lifelog-act-sig ' +
                   b' '.join(b'data-type="'+name+b'"' for name in (b'heatmap', b'detail', b'line', b'stack')))
         for bad in (b'', b'widget-error', b'data-values="[]"', b'location_name', b'Bearer ', b'rawSql'):
@@ -36,6 +36,14 @@ class Delivery(unittest.TestCase):
         with patch.object(ship,'get') as fetch:
             ship.engineering_probe(18085,{'web':{'image':ship.PRE_ENGINEERING_WEB}})
             self.assertEqual([c.args[-1] for c in fetch.call_args_list], [404,404])
+
+    def test_archive_probe_requires_real_preview_not_private_fields(self):
+        html = (b'data-type="collection" data-layout="track" '
+                b'data-values="[[&#34;sport&#34;],[{&#34;total&#34;:1,&#34;tabs&#34;:[{&#34;items&#34;:[{}]}]}]]"')
+        ship.archive_probe(html, 'sport')
+        for broken in (html+b'widget-error',html+b'session_id',b'',html.replace(b'1,',b'0,')):
+            with self.assertRaises(ValueError):
+                ship.archive_probe(broken, 'sport')
 
     def test_stream_is_bounded_and_exact(self):
         data = b'candidate'

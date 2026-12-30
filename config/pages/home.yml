@@ -7,15 +7,28 @@
       source: /assets/grid/
       height: 388
   columns:
-    - size: small
+    - size: full
       widgets:
+        - type: html
+          title: 个人档案
+          hide-header: true
+          frameless: true
+          source: |
+            <nav class="archive-home" aria-label="个人档案">
+              <a href="/文娱"><span class="size-h6 color-subdue">01 / CULTURE</span><strong>文娱</strong><span>影视、音乐、游戏与书籍 ↗</span></a>
+              <a href="/健康体育"><span class="size-h6 color-subdue">02 / ACTIVITY</span><strong>健康体育</strong><span>运动记录与睡眠趋势 ↗</span></a>
+              <a href="/工程"><span class="size-h6 color-subdue">03 / ENGINEERING</span><strong>工程</strong><span>项目、仓库与开发日历 ↗</span></a>
+            </nav>
         - type: clock
+          css-class: archive-utility
           hour-format: 24h
 
         - type: weather
+          css-class: archive-utility
           location: Shenzhen, China
 
         - type: monitor
+          css-class: archive-utility
           title: Apps
           cache: 5m
           sites:
@@ -24,15 +37,3 @@
               check-url: ${LIFELOG_QUERY_URL}/api/health
               icon: si:postgresql
               timeout: 10s
-
-    - size: full
-      widgets:
-        - type: custom-api
-          title: 文娱总览
-          body-type: string
-          skip-json-validation: true
-          cache: 15m
-          template: |
-            <ul class="list list-gap-10">
-              <li><a class="size-h4 color-highlight block" href="/%E6%96%87%E5%A8%B1" target="_blank" rel="noreferrer">文娱主页 →</a></li>
-            </ul>

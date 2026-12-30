@@ -20,15 +20,18 @@ test('public config includes Home, media, sports and engineering through named p
 
 test('all data widgets use the same runtime-only server address and token', () => {
   for (const [name, urls, queries] of [
-    ['media', 13, 22],
-    ['health', 5, 7],
+    ['media', 1, 2],
+    ['health', 3, 4],
     ['engineering', 1, 2],
   ]) {
     const page = read(`config/pages/${name}.yml`);
     assert.match(page, /^- name: /);
+    assert.doesNotMatch(page,/rawSql|width: wide|size: small/);
+    assert.match(page,/archive\/v1\/[a-z]+\/preview/);
+    assert.match(page,/public\/collection.txt/);
     assert.equal((page.match(/\$\{LIFELOG_QUERY_URL\}\/api\/ds\/query/g) || []).length, urls);
     assert.equal((page.match(/Bearer \$\{LIFELOG_QUERY_TOKEN\}/g) || []).length, urls);
-    assert.equal((page.match(name === 'health' ? /queryId: sport\./g : name === 'engineering' ? /queryId: engineering\.github\./g : /rawSql:/g) || []).length, queries);
+    assert.equal((page.match(name === 'health' ? /queryId: sport\./g : name === 'engineering' ? /queryId: engineering\.github\./g : /queryId: media\./g) || []).length, queries);
     if (name === 'engineering') {
       assert.match(page, /title: GitHub/);
       assert.match(page, /include: .*public\/heatmap\.txt/);

@@ -29,18 +29,16 @@ async function navigate(page, theme) {
 async function verifyEngineering(width, theme) {
   await navigate('工程',theme);
   const calendar = await c.evaluate(`(() => {
-    const root = document.querySelector('.eng-calendar');
+    const root = document.querySelector('lifelog-visual[data-type=heatmap]');
     const years = [...root.querySelectorAll('input[type=radio]')];
     if (!years.length) throw Error('No years');
     const checks = [];
     for (const button of [...years].reverse()) {
       button.click();
-      const shown = root.querySelectorAll('[data-activity-year]:not([hidden])');
-      const row = shown[0];
-      const metrics = [...row.querySelectorAll('dd')].map(d=>parseInt(d.innerText,10));
-      checks.push(shown.length === 1 && row.dataset.activityYear === button.value &&
-        metrics.length === 3 && metrics.every(Number.isFinite) && metrics[0]>=metrics[1] && metrics[1]>=metrics[2]);
+      checks.push(button.checked && !!root.querySelector('.lifelog-heat-cell'));
     }
+    checks.push(!document.querySelector('engineering-calendar,.eng-stats,[data-activity-year]') &&
+      !!root.closest('.head-widgets') && !root.closest('.widget-content').querySelector('dl,section,[data-type=metric]'));
     const scroller = root.querySelector('.lifelog-heat-scroll');
     const x = scroller.getBoundingClientRect();
     const cell = [...root.querySelectorAll('.lifelog-heat-cell')].at(-1);
@@ -82,6 +80,41 @@ async function hoverChart(){
   assert.equal((await stats()).failed, 0);
 }
 
+async function verifyInsights(page) {
+  await check('document.querySelector(".ll-share-item") && document.querySelector(".ll-number,.ll-rank-row")','summary');
+  const summary=await c.evaluate(`(()=>{
+    const all=selector=>[...document.querySelectorAll(selector)];
+    const n=el=>Number(el.firstChild.textContent.replaceAll(',',''));
+    const rows=all('.ll-share-item'),values=all('.ll-share-count').map(n);
+    const total=values.reduce((a,b)=>a+b,0);
+    const metrics=all('.ll-number').map(n);
+    const valid=rows.every((a,i)=>{
+      const pct=a.querySelector('.ll-share-pct').textContent.replace(/[<>%]/g,'');
+      return a.search.includes('library=1')&&Math.abs(Number(pct)-100*values[i]/total)<=0.101;
+    });
+    const ring=document.querySelector('.ll-center');
+    const shown=ring?n(ring.firstChild):metrics[0];
+    rows[0].focus({preventScroll:true});
+    const focused=rows[0].hasAttribute('data-active')&&(!ring||ring.textContent.includes(rows[0].querySelector('.ll-share-label').textContent));
+    rows[0].blur();
+    return {total,shown,valid,focused,rows:rows.length,first:values[0],metrics,ranking:all('.ll-rank-row').length};
+  })()`);
+  assert.equal(summary.total,summary.shown);
+  assert.ok(summary.valid && summary.focused && summary.total>0);
+  assert.ok(page==='工程'?summary.ranking>0:summary.metrics.length>0);
+  for(const [selector,expected] of [['.ll-share-item',summary.first],...(page==='文娱'?[['a.ll-metric:nth-child(2)',summary.metrics[1]]]:[])]) {
+    await click(selector);
+    await check('document.querySelector(".arc-status") && location.search.includes("library=1")','drill-down');
+    assert.equal(await c.evaluate('parseInt(document.querySelector(".arc-status").textContent,10)'),expected);
+    assert.ok(await c.evaluate('document.querySelector(".insights").offsetHeight===0'));
+    await c.evaluate('history.back()');await check('document.querySelector(".arc-preview") && document.querySelector(".insights").offsetHeight','return from summary');
+  }
+  if(page==='工程'){
+    await click('.ll-rank-row');await check('document.querySelector("dialog[open] .arc-article")','ordered item');
+    await click('dialog .arc-button');await check('!document.querySelector("dialog[open]")','close ranked item');
+  }
+  console.log('summary',page,summary.total,summary.rows);
+}
 async function verify(page,w,theme){
   if(page==='工程')await verifyEngineering(w,theme);else await navigate(page,theme);
   await check('document.querySelector(".arc-tile") && document.querySelector(".lifelog-heat-cell")','preview');
@@ -94,6 +127,7 @@ async function verify(page,w,theme){
   }
   if(page==='健康体育')await check('document.querySelector(".lifelog-stack-hit") && document.querySelector(".lifelog-line-svg")','charts');
   await delay(400);await c.shot(page+'-'+w+'-'+theme);
+  await verifyInsights(page);
   if(page==='文娱'){
     await click('.arc-list');await check('document.querySelector("[data-library] .arc-tile") && location.search.includes("list=")','rank filter');
     assert.ok(await c.evaluate('document.querySelectorAll(".arc-tile").length<=10 && document.querySelector(".arc-tile").textContent.includes("#1")'));
@@ -133,6 +167,7 @@ async function verify(page,w,theme){
 }
 try {
   await c.open();await c.send('Network.enable');
+  await c.send('Emulation.setFocusEmulationEnabled',{enabled:true});
   for(const path of ['/api/pages/health-local/content/','/assets/visuals/private/detail.mjs','/assets/local.css','/archive/v1/media/42','/archive/v1/sport/index?sql=test'])assert.equal((await fetch(origin+path)).status,404);
   for(const w of [390,1440]){
     await c.viewport(w,w===390?844:1080,w===390);

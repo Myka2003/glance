@@ -1,0 +1,1 @@
+<lifelog-visual data-scope="public" data-type="metric" data-values="{{ .JSON.String (.Options.StringOr "metricPath" "metrics") }}"></lifelog-visual>

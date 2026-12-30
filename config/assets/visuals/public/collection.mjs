@@ -160,8 +160,10 @@ export function mount(root,[[domain],[spec]],{signal}) {
   const close=()=>{if(history.state?.from)history.back();else go({...state(),item:''},true);};
   popup.addEventListener('cancel',e=>{e.preventDefault();close();},{signal});
   popup.addEventListener('click',e=>{if(e.target===popup)close();},{signal});
-  root.addEventListener('click',e=>{
-    const a=e.target.closest('a[data-arc]');
+  // Optional sibling summary links share history with this collection. No global interception.
+  const scope=root.closest('[data-collection-scope]')||root;
+  scope.addEventListener('click',e=>{
+    const a=e.target.closest('a[data-arc], [data-collection-links] a[href^="?"]');
     if(!a||e.button!==0||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
     e.preventDefault();const next=readRoute(a.search);
     if(next.item&&!popup.open)returnTo=a;

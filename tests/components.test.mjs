@@ -42,7 +42,7 @@ test('locked packages and profiles match actual page bindings', () => {
     assert.match(pin.ref, /^[a-f0-9]{40}$/);
     const path = `components/${scope}/${name}.txt`;
     // Compatible templates stay pinned for older profiles; new collection composes detail dynamically.
-    assert.ok(health.includes(path) || media.includes(path) || ['rating-card','poster-wall','list-strip','track-vector','detail'].includes(name),name);
+    assert.ok(health.includes(path) || media.includes(path) || read('config/pages/engineering.yml').includes(path) || ['rating-card','poster-wall','list-strip','track-vector','detail'].includes(name),name);
     const body = read('config/' + path);
     if (pin.files['view.mjs'])
       assert.ok(body.includes(`data-scope="${scope}" data-type="${name}"`));
@@ -53,7 +53,10 @@ test('one reusable wall per domain; no detail preload', () => {
   for(const file of ['health','media','engineering']){
     const p=read('config/pages/'+file+'.yml');
     assert.equal(p.split('components/public/collection.txt').length-1,1);
-    assert.doesNotMatch(p,/sport\.(points|latest)|rawSql:/);
+    assert.doesNotMatch(p,/sport\.(points|latest)|rawSql:|engineering-calendar|eng-stats/);
+    assert.match(p,/head-widgets:[\s\S]+heatmap\.txt\n  columns:/);
+    assert.match(p,/components\/public\/distribution\.txt/);
+    assert.ok(p.includes('components/public/'+(file==='engineering'?'ranking':'metric')+'.txt'));
   }
   assert.match(read('config/assets/app.css'),/--archive-standard: 1200px/);
 });

@@ -68,7 +68,9 @@ class Visual extends HTMLElement {
   connectedCallback() {
     this.removeAttribute('data-ready');
     this.removeAttribute('data-error');
-    observer.observe(this);
+    // The archive owns URL state, including library deep links below the fold.
+    if (this.dataset.type === 'collection') this.mount();
+    else observer.observe(this);
   }
   disconnectedCallback() {
     observer.unobserve(this);

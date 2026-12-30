@@ -149,6 +149,13 @@ PRE_SPORTS_WEB = 'localhost/glance-web@sha256:04a09b434901a19dd94606ab8ee323e817
 PRE_ARCHIVE_WEB = 'localhost/glance-web@sha256:e5f41b53bb50b2b09f27727bb9ca6171e4f5bc415ab4b272cc4ea62c3710f8c7'
 
 
+PRE_INSIGHTS_WEB = 'localhost/glance-web@sha256:1b74d665a9c237c012af6fa8f9c9aa506f26065ae05fc22fddc68258aac53425'
+
+
+def has_insights(state):
+    return has_archive(state) and state['web']['image'] != PRE_INSIGHTS_WEB
+
+
 def has_archive(state):
     return state['web']['image'] not in (PRE_SPORTS_WEB, PRE_ENGINEERING_WEB, PRE_ARCHIVE_WEB)
 
@@ -160,6 +167,23 @@ def archive_probe(html, domain):
     require(match and not any(k in html for k in blocked), 'archive preview unavailable')
     [name], [model] = json.loads(unescape(match[1].decode()))
     require(name == domain and model['total'] > 0 and model['tabs'][0]['items'], 'empty archive')
+
+
+def summary_probe(html, domain):
+    def values(name):
+        match = re.search(b'data-type="'+name+b'"[^>]+?data-values="([^"]+)"', html)
+        require(match, 'missing summary visual')
+        return json.loads(unescape(match[1].decode()))
+    labels, counts, links, colors = values(b'distribution')
+    require(labels and len(set(labels)) == len(labels) == len(counts) == len(links) == len(colors)
+            and all(type(n) is int and n >= 0 for n in counts) and sum(counts) > 0
+            and all(link.startswith('?library=1&') for link in links), 'bad distribution')
+    if domain == 'engineering':
+        tabs = values(b'collection')[1][0]['tabs']
+        require(sum(counts) == sum(t['total'] for t in tabs if t['id']=='repository')
+                and values(b'ranking')[0], 'bad repository denominator')
+    else:
+        require(values(b'metric')[1][0] == sum(counts), 'inconsistent metric')
 
 
 def sports_probe(port, state):
@@ -175,6 +199,8 @@ def sports_probe(port, state):
                 b'data-type="detail"', b'data-type="line"', b'data-type="stack"']
     if has_archive(state):
         archive_probe(html, 'sport')
+        if has_insights(state):
+            summary_probe(html, 'sport')
         required = [b'data-type="heatmap"', b'data-type="line"', b'data-type="stack"']
     blocked = [b'widget-error', b'data-values="[]"', b'data-values=""', b'location_name',
                b'rawSql', b'Bearer ', b'activity.session', b'geo.track_points', b'raw.external_event']
@@ -194,12 +220,17 @@ def engineering_probe(port, state):
         get(port, content, 404)
         return
     get(port, page)
-    get(port, '/assets/engineering.js')
     html = get(port, content)
+    if has_insights(state):
+        require(b'data-activity-year=' not in html and b'engineering-calendar' not in html, 'extra calendar stats')
+        summary_probe(html, 'engineering')
+    else:
+        get(port, '/assets/engineering.js')
+        require(b'data-activity-year="' in html, 'legacy stats missing')
     blocked = [b'widget-error', b'rawSql', b'Bearer ', b'repository_id', b'is_private',
                b'raw.external_event', b'engineering.repository', b'account_id']
     match = re.search(rb'data-type="heatmap" data-values="([^"]+)"', html)
-    require(match and b'data-activity-year="' in html and not any(s in html for s in blocked), 'engineering contract')
+    require(match and not any(s in html for s in blocked), 'engineering contract')
     dates, weeks, weekdays, counts, weights, labels = json.loads(unescape(match[1].decode()))
     require(len(dates) > 0 and all(len(c) == len(dates) for c in (weeks, weekdays, counts, weights, labels))
             and all(re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', d) for d in dates)
@@ -213,6 +244,10 @@ def probe(port, state):
     media = get(port, "/api/pages/%E6%96%87%E5%A8%B1/content/")
     if has_archive(state):
         archive_probe(media, 'media')
+        if has_insights(state):
+            summary_probe(media, 'media')
+            for part in ('distribution', 'metric', 'ranking'):
+                get(port, '/assets/visuals/public/' + part + '.mjs')
         archive_probe(get(port,'/api/pages/%E5%B7%A5%E7%A8%8B/content/'), 'engineering')
         get(port, '/assets/visuals/public/collection.mjs')
     require((has_archive(state) or media.count(b"lifelog-work-row") >= 1) and media.count(b"/assets/covers/") >= 20

@@ -1,42 +1,25 @@
 - name: 工程
+  head-widgets:
+    - type: custom-api
+      title: 工程热力
+      url: ${LIFELOG_QUERY_URL}/api/ds/query
+      method: POST
+      cache: 15m
+      headers:
+        Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
+        Content-Type: application/json
+      body-type: json
+      body:
+        queries:
+          - refId: heatDays
+            queryId: engineering.github.heat
+          - refId: years
+            queryId: engineering.github.years
+      template: |
+        $include: ../components/public/heatmap.txt
   columns:
     - size: full
       widgets:
-        - type: custom-api
-          title: GitHub · 个人仓库活跃度
-          url: ${LIFELOG_QUERY_URL}/api/ds/query
-          method: POST
-          cache: 15m
-          headers:
-            Authorization: Bearer ${LIFELOG_QUERY_TOKEN}
-            Content-Type: application/json
-          body-type: json
-          body:
-            queries:
-              - refId: heatDays
-                queryId: engineering.github.heat
-              - refId: years
-                queryId: engineering.github.years
-          template: |
-            <engineering-calendar class="eng-calendar">
-            $include: ../components/public/heatmap.txt
-            {{- $counts := .JSON.Array "results.years.frames.0.data.values.1" -}}
-            {{- $days := .JSON.Array "results.years.frames.0.data.values.2" -}}
-            {{- $runs := .JSON.Array "results.years.frames.0.data.values.3" -}}
-            {{- $through := .JSON.Array "results.years.frames.0.data.values.4" -}}
-            <div aria-live="polite">
-            {{- range $i, $year := .JSON.Array "results.years.frames.0.data.values.0" -}}
-              <section data-activity-year="{{ $year.String "" }}" {{ if $i }}hidden{{ end }}>
-                <dl class="eng-stats">
-                  <div><dt class="size-h5 color-subdue">年度活动</dt><dd class="size-h1 color-highlight">{{ (index $counts $i).String "" }} <span class="size-h5">次</span></dd></div>
-                  <div><dt class="size-h5 color-subdue">活跃天数</dt><dd class="size-h1 color-highlight">{{ (index $days $i).String "" }} <span class="size-h5">天</span></dd></div>
-                  <div><dt class="size-h5 color-subdue">最长连续</dt><dd class="size-h1 color-highlight">{{ (index $runs $i).String "" }} <span class="size-h5">天</span></dd></div>
-                </dl>
-                <p class="size-h6 color-subdue">截至 {{ (index $through $i).String "" }} · 北京时间 · 已选个人仓库的建仓、默认分支提交、Issue、PR 和评审</p>
-              </section>
-            {{- end -}}
-            </div>
-            </engineering-calendar>
         - type: custom-api
           title: 记录库
           hide-header: true
@@ -46,5 +29,20 @@
           cache: 15m
           options:
             layout: project
+            collectionPath: wall
+            shape: ring
+            center: 公开仓库
           template: |
-            $include: ../components/public/collection.txt
+            <div data-collection-scope>
+              <div class="insights insights-project" data-collection-links>
+                <section aria-label="最近创建">
+                  <h2 class="insight-title size-h2 color-highlight">最近创建</h2>
+                  $include: ../components/public/ranking.txt
+                </section>
+                <section aria-label="仓库主语言">
+                  <h2 class="insight-title size-h2 color-highlight">仓库主语言</h2>
+                  $include: ../components/public/distribution.txt
+                </section>
+              </div>
+              $include: ../components/public/collection.txt
+            </div>

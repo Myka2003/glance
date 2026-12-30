@@ -8,7 +8,10 @@
     "stack": "Myka2003/glance-stackbar",
     "detail": "Myka2003/glance-activity-detail",
     "track-vector": "Myka2003/track-vector",
-    "collection": "Myka2003/glance-collection"
+    "collection": "Myka2003/glance-collection",
+    "metric": "Myka2003/glance-metric",
+    "distribution": "Myka2003/glance-distribution",
+    "ranking": "Myka2003/glance-ranking"
   },
   "private": {}
 }

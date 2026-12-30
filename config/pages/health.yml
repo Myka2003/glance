@@ -70,4 +70,14 @@
           options:
             layout: track
           template: |
-            $include: ../components/public/collection.txt
+            <div data-collection-scope>
+              <div class="insights" data-collection-links>
+                <section aria-label="累计统计">
+                  $include: ../components/public/metric.txt
+                </section>
+                <section aria-label="各运动类型场次占比">
+                  $include: ../components/public/distribution.txt
+                </section>
+              </div>
+              $include: ../components/public/collection.txt
+            </div>

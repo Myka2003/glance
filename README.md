@@ -19,6 +19,16 @@
 
 本地联调：用公开 reader 和已验证的同源图片映射运行查询服务，PUBLIC_PRELOAD_FILE 指向查询仓 scripts/legacy-media.json。运行 ./dev.sh 18080 后，再运行 PREVIEW_PORT=18081 WEB_PORT=18080 QUERY_PORT=18083 node scripts/preview-router.mjs，浏览 http://127.0.0.1:18081/。封面目录和 Grid Hero 另按部署约定装配。
 
+## 独立统计组件
+
+三个领域复用同一个纯热图。摘要从归档 preview 的等长列数组装配，与日历的年选择无关。文娱以经历计数（仅收藏不计，二刷两次），运动按场，工程一座已上架的公开仓库只计一个主语言，未标注也计入分母。对账见数据仓 db/queries/archive-insights.sql。无新增数据库请求。
+
+- [Metric](https://github.com/Myka2003/glance-metric)：单个数字或一排指标，metrics 为标签/数值/单位/链接。
+- [Distribution](https://github.com/Myka2003/glance-distribution)：分段条或环形图，distribution 为类别/权重/链接/色号。完整分母不截前五项。
+- [Ranking](https://github.com/Myka2003/glance-ranking)：有序列表，ranking 为名称/值/说明/链接。
+
+各组件只接受当前页面查询串链接。放在 data-collection-scope 内的 data-collection-links 区域时，与同一集合共享浏览历史；筛选和详情可深链，独立装配则使用普通链接。旧版工程摘要由旧镜像继续使用；新版本设置 collectionPath: wall。
+
 ## 改动入口
 
 | 改什么 | 仓库或文件 |

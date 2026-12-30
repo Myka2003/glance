@@ -33,7 +33,8 @@ test('all data widgets use the same runtime-only server address and token', () =
     assert.equal((page.match(/Bearer \$\{LIFELOG_QUERY_TOKEN\}/g) || []).length, urls);
     assert.equal((page.match(name === 'health' ? /queryId: sport\./g : name === 'engineering' ? /queryId: engineering\.github\./g : /queryId: media\./g) || []).length, queries);
     if (name === 'engineering') {
-      assert.match(page, /title: GitHub/);
+      assert.match(page, /title: 工程热力/);
+      assert.doesNotMatch(page,/data-activity-year|engineering-calendar|eng-stats/);
       assert.match(page, /include: .*public\/heatmap\.txt/);
       assert.doesNotMatch(page, /rawSql|repository_id|is_private|github\.com|GITHUB_TOKEN/);
     }

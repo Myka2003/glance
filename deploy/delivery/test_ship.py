@@ -23,19 +23,32 @@ class Delivery(unittest.TestCase):
             ship.sports_probe(18085, {'web': {'image':ship.PRE_SPORTS_WEB}})
             self.assertEqual([c.args[-1] for c in fetch.call_args_list], [404,404])
 
-    def test_engineering_aggregate_only(self):
+    def test_pre_insights_engineering_and_basic_projection(self):
         sample = (b'data-type="heatmap" data-values="[[&#34;2026-01-01&#34;],[0],[3],[2],[2],[&#34;&#34;]]" '
                   b'data-activity-year="2026"')
         for bad in (b'',b'widget-error',b'rawSql',b'repository_id',b'is_private',b'Bearer '):
             with patch.object(ship, 'get', return_value=sample+bad):
                 if bad:
                     with self.assertRaises(ValueError):
-                        ship.engineering_probe(18086, {'web':{'image':'new'}})
+                        ship.engineering_probe(18086, {'web':{'image':ship.PRE_INSIGHTS_WEB}})
                 else:
-                    ship.engineering_probe(18086, {'web':{'image':'new'}})
+                    ship.engineering_probe(18086, {'web':{'image':ship.PRE_INSIGHTS_WEB}})
         with patch.object(ship,'get') as fetch:
             ship.engineering_probe(18085,{'web':{'image':ship.PRE_ENGINEERING_WEB}})
             self.assertEqual([c.args[-1] for c in fetch.call_args_list], [404,404])
+
+    def test_new_heatmap_rejects_old_row_and_requires_whole_repos(self):
+        sample = (b'data-type="heatmap" data-values="[[&#34;2026-01-01&#34;],[0],[3],[2],[2],[&#34;&#34;]]" '
+                  b'data-type="distribution" data-values="[[&#34;CSS&#34;],[2],[&#34;?library=1&amp;a=1&#34;],[1]]" '
+                  b'data-type="ranking" data-values="[[1],[2],[3],[4]]" '
+                  b'data-type="collection" data-values="[[&#34;engineering&#34;],[{&#34;tabs&#34;:[{&#34;id&#34;:&#34;repository&#34;,&#34;total&#34;:2}]}]]"')
+        for html in (sample,sample+b'data-activity-year=',sample+b'account_id',sample.replace(b'CSS&#34;],[2]',b'CSS&#34;],[1]')):
+            with patch.object(ship, 'get', return_value=html):
+                if html == sample:
+                    ship.engineering_probe(18086, {'web':{'image':'new'}})
+                else:
+                    with self.assertRaises(ValueError):
+                        ship.engineering_probe(18086, {'web':{'image':'new'}})
 
     def test_archive_probe_requires_real_preview_not_private_fields(self):
         html = (b'data-type="collection" data-layout="track" '

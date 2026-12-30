@@ -30,4 +30,14 @@
           options:
             layout: poster
           template: |
-            $include: ../components/public/collection.txt
+            <div data-collection-scope>
+              <div class="insights" data-collection-links>
+                <section aria-label="累计统计">
+                  $include: ../components/public/metric.txt
+                </section>
+                <section aria-label="各媒介记录占比">
+                  $include: ../components/public/distribution.txt
+                </section>
+              </div>
+              $include: ../components/public/collection.txt
+            </div>

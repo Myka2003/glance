@@ -99,6 +99,12 @@ export function mount(root, columns, { svg, signal, tip }) {
           }
         }
       }
+    // The current year can be partial. Reveal the last available date, not a blank December.
+    const last=plot.querySelector('.lifelog-heat-cell:last-child');
+    if(last && scroll.scrollWidth>scroll.clientWidth) {
+      const box=last.getBoundingClientRect();
+      scroll.scrollLeft+=box.right-scroll.getBoundingClientRect().right+box.width;
+    }
   }
   if (!choices.length) {
     root.textContent = '暂无数据';

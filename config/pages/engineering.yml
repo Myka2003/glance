@@ -28,6 +28,7 @@
           url: ${LIFELOG_QUERY_URL}/archive/v1/engineering/preview
           cache: 15m
           options:
+            explore: enabled
             layout: project
             collectionPath: wall
             shape: ring

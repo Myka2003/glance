@@ -19,6 +19,12 @@
 
 本地联调：用公开 reader 和已验证的同源图片映射运行查询服务，PUBLIC_PRELOAD_FILE 指向查询仓 scripts/legacy-media.json。运行 ./dev.sh 18080 后，再运行 PREVIEW_PORT=18081 WEB_PORT=18080 QUERY_PORT=18083 node scripts/preview-router.mjs，浏览 http://127.0.0.1:18081/。封面目录和 Grid Hero 另按部署约定装配。
 
+## 记录库内页
+
+文娱 → 我的列表 → 全部列表（?library=1&view=lists）。目录取同一公开 index 的 groups，首页预览数量不限制目录。支持搜列表/作品、按媒介与作品数筛选排序，单个列表为 ?library=1&list=<公开 UUID>。仅展示有公开作品的正式列表；不假定上游账户所有收藏都已同步。
+
+启用 explore: enabled 时，库内可切换 view=timeline / calendar / stats。七个可移植组件（sparkline、comparison、progress、histogram、treemap、timeline、calendar）在访问时加载，不增加首页查询或传出原始数据。按可用日期统计：每次消费、每场运动、公开仓库创建。月度对比为截至最新记录所在月的已收录数量，不等于完整日历月；点位缺失不表示没有运动或心率。
+
 ## 独立统计组件
 
 三个领域复用同一个纯热图。摘要从归档 preview 的等长列数组装配，与日历的年选择无关。文娱以经历计数（仅收藏不计，二刷两次），运动按场，工程一座已上架的公开仓库只计一个主语言，未标注也计入分母。对账见数据仓 db/queries/archive-insights.sql。无新增数据库请求。

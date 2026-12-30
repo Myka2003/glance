@@ -115,6 +115,34 @@ async function verifyInsights(page) {
   }
   console.log('summary',page,summary.total,summary.rows);
 }
+async function verifyLibrary(w,theme){
+  await navigate('文娱',theme);
+  await check('document.querySelector(".arc-all-lists")','directory link');
+  const n=await c.evaluate('Number(document.querySelector(".arc-all-lists").textContent.match(/[0-9]+/)[0])');
+  await click('.arc-all-lists');
+  await check('document.querySelector(".arc-directory .arc-group-card")','directory');
+  const result=await c.evaluate('({count:document.querySelectorAll(".arc-group-card").length,shown:parseInt(document.querySelector(".arc-status").innerText),preview:!!document.querySelector(".arc-preview")})');
+  assert.equal(result.count,Math.min(n,12));assert.equal(result.shown,n);assert.equal(result.preview,false);
+  await delay(350);await c.shot('lists-'+w+'-'+theme);
+  await c.evaluate('(()=>{let i=document.querySelector(".arc-tools input");i.value=document.querySelector(".arc-group-card h3").innerText;i.dispatchEvent(new Event("input"))})()');
+  const previous=await c.evaluate('location.href');await click('.arc-group-card');
+  await check('document.querySelector(".arc-up") && document.querySelector(".arc-tile")?.innerText.includes("#1")','list rank order');
+  await click('.arc-tile');await check('document.querySelector("dialog[open] .arc-article")','list detail');
+  await click('dialog .arc-button');await check('!document.querySelector("dialog[open]")','back from list item');
+  await click('.arc-up');await check('document.querySelector(".arc-group-card")','return to directory');
+  assert.equal(await c.evaluate('location.href'),previous);
+  await c.send('Page.reload',{ignoreCache:true});await delay(450);await check('document.querySelector(".arc-tools input")?.value && document.querySelector(".arc-group-card")','directory deep link');
+  await click('.arc-subnav a[href*=stats]');await check('document.querySelector(".ll-bin") && document.querySelector(".ll-compare") && document.querySelector(".ll-spark") && document.querySelector(".ll-map")','stats');
+  await c.evaluate('document.querySelector(".arc-analysis-panel:last-child").scrollIntoView({block:"center",behavior:"instant"})');
+  await check('document.querySelector(".ll-coverage")','coverage');await c.evaluate('window.scrollTo({top:0,behavior:"instant"})');await delay(160);await c.shot('statistics-'+w+'-'+theme);
+  await click('.ll-spark-hits a:last-child');await check('document.querySelector(".ll-day[href]")','month');
+  await c.shot('calendar-'+w+'-'+theme);await click('.ll-day[href]');await check('location.search.includes("day=") && document.querySelector(".arc-stream .ll-event")','day');
+  await click('.ll-event');await check('document.querySelector("dialog[open] .arc-article")','timeline detail');
+  await click('dialog .arc-button');await check('!document.querySelector("dialog[open]")','close timeline detail');
+  await click('.arc-subnav a[href*=timeline]');await check('!location.search.includes("day=") && document.querySelector(".arc-stream .ll-event")','timeline');
+  await c.shot('timeline-'+w+'-'+theme);
+  const end=await stats();assert.equal(end.failed+end.overflow,0);console.log('library',w,theme,n);
+}
 async function verify(page,w,theme){
   if(page==='工程')await verifyEngineering(w,theme);else await navigate(page,theme);
   await check('document.querySelector(".arc-tile") && document.querySelector(".lifelog-heat-cell")','preview');
@@ -171,7 +199,10 @@ try {
   for(const path of ['/api/pages/health-local/content/','/assets/visuals/private/detail.mjs','/assets/local.css','/archive/v1/media/42','/archive/v1/sport/index?sql=test'])assert.equal((await fetch(origin+path)).status,404);
   for(const w of [390,1440]){
     await c.viewport(w,w===390?844:1080,w===390);
-    for(const theme of ['default','default-light'])for(const page of ['文娱','健康体育','工程'])await verify(page,w,theme);
+    for(const theme of ['default','default-light']){
+      await verifyLibrary(w,theme);
+      for(const page of ['文娱','健康体育','工程'])await verify(page,w,theme);
+    }
   }
   assert.equal(c.errors.length,0,'browser errors');
 }catch(e){console.error('Browser check failed:',e.message,await stats().catch(()=>null));process.exitCode=1;}finally{await c.close()}

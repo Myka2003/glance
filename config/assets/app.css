@@ -904,6 +904,29 @@ lifelog-visual[data-type='detail'] {
 /* No surface around a collection: rhythm, headings and alignment carry hierarchy. */
 lifelog-visual[data-type=collection] { container: archive / inline-size; min-height: 10rem; }
 .arc-main { padding-block: 1.6rem 4.8rem; }
+.arc-heading h2,.arc-group-card h3 { min-width:0; overflow-wrap:anywhere; }
+.arc-subnav { display:flex; flex-wrap:wrap; gap:.4rem 2.4rem; margin-bottom:2.4rem; border-bottom:1px solid var(--color-separator); }
+.arc-subnav a { padding-block:1.2rem; border-bottom:2px solid transparent; }
+.arc-subnav a:is(:hover,[aria-current]) { color:var(--color-text-highlight); border-color:var(--color-primary); }
+.arc-tools select { max-width:100%; }
+.arc-groups,.arc-analysis,.arc-month-layout { display:grid; gap:2.4rem; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.arc-groups { grid-template-columns:repeat(3,minmax(0,1fr)); row-gap:3.2rem; }
+.arc-group-card { display:grid; gap:.8rem; min-width:0; align-content:start; }
+.arc-stack { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.4rem; margin-bottom:.8rem; }
+.arc-stack > * { width:100%; height:auto; aspect-ratio:2/3; object-fit:cover; border-radius:var(--border-radius); }
+.arc-group-card h3 { font-weight:500; }
+.arc-group-card:is(:hover,:focus-visible) h3 { color:var(--color-primary); }
+.arc-directory,.arc-stream,.arc-analysis,.arc-month-layout { padding-block:1.6rem; }
+.arc-stream { max-width:var(--archive-reading,76rem); margin-inline:auto; }
+.arc-analysis-panel { min-width:0; border-block-start:1px solid var(--color-separator); padding-block:1.6rem; }
+.arc-scope { padding-block:.8rem; }
+.arc-month-layout .arc-tools { margin-bottom:1.6rem; }
+@container archive (max-width:1000px) { .arc-groups { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container archive (max-width:740px) {
+  .arc-groups,.arc-analysis,.arc-month-layout { grid-template-columns:1fr; }
+  .arc-subnav { column-gap:1.6rem; margin-bottom:1.6rem; }
+}
+@container archive (max-width:360px) { .arc-subnav { column-gap:1rem; } }
 .arc-main, .arc-block, .arc-copy, .arc-tile { min-width: 0; }
 .arc-highlights { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); gap: 2.4rem; margin-bottom: 4.8rem; }
 .arc-highlights > :first-child { grid-column: span 5; }
@@ -1068,3 +1091,48 @@ lifelog-visual[data-type=ranking] { container: ranking / inline-size; }
 .ll-rank-note,.ll-rank-value { max-width:33%; overflow-wrap:anywhere; }
 a.ll-rank-row:is(:hover,:focus-visible) .ll-rank-name { color:var(--color-primary); }
 @container ranking (max-width:40rem){ .ll-rank-note { display:none; } .ll-rank-row { min-height:4.4rem; gap:.8rem; } }
+
+/* component: sparkline */
+.ll-spark { position:relative; height:8rem; }
+.ll-spark svg { width:100%; height:100%; }
+.ll-spark-hits { position:absolute; inset:0; display:flex; }
+.ll-spark-hits > * { flex:1; }
+.ll-spark-hits > :is(:hover,:focus-visible) { background:var(--color-separator); outline-offset:-2px; }
+.ll-spark-axis { display:flex; justify-content:space-between; margin-top:.4rem; }
+
+/* component: comparison */
+.ll-compare { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.8rem 1.6rem; align-items:baseline; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.ll-compare > :nth-child(even) { text-align:right; }
+
+/* component: progress */
+.ll-coverage { display:flex; flex-wrap:wrap; justify-content:space-between; gap:1.2rem; align-items:center; font-variant-numeric:tabular-nums; }
+.ll-coverage progress { width:100%; height:.8rem; border:none; border-radius:var(--border-radius); accent-color:var(--lifelog-s0); background:var(--color-separator); overflow:hidden; }
+.ll-coverage progress::-webkit-progress-bar { background:var(--color-separator); }
+.ll-coverage progress::-webkit-progress-value { background:var(--lifelog-s0); }
+
+/* component: histogram */
+.ll-bins { display:flex; gap:.8rem; overflow:auto; }
+.ll-bin { flex:1 0 3.2rem; text-align:center; font-variant-numeric:tabular-nums; }
+.ll-bin > div { height:10rem; display:flex; align-items:end; margin-block:.8rem; border-bottom:1px solid var(--color-separator); }
+.ll-bin i { background:var(--lifelog-s1); width:100%; border-radius:var(--border-radius) var(--border-radius) 0 0; }
+
+/* component: treemap */
+.ll-map { position:relative; height:18rem; }
+.ll-map-cell { position:absolute; display:grid; place-items:center; text-align:center; overflow:hidden; overflow-wrap:anywhere; border:2px solid var(--color-background); background:color-mix(in srgb,var(--tile) 32%,transparent); border-radius:var(--border-radius); }
+.ll-map-key { display:flex; gap:.8rem 1.6rem; flex-wrap:wrap; margin-block-start:1.2rem; }
+.ll-map-key > *::before { content:''; display:inline-block; background:var(--tile); width:.8rem; height:.8rem; border-radius:50%; margin-inline-end:.6rem; }
+a.ll-map-cell:hover,.ll-map-key a:hover { color:var(--color-primary); }
+
+/* component: timeline */
+.ll-period { margin-inline-start:.6rem; padding:0 0 1.6rem 2rem; border-inline-start:1px solid var(--color-separator); }
+.ll-period h3 { position:relative; font-weight:400; }
+.ll-period h3::before { content:''; position:absolute; left:-2.45rem; top:.5em; width:.8rem; aspect-ratio:1; border-radius:50%; background:var(--lifelog-s1); }
+.ll-event { display:flex; gap:1.2rem; align-items:center; justify-content:space-between; min-height:4.4rem; padding-block:.8rem; border-bottom:1px solid var(--color-separator); overflow-wrap:anywhere; }
+.ll-event > :last-child { text-align:right; flex:none; max-width:40%; }
+a.ll-event:is(:hover,:focus-visible) > :first-child { color:var(--color-primary); }
+
+/* component: calendar */
+.ll-month { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.4rem; text-align:center; font-variant-numeric:tabular-nums; }
+.ll-day { display:grid; align-content:start; gap:.4rem; min-height:5.6rem; padding-block:.6rem; color:var(--color-text-subdue); border-radius:var(--border-radius); background:var(--color-widget-background); }
+.ll-day:has(span) { color:var(--color-text-base); background:color-mix(in srgb,var(--lifelog-s1) 14%,transparent); }
+.ll-day[href]:is(:hover,:focus-visible) { outline:1px solid var(--color-primary); }

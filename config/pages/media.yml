@@ -28,6 +28,7 @@
           url: ${LIFELOG_QUERY_URL}/archive/v1/media/preview
           cache: 15m
           options:
+            explore: enabled
             layout: poster
           template: |
             <div data-collection-scope>

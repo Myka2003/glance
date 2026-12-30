@@ -81,11 +81,11 @@
     "collection": {
       "repo": "Myka2003/glance-collection",
       "scope": "public",
-      "ref": "c8b137338f11e2023c5a30bda8c67253a12405ce",
+      "ref": "ae0448f2dd8fe23e0fb88f17b8bf53e5bc28926a",
       "files": {
-        "template.txt": "09cac6c3ca5621bc93772a1c9093f492662f85f21c200a264be38cd8e19d46bc",
-        "style.css": "4b27e16fdb2e3e91ab6be33bad21a4a107fffc993048af46c957905be0c03dd1",
-        "view.mjs": "d3f262caa02fd55c74330556d6fbb3203ef9cb47d9a28ac40139b57974c01f1a"
+        "template.txt": "5a4cded3647d4365e97bd1c60f7bd8f995d30ac4fe7c0142c986f4e468f5e6c1",
+        "style.css": "2fd1785411eac6104de65e87951ab4e288d6147407f5b8fd3983d20e9cd187ae",
+        "view.mjs": "42c58d0ebb097cb5545b3bbbdff6a493580640accc22142e27e38f904bba19ef"
       }
     },
     "metric": {
@@ -117,9 +117,79 @@
         "style.css": "25578e5cbc45c12962411fca245b71089f5908317ba1093e41f871d1bbdcdbea",
         "view.mjs": "44d53f4182bbdcb3341d8e6c4c6bc8bac0dbf791141233008d79ad9beef04379"
       }
+    },
+    "sparkline": {
+      "repo": "Myka2003/glance-sparkline",
+      "scope": "public",
+      "ref": "fbd73075313c885d3ccc96de3ce7a25afc205f2a",
+      "files": {
+        "template.txt": "a958fd6583c51c4ca994b777aa42b09ec4b75f7dc64cbaa16852abf765b611d3",
+        "style.css": "76fff34d7defec04c2446431661ec545d4333e2a0e89ba612c9050b223a6aeb6",
+        "view.mjs": "c27efb9db96c3d051ef6b22102d0d2b7b8f9bfcc52b6a7a729d01454ee1e8b6c"
+      }
+    },
+    "comparison": {
+      "repo": "Myka2003/glance-comparison",
+      "scope": "public",
+      "ref": "b242eb3db1b492d82cb5d060d256e9f4e8ad90ff",
+      "files": {
+        "template.txt": "7a256c841d7a088f2fd7690ba38c633735b687a1f1f092bb218f7f0dc70fad10",
+        "style.css": "367aa1b15347c212c98bafbc69a4b64a899a0685bbedec3eca041e94867ae226",
+        "view.mjs": "21fc06fecd3e822dfc33c66bda01eea5e784e8e30a321d78486ef004dede8819"
+      }
+    },
+    "progress": {
+      "repo": "Myka2003/glance-progress",
+      "scope": "public",
+      "ref": "a10cab3c92e16ab4e2ef13eb8c62cd87e66572d7",
+      "files": {
+        "template.txt": "4c18d824cb6ea66918215a21f4ca4e7b89ce5ad87a32ef63d48aae9ab3baf856",
+        "style.css": "afd899f2b6e71f1fd671841d016782cb7947e5ac084e6633a0cc36b458f988e0",
+        "view.mjs": "a100655781512283ed0816c3b0abb525c2751e758c1994a5f41703dbff8fd29b"
+      }
+    },
+    "histogram": {
+      "repo": "Myka2003/glance-histogram",
+      "scope": "public",
+      "ref": "e57caacd7920bc8a3c14e43cbad66efcd0c8bc86",
+      "files": {
+        "template.txt": "afd9cf9fa9c00380ec488ffa46603114d61c48a064eb4bdb99d85c91186d66da",
+        "style.css": "406e7f907d73c9bc8c81ca793cbc261e3ea5515d77038c57a8b41c6e2a387f38",
+        "view.mjs": "bb1013c260fe09bfd3a2e540421bf844645fc52c7da8e319382e70a5ee09f7c5"
+      }
+    },
+    "treemap": {
+      "repo": "Myka2003/glance-treemap",
+      "scope": "public",
+      "ref": "ab18d756f86429f16e74733d86921c8d9676546e",
+      "files": {
+        "template.txt": "e36a4812fa847f63edbf3b83b8c65bdeecfe25b366f53fb068062d51962fdd3a",
+        "style.css": "fe956626411756fb85f6ef6b21c9d0cf9e93484f18e534c3eb1397499dc59df7",
+        "view.mjs": "0358fac13c8c3fd7035121d6c4d4c1f9f28ad538ae7da5c9f7411753c35607c7"
+      }
+    },
+    "timeline": {
+      "repo": "Myka2003/glance-timeline",
+      "scope": "public",
+      "ref": "ce639d53a43cd9fda361555c3f2e44c08f218213",
+      "files": {
+        "template.txt": "4b1fb9199a4a003a1eba9867745e1397c8887a91fde92d84d0dd57be43ad6ff8",
+        "style.css": "62132191ef8549a377de6c471b2d73e6ed36882139ed5c1b1548e555062c8923",
+        "view.mjs": "c765f9c5fb2ec43b4f3955092f034b40a8b9d56a19e5b3a3f0b274ce7932008e"
+      }
+    },
+    "calendar": {
+      "repo": "Myka2003/glance-calendar",
+      "scope": "public",
+      "ref": "8e3c83bd926f880365b9885746ce8d6d2b7a4640",
+      "files": {
+        "template.txt": "d9b48adffea83037b5e49fb830bba2782d35b930fd8b1f2e092a821a16e6d595",
+        "style.css": "07d0f43231f02a12a68803a8526802c9a8912f307a0b75bb91dce705ff1a9ba7",
+        "view.mjs": "01fc0cc1f39b9dd504ec21f12ef95178320439684c1e4fbae27b34a4c9d425c8"
+      }
     }
   },
-  "inputs": "7eda96a469f7f2bb6636e420762e95d1e32504ed5021b4ec77b3384a11ddc211",
+  "inputs": "c918ac2f3a36f285c531a0b52c3c338851d4692835b37dc2d9be7f6ef56f5b98",
   "outputs": {
     "config/components/public/rating-card.txt": "f160927237a4e76f278605c371ae1385b0aecd3ea32a09fbf943b274003df8a5",
     "config/components/public/poster-wall.txt": "8ba7dcec4064917afab04d095b534aa85af58f4579d2e404e6e73c5c9688bf35",
@@ -134,15 +204,29 @@
     "config/components/public/detail.txt": "91e92df558f3028096b2f6c478963f4b628c2de121b05575f79c8586d721c604",
     "config/assets/visuals/public/detail.mjs": "99b2d35c30d52a81d2c601f19c3a21467dec85431cce215c6d34798c143455b8",
     "config/components/public/track-vector.txt": "db3b27b59cb522dca512dd59dfcf64d164a7af376bb290f3dab82a224351041d",
-    "config/components/public/collection.txt": "50f9d4c7c1704873b624dc08e1ed7513b01a5a11df6fe054138dfb786037e734",
-    "config/assets/visuals/public/collection.mjs": "d3f262caa02fd55c74330556d6fbb3203ef9cb47d9a28ac40139b57974c01f1a",
+    "config/components/public/collection.txt": "1d4ac6f06d16180a9c84f71f781d6cda6b38e50206162b4182bad6731760835d",
+    "config/assets/visuals/public/collection.mjs": "42c58d0ebb097cb5545b3bbbdff6a493580640accc22142e27e38f904bba19ef",
     "config/components/public/metric.txt": "1d761642b195180c91a3548d7612fd68aa7bfa1a9541896c3a9bb4fedf57a703",
     "config/assets/visuals/public/metric.mjs": "6d18286ae736f720e642e7e14e4dc84adb76fdbeacb1f29d7ab59332e38f2f36",
     "config/components/public/distribution.txt": "b4813997418d3ee9377d2c70b62af674087372faed7c84a095130cbfc1c7e573",
     "config/assets/visuals/public/distribution.mjs": "2379ffe67280e64cbe0b0e8501be9ea51bd5ad0066dc5052630fe35fb4ed3b61",
     "config/components/public/ranking.txt": "61467c50d3a090e6e9031f294b907190cfd8f7c5cbbcf389b9d0d1a0c1f9bba1",
     "config/assets/visuals/public/ranking.mjs": "44d53f4182bbdcb3341d8e6c4c6bc8bac0dbf791141233008d79ad9beef04379",
-    "config/assets/app.css": "81105407c072e3838983e9d1bd56b3ca21f77c2f8e867eda7074adaf3274fd06",
-    "config/assets/local.css": "81105407c072e3838983e9d1bd56b3ca21f77c2f8e867eda7074adaf3274fd06"
+    "config/components/public/sparkline.txt": "e78917aa31ec28f3d7eae5644bd85985ce1b7eae534dc74ea42ba497ca44429f",
+    "config/assets/visuals/public/sparkline.mjs": "c27efb9db96c3d051ef6b22102d0d2b7b8f9bfcc52b6a7a729d01454ee1e8b6c",
+    "config/components/public/comparison.txt": "844991699d59499635b3395d3dad908455ad6f30a6ef1b0a89d755382097d36b",
+    "config/assets/visuals/public/comparison.mjs": "21fc06fecd3e822dfc33c66bda01eea5e784e8e30a321d78486ef004dede8819",
+    "config/components/public/progress.txt": "f9df434036f22e46594fa3a16ede79309f29c8417fa9f3e067cb3f84c0d482ad",
+    "config/assets/visuals/public/progress.mjs": "a100655781512283ed0816c3b0abb525c2751e758c1994a5f41703dbff8fd29b",
+    "config/components/public/histogram.txt": "329763c205794970fbac666a732a00bf6cd427c862d2b669e8eae8c34f569fe8",
+    "config/assets/visuals/public/histogram.mjs": "bb1013c260fe09bfd3a2e540421bf844645fc52c7da8e319382e70a5ee09f7c5",
+    "config/components/public/treemap.txt": "4deb089450fad67e9d6b845357b339fc45656949b37f7acf09c9cc0c94ce11f7",
+    "config/assets/visuals/public/treemap.mjs": "0358fac13c8c3fd7035121d6c4d4c1f9f28ad538ae7da5c9f7411753c35607c7",
+    "config/components/public/timeline.txt": "cf9a3aa242934135c6a6ee398e89ea1949e3298a9498da977f33d817b37552d2",
+    "config/assets/visuals/public/timeline.mjs": "c765f9c5fb2ec43b4f3955092f034b40a8b9d56a19e5b3a3f0b274ce7932008e",
+    "config/components/public/calendar.txt": "50795672a5377a8f9cad7b7d2d78acae952bc08bc666448ce8ca7945e659e50a",
+    "config/assets/visuals/public/calendar.mjs": "01fc0cc1f39b9dd504ec21f12ef95178320439684c1e4fbae27b34a4c9d425c8",
+    "config/assets/app.css": "082f65bc849f586286ee7309fea8401e00ae7189e96e19e8cb6a74e83b66fc73",
+    "config/assets/local.css": "082f65bc849f586286ee7309fea8401e00ae7189e96e19e8cb6a74e83b66fc73"
   }
 }

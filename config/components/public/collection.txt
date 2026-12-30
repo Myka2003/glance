@@ -1,1 +1,1 @@
-<lifelog-visual data-scope="public" data-type="collection" data-layout="{{ .Options.StringOr "layout" "poster" }}" data-values="{{ .JSON.String (.Options.StringOr "collectionPath" "cols") }}"></lifelog-visual>
+<lifelog-visual data-scope="public" data-type="collection" data-layout="{{ .Options.StringOr "layout" "poster" }}" data-explore="{{ .Options.StringOr "explore" "" }}" data-values="{{ .JSON.String (.Options.StringOr "collectionPath" "cols") }}"></lifelog-visual>

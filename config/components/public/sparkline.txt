@@ -1,0 +1,1 @@
+<lifelog-visual data-scope="public" data-type="sparkline" data-values="{{ .JSON.String (.Options.StringOr "sparklinePath" "points") }}"></lifelog-visual>

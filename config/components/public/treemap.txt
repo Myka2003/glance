@@ -1,0 +1,1 @@
+<lifelog-visual data-scope="public" data-type="treemap" data-values="{{ .JSON.String (.Options.StringOr "treemapPath" "areas") }}"></lifelog-visual>

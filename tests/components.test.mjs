@@ -41,8 +41,13 @@ test('locked packages and profiles match actual page bindings', () => {
     assert.equal(pin.scope, scope);
     assert.match(pin.ref, /^[a-f0-9]{40}$/);
     const path = `components/${scope}/${name}.txt`;
-    // Compatible templates stay pinned for older profiles; new collection composes detail dynamically.
-    assert.ok(health.includes(path) || media.includes(path) || read('config/pages/engineering.yml').includes(path) || ['rating-card','poster-wall','list-strip','track-vector','detail'].includes(name),name);
+    // Summary pages include templates. Library-only components load on demand.
+    const inside=['sparkline','comparison','progress','histogram','treemap','timeline','calendar'].includes(name);
+    if(inside){
+      assert.ok(read('config/assets/visuals/public/collection.mjs').includes("'"+name+"'"));
+      assert.ok([media,health,read('config/pages/engineering.yml')].every(s=>s.includes('explore: enabled')));
+    }
+    assert.ok(inside || health.includes(path) || media.includes(path) || read('config/pages/engineering.yml').includes(path) || ['rating-card','poster-wall','list-strip','track-vector','detail'].includes(name),name);
     const body = read('config/' + path);
     if (pin.files['view.mjs'])
       assert.ok(body.includes(`data-scope="${scope}" data-type="${name}"`));

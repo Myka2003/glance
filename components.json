@@ -11,7 +11,14 @@
     "collection": "Myka2003/glance-collection",
     "metric": "Myka2003/glance-metric",
     "distribution": "Myka2003/glance-distribution",
-    "ranking": "Myka2003/glance-ranking"
+    "ranking": "Myka2003/glance-ranking",
+    "sparkline": "Myka2003/glance-sparkline",
+    "comparison": "Myka2003/glance-comparison",
+    "progress": "Myka2003/glance-progress",
+    "histogram": "Myka2003/glance-histogram",
+    "treemap": "Myka2003/glance-treemap",
+    "timeline": "Myka2003/glance-timeline",
+    "calendar": "Myka2003/glance-calendar"
   },
   "private": {}
 }

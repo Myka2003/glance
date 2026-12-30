@@ -1,9 +1,12 @@
 // Public projection only. No database IDs, tokens or external requests.
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
-const keys=['library','kind','year','sort','q','page','list','reviews','item','events','language'];
+const keys=['library','view','month','day','kind','year','sort','q','page','list','reviews','item','events','language'];
 export function readRoute(search){
   const p=new URLSearchParams(search),id=k=>uuid.test(p.get(k))?p.get(k):'',str=k=>(p.get(k)||'').slice(0,96);
-  return {library:p.has('library'),kind:str('kind'),year:str('year'),sort:str('sort'),q:str('q'),language:str('language'),
+  const view=['lists','timeline','calendar','stats'].includes(str('view'))?str('view'):'';
+  const month=/^(19|20)\d{2}-(0[1-9]|1[0-2])$/.test(str('month'))?str('month'):'';
+  const day=/^\d{4}-\d{2}-\d{2}$/.test(str('day'))?str('day'):'';
+  return {library:p.has('library')||!!view||!!id('list'),view,month,day,kind:str('kind'),year:str('year'),sort:str('sort'),q:str('q'),language:str('language'),
     page:Math.min(99999,Math.max(1,parseInt(p.get('page'),10)||1)),item:id('item'),list:id('list'),reviews:p.has('reviews'),events:p.has('events')};
 }
 export function routeHref(state){
@@ -77,11 +80,63 @@ function wall(items,style,s){
   return box;
 }
 function section(title,action){return el('div','arc-heading',el('h2','size-h2 color-highlight',title),action);}
+export function groupIndex(groups,items){
+  const byId=new Map(groups.map(g=>[g.id,{...g,kinds:new Set(),labels:new Set(),words:[g.title]}]));
+  for(const item of items)for(const [id] of item.memberships||[]){
+    const g=byId.get(id);if(!g)continue;
+    g.kinds.add(item.kind);g.labels.add(item.label);g.words.push(item.title,item.by);
+  }
+  return [...byId.values()].map(({words,kinds,labels,...g})=>({...g,kinds:[...kinds],labels:[...labels],search:words.join(' ').toLowerCase()}));
+}
+export function dated(items,style){
+  const rows=style==='poster'?filter(items,{events:true}):items.filter(r=>style!=='project'||r.kind==='repository');
+  return rows.filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.day)).sort((a,b)=>b.day.localeCompare(a.day));
+}
+export function monthShift(month,n){
+  const date=new Date(month+'-01T00:00:00Z');date.setUTCMonth(date.getUTCMonth()+n);return date.toISOString().slice(0,7);
+}
+function visual(type,columns){
+  const node=el('lifelog-visual');Object.assign(node.dataset,{scope:'public',type,values:JSON.stringify(columns)});return node;
+}
+function listCard(g){
+  const cover=el('div','arc-stack',...Array.from({length:5},(_,i)=>image(g.covers?.[i])));
+  const name=el('h3','size-h2 color-highlight',g.title);
+  const row=el('div','arc-caption',name,muted('→'));
+  return link({library:true,list:g.id},'arc-group-card',cover,row,muted(compact(g.labels.join(' / '),g.total+' 部作品')));
+}
+function analyze(rows,style,focus){
+  const box=el('div','arc-analysis');
+  function panel(name,type,cols,sub=''){
+    const block=el('section','arc-analysis-panel',section(name,sub?muted(sub):null),visual(type,cols));box.append(block);
+  }
+  const byMonth=new Map(),counts=new Map(),buckets=[0,0,0,0,0,0];let covered=0;
+  for(const r of rows){
+    const m=r.day.slice(0,7),label=style==='project'?r.meta:r.label;
+    byMonth.set(m,(byMonth.get(m)||0)+1);
+    const group=counts.get(label)||{n:0,kind:r.kind};group.n++;counts.set(label,group);
+    if(style==='poster'){
+      const score=Number.isInteger(r.score)&&r.score>0&&r.score<=5?r.score:0;
+      buckets[score]++;if(score)covered++;
+    }else if(style==='track'?r.sig:r.meta&&r.meta!=='未标注')covered++;
+  }
+  const months=Array.from({length:12},(_,i)=>monthShift(focus,i-11));
+  const values=months.map(m=>byMonth.get(m)||0);
+  panel('每月记录','sparkline',[months,values,months.map(month=>routeHref({library:true,view:'calendar',month}))],'近 12 个月');
+  panel('月度对比','comparison',[[focus],[values.at(-1)],[values.at(-2)],[months.at(-2)]]);
+  const groups=[...counts.entries()].sort((a,b)=>b[1].n-a[1].n);
+  const paths=groups.map(([label,g])=>routeHref({library:true,kind:g.kind,events:style==='poster',language:style==='project'?label:''}));
+  panel(style==='project'?'仓库主语言':'分类构成','treemap',[groups.map(([k])=>k),groups.map(([,g])=>g.n),paths],'全部有日期记录');
+  if(style==='poster')panel('评分分布','histogram',[[1,2,3,4,5].map(i=>i+' 星').concat('未评'),buckets.slice(1).concat(buckets[0])],'按经历');
+  const label={poster:'已评分的经历',track:'有轨迹签名的运动',project:'已标注主语言的仓库'}[style];
+  panel('记录覆盖率','progress',[[label],[covered],[rows.length]]);
+  return box;
+}
 function highlights(spec,s){
   const layout=el('div','arc-highlights');
   for(const group of spec.highlights){
     const {mode,label,rows}=group;
-    const action=mode==='reviews'?link({library:true,reviews:true},'arc-more size-h6','全部评价 →'):null;
+    const action=mode==='reviews'?link({library:true,reviews:true},'arc-more size-h6','全部评价 →'):
+      mode==='lists'?link({library:true,view:'lists'},'arc-more arc-all-lists size-h6','全部列表 '+spec.groups.length+' →'):null;
     const box=el('section','arc-block',section(label,action));
     if(!rows.length)box.append(muted('暂无记录'));
     for(const r of rows){
@@ -121,7 +176,7 @@ function detail(r,style,s){
     if(r.series[0].length>1){
       const chart=el('lifelog-visual');Object.assign(chart.dataset,{scope:'public',type:'detail',values:JSON.stringify(r.series)});
       body.append(section('运动曲线',muted('相对时间 · 抽样')),chart);
-    }else body.append(muted('这次运动没有可用的时序曲线。'));
+    }else body.append(muted('这次运动的公开记录暂无采样曲线。'));
   }
   if(r.links?.length){
     body.append(section(r.timeline?'所属列表':r.section));
@@ -153,6 +208,7 @@ export function mount(root,[[domain],[spec]],{signal}) {
     const before=state();
     if(!replace) history.replaceState({...history.state,scroll:scrollY},'',location.href);
     const meta=replace?{...history.state}:{scroll:s.item?scrollY:0,from:!before.item&&!!s.item};
+    if(!replace&&before.view==='lists'&&s.list)meta.directory=true;
     if(s.item&&before.item)meta.from=history.state?.from;
     history[replace?'replaceState':'pushState'](meta,'',routeHref(s));
     draw(!s.item&&!replace?0:null);
@@ -163,9 +219,10 @@ export function mount(root,[[domain],[spec]],{signal}) {
   // Optional sibling summary links share history with this collection. No global interception.
   const scope=root.closest('[data-collection-scope]')||root;
   scope.addEventListener('click',e=>{
-    const a=e.target.closest('a[data-arc], [data-collection-links] a[href^="?"]');
+    const a=e.target.closest('a[data-arc], [data-collection-links] a[href^="?"],.arc-main lifelog-visual a[href^="?"]');
     if(!a||e.button!==0||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
     e.preventDefault();const next=readRoute(a.search);
+    if(a.classList.contains('arc-up')&&history.state?.directory){history.back();return;}
     if(next.item&&!popup.open)returnTo=a;
     const samePreview=!next.item&&!popup.open&&!next.library&&!state().library;
     go(next,samePreview||(popup.open&&!!next.item));
@@ -176,7 +233,7 @@ export function mount(root,[[domain],[spec]],{signal}) {
     const nav=el('nav','arc-tabs');nav.setAttribute('aria-label','分类');
     const all=(library&&!spec.tabs.some(t=>!t.id))?[{id:'',label:'全部'},...spec.tabs]:spec.tabs;
     for(const t of all){
-      const a=link({...s,item:'',kind:t.id,language:'',list:'',page:1},'size-h4',t.label);
+      const a=link({...s,item:'',kind:t.id,language:'',page:1},'size-h4',t.label);
       if(t.id===active)a.setAttribute('aria-current','true');nav.append(a);
     }
     return nav;
@@ -194,9 +251,82 @@ export function mount(root,[[domain],[spec]],{signal}) {
     }else block.append(muted('暂无记录'));
     main.append(block);
   }
+  function paged(s,rows,size,unit,render){
+    const pages=Math.max(1,Math.ceil(rows.length/size)),page=Math.min(pages,s.page);
+    const box=el('div','arc-results'),count=el('div','arc-status size-h6 color-subdue',rows.length+' '+unit+(pages>1?' · 第 '+page+' / '+pages+' 页':''));
+    count.setAttribute('role','status');box.append(count);
+    if(!rows.length)box.append(el('p','arc-blank','没有匹配的'+(unit==='个列表'?'列表':'记录')));
+    else box.append(render(rows.slice((page-1)*size,page*size)));
+    if(pages>1){
+      const jump=select('页码',Array.from({length:pages},(_,i)=>[i+1,'第 '+(i+1)+' 页']),page,p=>go({...s,page:Number(p)}));
+      box.append(el('nav','arc-pages',page>1&&link({...s,page:page-1},'arc-button','上一页'),jump,page<pages&&link({...s,page:page+1},'arc-button','下一页')));
+    }
+    return box;
+  }
+  function directory(s,data){
+    const groups=groupIndex(data.groups,data.items);
+    const input=el('input','arc-input');input.type='search';input.placeholder='搜索列表或其中的作品';input.setAttribute('aria-label',input.placeholder);input.maxLength=96;input.value=s.q;
+    const order=select('列表排序',[['','名称'],['size','作品最多']],s.sort,sort=>go({...s,page:1,sort},true));
+    const body=el('div','arc-directory');
+    function paint(){
+      const q=s.q.trim().toLowerCase();
+      const rows=groups.filter(g=>(!s.kind||g.kinds.includes(s.kind))&&g.search.includes(q));
+      if(s.sort==='size')rows.sort((a,b)=>b.total-a.total);
+      body.replaceChildren(paged(s,rows,12,'个列表',page=>el('div','arc-groups',...page.map(listCard))));
+    }
+    input.oninput=()=>{s.q=input.value;s.page=1;lastView=routeHref(s);history.replaceState({...history.state},'',lastView);paint();};
+    const clear=link({library:true,view:'lists'},'arc-more size-h5','重置');
+    main.append(tabs(s,s.kind,true),el('div','arc-tools',input,order,clear),body);paint();
+  }
+  function explore(s,data){
+    const rows=dated(data.items,style);
+    if(!rows.length){main.append(el('p','arc-blank','暂无带日期的记录'));return;}
+    const latest=rows[0].day.slice(0,7),start=rows.at(-1).day.slice(0,7);
+    const sub={poster:'按每次经历统计，不含仅收藏',track:'按运动场次统计',project:'按公开仓库创建日统计，不含项目'}[style];
+    const note=el('p','arc-scope size-h5 color-base',sub+' · 最新记录 '+rows[0].day);
+    if(s.view==='stats'){main.append(note,analyze(rows,style,latest));return;}
+    function line(slice){
+      return visual('timeline',[slice.map(r=>r.day),slice.map(r=>r.title),slice.map(r=>style==='poster'?compact(r.label,r.score?'★ '+r.score:''):r.meta),slice.map(r=>routeHref({...s,item:r.id}))]);
+    }
+    if(s.view==='timeline'){
+      const list=s.day?rows.filter(r=>r.day===s.day):rows;
+      if(s.day)main.append(section(s.day,link({library:true,view:'calendar',month:s.day.slice(0,7)},'arc-more','← 返回月历')));
+      main.append(note,el('div','arc-stream',paged(s,list,24,'条',line)));return;
+    }
+    const month=s.month||latest,selected=rows.filter(r=>r.day.startsWith(month));
+    const byDay=new Map();for(const r of selected)byDay.set(r.day,(byDay.get(r.day)||0)+1);
+    const last=new Date(monthShift(month,1)+'-01T00:00:00Z');last.setUTCDate(0);
+    const days=Array.from({length:last.getUTCDate()},(_,i)=>month+'-'+String(i+1).padStart(2,'0'));
+    const previous=link({library:true,view:'calendar',month:monthShift(month,-1)},'arc-button','上月');
+    const next=link({library:true,view:'calendar',month:monthShift(month,1)},'arc-button','下月');
+    const months=[...new Set([month,...rows.map(r=>r.day.slice(0,7))])].sort().reverse();
+    const picker=select('月份',months.map(m=>[m,m]),month,v=>go({library:true,view:'calendar',month:v}));
+    main.append(note,el('div','arc-month-layout',el('section','arc-block',el('div','arc-tools',month>start&&previous,picker,month<latest&&next),
+      visual('calendar',[days,days.map(d=>byDay.get(d)||0),days.map(day=>routeHref({library:true,view:'timeline',day}))])),
+      el('section','arc-block',section('当月记录'),paged(s,selected,24,'条',line))));
+  }
+  function navigate(s,data){
+    const collection=style==='poster';
+    const group=collection&&s.list?data.groups.find(g=>g.id===s.list):null;
+    const views=[['',collection?'作品库':'记录库']];
+    if(collection)views.push(['lists','全部列表']);
+    if(root.dataset.explore==='enabled')views.push(['timeline','时间线'],['calendar','月历'],['stats','统计']);
+    const view=views.some(([k])=>k===s.view)?s.view:'';
+    const nav=el('nav','arc-subnav');nav.setAttribute('aria-label','记录库浏览');
+    for(const [k,label] of views){
+      const a=link({library:true,view:k},'size-h4',label);
+      if(k===(s.list?'lists':view))a.setAttribute('aria-current','page');nav.append(a);
+    }
+    const title=group?.title||(s.list?'列表不可用':view?views.find(([k])=>k===view)[1]:s.reviews?'全部评价':s.language||spec.title);
+    const back=s.list?link({library:true,view:'lists'},'arc-more arc-up size-h5','← 全部列表'):link({},'arc-more size-h5','← 返回总览');
+    const head=section(title,back);
+    main.replaceChildren(head,nav);
+    if(s.list&&!group){main.append(el('p','arc-blank','这个列表已撤下或不可用'));return;}
+    if(s.list||!view)library(s,data);
+    else if(view==='lists')directory(s,data);
+    else explore(s,data);
+  }
   function library(s,data){
-    const title=data.groups.find(g=>g.id===s.list)?.title|| (s.reviews?'全部评价':s.language||spec.title);
-    const head=section(title,link({},'arc-more size-h5','← 返回总览'));
     const tools=el('div','arc-tools');
     const search=el('input','arc-input');search.type='search';search.placeholder='搜索记录';search.setAttribute('aria-label','搜索记录');search.value=s.q;search.maxLength=96;
     const results=el('div','arc-results');
@@ -209,20 +339,13 @@ export function mount(root,[[domain],[spec]],{signal}) {
     tools.append(select('排序',sorts,s.sort,sort=>change({sort})));
     if(style==='poster'){
       tools.append(select('浏览方式',[['','作品'],['events','经历'],['reviews','评价']],s.events?'events':s.reviews?'reviews':'',v=>change({events:v==='events',reviews:v==='reviews'})));
-      if(data.groups.length)tools.append(select('列表',[['','所有列表'],...data.groups.map(g=>[g.id,g.title])],s.list,v=>change({list:v,kind:'',sort:''})));
+      if(data.groups.length)tools.append(select('列表',[['','不限制列表'],...data.groups.map(g=>[g.id,g.title])],s.list,v=>go({library:true,list:v})));
     }
-    tools.append(link({library:true},'arc-more size-h5','重置'));
-    main.replaceChildren(head,tabs(s,s.kind,true),tools,results);
+    tools.append(link({library:true,list:s.list},'arc-more size-h5','重置'));
+    main.append(tabs(s,s.kind,true),tools,results);
     const paint=()=>{
-      const rows=filter(data.items,s),size=24,pages=Math.max(1,Math.ceil(rows.length/size)),page=Math.min(pages,s.page);
-      const line=el('div','arc-status size-h6 color-subdue',rows.length+' 条 · 第 '+page+' / '+pages+' 页');
-      line.setAttribute('role','status');
-      results.replaceChildren(line);
-      if(!rows.length){results.append(el('p','arc-blank','没有匹配的记录'));return;}
-      const prev=link({...s,page:page-1},'arc-button','上一页'),next=link({...s,page:page+1},'arc-button','下一页');
-      const jump=select('页码',Array.from({length:pages},(_,i)=>[i+1,'第 '+(i+1)+' 页']),page,p=>go({...s,page:Number(p)}));
-      results.append(wall(rows.slice((page-1)*size,page*size),style,s));
-      if(pages>1)results.append(el('nav','arc-pages',page>1&&prev,jump,page<pages&&next));
+      const content=paged(s,filter(data.items,s),24,'条',slice=>wall(slice,style,s));
+      results.replaceChildren(...content.childNodes);
     };
     search.oninput=()=>{
       s.q=search.value;s.page=1;
@@ -244,13 +367,14 @@ export function mount(root,[[domain],[spec]],{signal}) {
         .catch(()=>{if(valid())box.replaceChildren(el('p','arc-blank','条目已撤下或暂不可用'),btn('重试',()=>draw(null)));});
     }
     if(signature!==lastView){
+      lastView=null;
       root.toggleAttribute('data-library',s.library);
       if(!s.library)preview(base);
       else {
         try{
           if(!cache)main.replaceChildren(muted('正在读取记录库…'));
           const data=await (cache??=get('index'));if(!valid())return;
-          library(base,data);
+          navigate(base,data);
         }catch{cache=null;if(valid())main.replaceChildren(link({},'arc-more','← 返回总览'),btn('加载失败，重试',()=>draw(null)));return;}
       }
       lastView=signature;

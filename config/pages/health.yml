@@ -68,6 +68,7 @@
           url: ${LIFELOG_QUERY_URL}/archive/v1/sport/preview
           cache: 15m
           options:
+            explore: enabled
             layout: track
           template: |
             <div data-collection-scope>
